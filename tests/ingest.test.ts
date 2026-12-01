@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import { zipSync, strToU8 } from 'fflate';
 import { config } from '../src/config.js';
@@ -145,6 +146,55 @@ test('capture over HTTP is idempotent and only grows measured seconds', async ()
     assert.equal(registry.repositoryFor(user).youtubeCounts().videoWatches, 1);
   } finally {
     registry.close();
+  }
+});
+
+test('extension writes can be retried after a SQLite write lock clears', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'urtube-ingest-lock-'));
+  const registry = new UserRegistry(join(dir, 'users.sqlite'));
+  try {
+    const user = registry.createUser('locked-ingest', 'Locked Ingest');
+    const repository = registry.repositoryFor(user);
+    repository['db'].exec('PRAGMA busy_timeout = 0');
+    const app = createIngestApp(registry);
+    const headers = { authorization: `Bearer ${user.captureToken}`, 'content-type': 'application/json' };
+    const post = (route: string, body: string) =>
+      app.request(`/api/ingest/youtube/${route}`, { method: 'POST', headers, body });
+    const observedAt = new Date().toISOString();
+    const batches = [
+      ['capture', capturePayload(), 201],
+      ['progress', JSON.stringify({
+        scanId: 'scan-lock-progress-0001', observedAt, complete: false,
+        items: [{ videoId: 'AAAAAAAAAAA', progressPercent: 50, resumeSeconds: 120, durationSeconds: 600 }],
+      }), 202],
+      ['history', JSON.stringify({
+        syncId: 'sync-lock-history-0001', observedAt,
+        events: [{ kind: 'search', query: 'synthetic query', occurredAt: CAPTURE_WATCHED_AT }],
+      }), 200],
+      ['backfill', JSON.stringify({
+        scanId: 'scan-lock-backfill-0001', observedAt,
+        items: [{ videoId: 'BBBBBBBBBBB', title: 'Backfill fixture', watchedAt: '2020-01-01T04:00:00.000Z' }],
+      }), 201],
+    ] as const;
+    const writer = new DatabaseSync(registry.databasePathFor(user));
+    try {
+      writer.exec('BEGIN IMMEDIATE');
+      for (const [route, body] of batches) {
+        assert.equal((await post(route, body)).status, 503, route);
+        assert.equal((await post(route, '{}')).status, 400, route);
+      }
+      writer.exec('ROLLBACK');
+      for (const [route, body, status] of batches) {
+        assert.equal((await post(route, body)).status, status, route);
+      }
+      assert.equal(repository.youtubeHistoryStatus().watches, 2);
+      assert.equal(repository.youtubeHistoryStatus().searches, 1);
+    } finally {
+      writer.close();
+    }
+  } finally {
+    registry.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

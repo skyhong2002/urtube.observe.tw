@@ -109,22 +109,15 @@ export async function runYoutubeWorkerCycle(
     // migrations and a channel-id backfill, and opening all 38 archives in
     // one turn blocked the loop for 32 s after a deploy on 2026-10-22.
     options.activeUsers?.add(user.id);
-    let repository: Repository;
+    let repository: Repository | undefined;
     try {
       await yieldToEventLoop();
-      repository = registry.repositoryFor(user);
-    } catch (error) {
-      options.activeUsers?.delete(user.id);
-      throw error;
-    }
-    if (!youtubeRetryDue(repository, now().getTime())) {
-      options.activeUsers?.delete(user.id);
-      return { user: user.handle };
-    }
-    // Stamped before the steps run so the processing notice can say when
-    // this archive was last looked at, even when a step fails midway.
-    repository.setYoutubeSyncState('worker_cycle_at', now().toISOString());
-    try {
+      const archive = registry.repositoryFor(user);
+      if (!youtubeRetryDue(archive, now().getTime())) return { user: user.handle };
+      // Stamped before the steps run so the processing notice can say when
+      // this archive was last looked at, even when a step fails midway.
+      archive.setYoutubeSyncState('worker_cycle_at', now().toISOString());
+      repository = archive;
       await yieldToEventLoop();
       const portability = user.storageName === DEFAULT_HANDLE
         ? await steps.portability(repository, user)
@@ -180,6 +173,9 @@ export async function runYoutubeWorkerCycle(
         ...(statisticsError ? { error: statisticsError } : {}),
       };
     } catch (error) {
+      // Startup failures go to the sweep handler. Persist per-account
+      // backoff once the archive has accepted the cycle start.
+      if (!repository) throw error;
       const attempts = Number(repository.youtubeSyncState('worker_retry_attempts') ?? 0) + 1;
       repository.setYoutubeSyncState('worker_retry_attempts', String(attempts));
       repository.setYoutubeSyncState('worker_retry_at', String(now().getTime() + youtubeRetryDelay(attempts)));
@@ -189,7 +185,7 @@ export async function runYoutubeWorkerCycle(
       return { user: user.handle, error: message };
     } finally {
       options.activeUsers?.delete(user.id);
-      options.onUserSettled?.();
+      if (repository) options.onUserSettled?.();
     }
   }));
 }

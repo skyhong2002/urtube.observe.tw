@@ -19,7 +19,7 @@ test('Chrome extension manifest is least-privilege and captures YouTube SPA page
     'utf8',
   ));
   assert.equal(manifest.manifest_version, 3);
-  assert.equal(manifest.version, '2.1.1');
+  assert.equal(manifest.version, '2.1.2');
   assert.deepEqual(Object.keys(manifest.icons ?? {}).sort(), ['128', '16', '32', '48']);
   assert.deepEqual(manifest.permissions.sort(), ['alarms', 'storage']);
   assert.deepEqual(manifest.host_permissions, [
@@ -1218,6 +1218,47 @@ function previouslySynced() {
     lifelogSyncStatus: { state: 'complete', lastSuccessAt: previousSyncAt, lastEventAt: previousSyncAt },
   });
 }
+
+test('daily history retries keep their original cutoff after a newer batch commits', async () => {
+  const network = networkFor([TOKEN_A, 'synthetic-a']);
+  const fake = previouslySynced();
+  await startWorker(fake, network);
+  const first = await fake.dispatch({ type: 'lifelog-sync-start' });
+  assert.equal(first.ok, true);
+  assert.equal(first.since, '2026-10-20T07:00:00.000Z');
+
+  const upload = (sync, occurredAt) => fake.dispatch({
+    type: 'activity-history-batch',
+    payload: { syncId: sync.syncId, observedAt: sync.observedAt,
+      events: [{ kind: 'search', occurredAt, query: 'synthetic query' }] },
+  });
+  const newestEventAt = '2026-10-20T18:00:00.000Z';
+  assert.equal((await upload(first, newestEventAt)).ok, true);
+  network.accounts.get(TOKEN_A).historyStatus = { latestEventAt: newestEventAt };
+  await fake.dispatch({ type: 'activity-sync-error', syncId: first.syncId, error: 'Later batch failed' });
+  assert.equal(fake.data.lifelogSyncStatus.state, 'error');
+
+  await restartWorker(fake, network);
+  const retry = await fake.dispatch({ type: 'lifelog-sync-start' });
+  assert.equal(retry.ok, true);
+  assert.equal(retry.since, first.since);
+  assert.notEqual(retry.syncId, first.syncId);
+  assert.equal((await upload(retry, newestEventAt)).ok, true);
+  assert.equal((await upload(retry, '2026-10-20T12:00:00.000Z')).ok, true);
+  assert.equal((await fake.dispatch({
+    type: 'activity-sync-complete', syncId: retry.syncId, events: 2, newestEventAt,
+  })).ok, true);
+  assert.equal((await fake.dispatch({
+    type: 'history-import-complete', scanId: fake.data.historyImportStatus.scanId,
+    videos: 0, endReason: 'history-start',
+  })).ok, true);
+  await settle();
+  assert.equal(fake.data.lifelogSyncStatus.state, 'complete');
+
+  const next = await fake.dispatch({ type: 'lifelog-sync-start' });
+  assert.equal(next.ok, true);
+  assert.equal(next.since, '2026-10-20T16:00:00.000Z');
+});
 
 for (const failure of [401, 403, 'offline']) {
   test(`sync preflight ${failure} replaces old completion and recovers only after a real sync`, async () => {

@@ -1,5 +1,5 @@
 import { serve } from '@hono/node-server';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { PayloadTooLarge, readLimitedBody } from './request-security.js';
 import { config } from './config.js';
 import type { Repository } from './data/database.js';
@@ -22,6 +22,20 @@ interface IngestContext {
 
 function bearer(auth: string | undefined): string {
   return auth?.startsWith('Bearer ') ? auth.slice(7) : '';
+}
+
+function extensionWriteError(c: Context, error: unknown, oversizedMessage: string) {
+  if (error instanceof PayloadTooLarge) return c.json({ error: oversizedMessage }, 413);
+  if (error instanceof Error && 'code' in error && error.code === 'ERR_SQLITE_ERROR'
+    && 'errcode' in error && typeof error.errcode === 'number') {
+    // The low byte is the primary result code, even for extended SQLite errors.
+    const code = error.errcode & 0xff;
+    if (code === 5 /* SQLITE_BUSY */ || code === 6 /* SQLITE_LOCKED */) {
+      // The capture queue discards 400 responses. A lock can clear on retry.
+      return c.json({ error: 'The archive is busy; retry shortly' }, 503);
+    }
+  }
+  return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
 }
 
 export function createIngestApp(registry: UserRegistry, services: { takeoutUploads?: TakeoutUploads } = {}): Hono {
@@ -143,8 +157,7 @@ export function createIngestApp(registry: UserRegistry, services: { takeoutUploa
       registry.markCrystalDirty(context.user);
       return c.json({ ok: true, ...result }, result.inserted ? 201 : 200);
     } catch (error) {
-      if (error instanceof PayloadTooLarge) return c.json({ error: 'Capture payload exceeds 16 KiB' }, 413);
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+      return extensionWriteError(c, error, 'Capture payload exceeds 16 KiB');
     }
   });
   app.post('/api/ingest/youtube/progress', async (c) => {
@@ -166,8 +179,7 @@ export function createIngestApp(registry: UserRegistry, services: { takeoutUploa
       registry.markCrystalDirty(context.user);
       return c.json({ ok: true, ...result }, result.completed ? 200 : 202);
     } catch (error) {
-      if (error instanceof PayloadTooLarge) return c.json({ error: 'Progress payload exceeds 96 KiB' }, 413);
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+      return extensionWriteError(c, error, 'Progress payload exceeds 96 KiB');
     }
   });
   app.get('/api/ingest/youtube/history/status', (c) => {
@@ -201,8 +213,7 @@ export function createIngestApp(registry: UserRegistry, services: { takeoutUploa
       registry.markCrystalDirty(context.user);
       return c.json({ ok: true, user: context.user.handle, ...result }, 201);
     } catch (error) {
-      if (error instanceof PayloadTooLarge) return c.json({ error: 'Backfill payload exceeds 256 KiB' }, 413);
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+      return extensionWriteError(c, error, 'Backfill payload exceeds 256 KiB');
     }
   });
 
@@ -235,8 +246,7 @@ export function createIngestApp(registry: UserRegistry, services: { takeoutUploa
         history: context.repository.youtubeHistoryStatus(),
       }, 200);
     } catch (error) {
-      if (error instanceof PayloadTooLarge) return c.json({ error: 'History payload exceeds 256 KiB' }, 413);
-      return c.json({ error: error instanceof Error ? error.message : String(error) }, 400);
+      return extensionWriteError(c, error, 'History payload exceeds 256 KiB');
     }
   });
   // Google Data Portability stays owner-only for now: the OAuth client and

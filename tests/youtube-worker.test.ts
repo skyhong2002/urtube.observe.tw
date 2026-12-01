@@ -1,4 +1,8 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import test from 'node:test';
 import type { Repository } from '../src/data/database.js';
 import { UserRegistry, type User } from '../src/users.js';
@@ -115,6 +119,40 @@ test('one user failure is recorded without preventing later users from running',
     assert.equal(registry.repositoryFor(bob).youtubeSyncState('last_error'), '');
   } finally {
     registry.close();
+  }
+});
+
+test('a write lock at the start of a worker cycle releases the account for the next sweep', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'urtube-worker-lock-'));
+  const registry = new UserRegistry(join(dir, 'users.sqlite'));
+  try {
+    const user = registry.createUser('locked-worker', 'Locked Worker');
+    const repository = registry.repositoryFor(user);
+    repository['db'].exec('PRAGMA busy_timeout = 0');
+    const writer = new DatabaseSync(registry.databasePathFor(user));
+    try {
+      const activeUsers = new Set<number>();
+      const steps: YoutubeWorkerSteps = {
+        portability: async () => 'idle', metadata: async () => 1, channelMetadata: async () => 0,
+        matchingClassification: async () => 0, classification: async () => 0,
+      };
+      const now = new Date('2026-09-04T10:00:00.000Z');
+      const run = () => runYoutubeWorkerCycle(registry, steps, () => now, { activeUsers });
+      writer.exec('BEGIN IMMEDIATE');
+      await assert.rejects(run, { code: 'ERR_SQLITE_ERROR', errcode: 5 });
+      assert.equal(activeUsers.has(user.id), false);
+      writer.exec('ROLLBACK');
+
+      const [result] = await run();
+      assert.equal(result.metadata, 1);
+      assert.equal(repository.youtubeSyncState('worker_cycle_at'), now.toISOString());
+      assert.equal(activeUsers.has(user.id), false);
+    } finally {
+      writer.close();
+    }
+  } finally {
+    registry.close();
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
