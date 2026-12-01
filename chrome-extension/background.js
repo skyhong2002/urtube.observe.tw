@@ -956,10 +956,8 @@ async function failDeepHistoryImport(syncId, error) {
   await closeActivitySyncTab(status.tabId);
 }
 
-// The checkpoint (lastEventAt) is the connected account's own: it lives in
-// that account's partition, and a switch while the server is being asked
-// abandons this start instead of writing one account's checkpoint into
-// another's sync.
+// The checkpoint (lastEventAt) and activity retry cutoff live in the
+// connected account's partition. A switch during preflight cancels this start.
 async function startLifelogSync({ automatic = false } = {}) {
   const account = await currentAccount();
   const { config } = account;
@@ -1004,10 +1002,15 @@ async function startLifelogSync({ automatic = false } = {}) {
     const latestEventAt = [stored[LIFELOG_STATUS_KEY]?.lastEventAt, remote.latestEventAt]
       .filter(Boolean).sort().at(-1) ?? null;
     const historyCoverage = remote.coverage ?? null;
-    const since = latestEventAt
+    const defaultSince = latestEventAt
       ? new Date(Date.parse(latestEventAt) - DAILY_SYNC_OVERLAP_MS).toISOString()
       : new Date(Date.now() - 7 * 86_400_000).toISOString();
-    if (!await lifelogStatus({ stage: 'activity', latestEventAt, historyCoverage }, runningSync(syncId, account))) {
+    // A newer batch may have committed before an older batch failed. Keep
+    // the original cutoff until every activity batch has been accepted.
+    const since = stored[LIFELOG_STATUS_KEY]?.activitySince ?? defaultSince;
+    if (!await lifelogStatus({
+      stage: 'activity', activitySince: since, latestEventAt, historyCoverage,
+    }, runningSync(syncId, account))) {
       return { cancelled: true };
     }
     await updateStatus({ lastError: '' }, config);
@@ -1035,6 +1038,7 @@ async function completeActivitySync(syncId, patch) {
   if (!await lifelogStatus({
     state: 'running',
     stage: 'progress',
+    activitySince: null,
     events: patch.events,
     lastEventAt: latestEventAt,
     latestEventAt,
