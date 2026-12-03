@@ -122,10 +122,11 @@ async function runMethod(
     for (const candidateId of queryGrades.keys()) {
       const score = await method.score(users.get(query.queryUserId)!, users.get(candidateId)!);
       total++;
-      if (score !== null && Number.isFinite(score)) scored++;
+      if (score === null || !Number.isFinite(score)) continue;
+      scored++;
       items.push({ id: candidateId, score });
     }
-    if (items.some((item) => item.score !== null && Number.isFinite(item.score))) served++;
+    if (items.length) served++;
     const ranking = rankByScore(items);
     queries.push({
       queryUserId: query.queryUserId, ranking,
@@ -258,7 +259,8 @@ export function formatReport(report: EvaluationReport): string {
   lines.push('## Sample and limits', '',
     `- ${s.users} users, ${s.queries} queries, ${s.judgedPairs} judged pairs (${s.relevantPairs} with grade >= 1); ${s.queriesWithoutRelevant} queries have no relevant candidate (excluded from NDCG).`,
     `- raters: ${s.raters.join(', ')}; agreement: ${s.agreement ? `mean Cohen's kappa ${f(s.agreement.kappa)} over ${s.agreement.overlappingItems} overlapping items` : 'not measurable (single rater)'}`,
-    '- Unscorable pairs rank last (ties by id); a query nobody can be scored for still counts with its id-ordered list.',
+    '- Only scored candidates enter the ranking (ties by id). Queries with no scores still count with an empty ranking.',
+    '- NDCG ideal rankings include all judged candidates, including unscorable ones.',
     '- Positive = grade >= 1 (P@k); NDCG uses gain 2^grade - 1. 95% intervals are percentile bootstrap over queries;',
     '  queries share candidates, so intervals are optimistic. Differences inside overlapping intervals are not meaningful.', '');
   const ks = p.ks;
@@ -293,7 +295,10 @@ export function formatReport(report: EvaluationReport): string {
   for (const m of report.methods.filter((x) => x.status === 'ran')) {
     lines.push(`- **${m.id}**`);
     for (const q of m.worstQueries) {
-      lines.push(`  - ${q.queryUserId}: NDCG ${f(q.ndcg)}; top-3 ${q.top.map((t) => `${t.id}[g${t.grade}, ${t.note}]`).join(', ')}`);
+      const candidates = q.top.length
+        ? `top-3 ${q.top.map((t) => `${t.id}[g${t.grade}, ${t.note}]`).join(', ')}`
+        : 'no scorable candidates';
+      lines.push(`  - ${q.queryUserId}: NDCG ${f(q.ndcg)}; ${candidates}`);
     }
   }
   return `${lines.join('\n')}\n`;

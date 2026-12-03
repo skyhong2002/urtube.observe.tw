@@ -50,6 +50,7 @@ npm run eval -- funnel --users 12 --json funnel.json
 
 - 每個方法的 P@5、NDCG@5、P@10、NDCG@10（k 可調），附 query 層級 percentile bootstrap 95% 區間（固定 seed，1,000 次）。不同 query 共用候選人，區間偏樂觀；重疊區間內的差異不具意義。
 - 可計分配對比例與「至少有一位可計分候選人」的 query 比例。
+- 只有有限分數（包含 0）的候選才會進入排名，平手時按 ID 排序。無法提供候選的 query 仍以空排名計入 P@k；若有標註正例，也以 0 計入 NDCG@k。計算理想排名時仍使用所有已標註候選，因此無法計分的正例會反映在 NDCG。
 - Genre macro-F1：以成員最近 tag mass 中占比 ≥ 門檻的 genre 作為預測，與成員 genre 真值比較（8 個內容類別）。合成資料的 per-tag genre 是加了雜訊的模擬分類結果，所以這只檢查彙整門檻，不評估 GPT 分類器。
 - 錯誤分析：每個方法 NDCG 最低的 3 個 query，列出前三名候選人的 grade 與合成註記（社群、次要興趣、sparse、drift）。
 - Provenance：corpus id／版本／sha256（與 manifest 是否一致）、generator 與 seed、`git rev-parse HEAD` 與工作樹是否有未提交變更、Node 版本、各方法版本（含 v3 settings digest 與 similarityFloor）、成本。
@@ -67,15 +68,15 @@ npm run eval -- funnel --users 12 --json funnel.json
 
 ### 範例輸出（合成資料，不代表真實效果）
 
-在 revision `55128f1`（工作樹含其他未提交變更）、Node v24.15.0、預設 seed 下執行 `npm run eval -- matching` 的部分結果：
+在 Node v24.22.2、預設 seed 下執行 `npm run eval -- matching` 的部分結果：
 
 | method | 可計分配對 | P@10 | NDCG@10 |
 | --- | --- | --- | --- |
 | channel-jaccard | 100% | 0.881 | 0.869 |
 | tag-cosine | 100% | 0.961 | 0.998 |
-| legacy-calibrated | 76% | 0.583 | 0.650 |
+| legacy-calibrated | 76% | 0.564 | 0.642 |
 | legacy-compare-raw | 100% | 0.803 | 0.885 |
-| v3-single-cluster-local | 100% | 0.961 | 0.955 |
+| v3-single-cluster-local | 99.8% | 0.961 | 0.955 |
 | v3-compact-medoid-ot | — | 略過 | 略過 |
 
 在這個合成 corpus 上，非 AI 的 exact tag cosine 最好，這來自產生器的小詞彙設計，不能推論真實情況下 AI 不必要或必要。`legacy-calibrated` 偏低的主因可在錯誤分析看到：低活動量的人無法計分（app 刻意如此），以及熱門頻道使 `calibrated-v2` 的頻道曲線很快飽和。數字會隨程式版本改變；corpus 本身由 manifest digest 固定。

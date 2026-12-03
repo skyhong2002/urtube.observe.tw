@@ -75,6 +75,34 @@ test('runner computes metrics end to end on a hand-checked fixture', async () =>
   assert.match(formatReport(report), /NOT evidence of real-world usefulness/);
 });
 
+test('runner leaves unscorable pairs out of rankings and keeps finite zero scores', async () => {
+  const corpus = tinyCorpus([
+    { candidateUserId: 'u2', grade: 2, raterId: 'planted' },
+    { candidateUserId: 'u3', grade: 1, raterId: 'planted' },
+    { candidateUserId: 'u4', grade: 0, raterId: 'planted' },
+  ]);
+  corpus.users.find((user) => user.id === 'u2')!.windows.recent.tags = [];
+  corpus.users.find((user) => user.id === 'u3')!.windows.recent.tags = [];
+  corpus.users.find((user) => user.id === 'u4')!.windows.recent.tags = [{ text: 'other', count: 1, genre: 'Music' }];
+  corpus.queries.push({
+    queryUserId: 'u2',
+    judgments: [{ candidateUserId: 'u1', grade: 2, raterId: 'planted' }],
+  });
+
+  const report = await evaluateCorpus(corpus, {
+    ks: [2], methodIds: ['tag-cosine'], ablations: false,
+  });
+  const [method] = report.methods;
+  assert.deepEqual(method.queries.map((query) => query.ranking), [['u4'], []]);
+  assert.deepEqual(method.queries.map((query) => query.precision[2]), [0, 0]);
+  assert.deepEqual(method.queries.map((query) => query.ndcg[2]), [0, 0]);
+  assert.equal(method.metrics['NDCG@2'].n, 2);
+  assert.equal(method.scoredPairShare, 1 / 4);
+  assert.equal(method.servedQueryShare, 1 / 2);
+  assert.deepEqual(method.worstQueries.map((query) => query.top.map(({ id }) => id)), [['u4'], []]);
+  assert.match(formatReport(report), /u2 .*NDCG 0\.000; no scorable candidates/);
+});
+
 test('multiple raters aggregate by median and report agreement', () => {
   const corpus = tinyCorpus([
     { candidateUserId: 'u2', grade: 2, raterId: 'r1' }, { candidateUserId: 'u2', grade: 1, raterId: 'r2' },
