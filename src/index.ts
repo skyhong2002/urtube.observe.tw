@@ -63,6 +63,7 @@ import {
   type PrimaryNavActive, type ShellNavItem,
 } from './output/pages.js';
 import { youtubeDashboardPage, type YoutubeDashboardPageKind } from './output/youtube.js';
+import { evolutionPage } from './output/evolution-page.js';
 import { historyPage } from './output/history.js';
 import { HistoryQueryError, normalizeHistoryQuery, type YoutubeHistoryPage } from './youtube/history.js';
 import { v3ProcessingNotice } from './output/v3-processing.js';
@@ -1998,6 +1999,49 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     }
     return dashboardResponse(c, user, `/${user.handle}`, page);
   };
+
+  // Only an authenticated owner can read this projection. Public Insights,
+  // friendship, Blend and dashboard keys do not grant access to it.
+  app.get('/:handle/insights/evolution', async (c) => {
+    c.header('Cache-Control', 'private, no-store');
+    c.header('X-Robots-Tag', 'noindex');
+    c.header('Referrer-Policy', 'no-referrer');
+    const owner = sessionUser(c);
+    if (!owner || owner.handle !== c.req.param('handle')) return c.text('Not found', 404);
+    const repository = registry.repositoryFor(owner);
+    const revision = (imports = repository.youtubeImportMark()) => createHash('sha256')
+      .update(`evolution:${owner.id}:${imports}:${repository.readRevision()}`).digest('hex');
+    // Returning to a hidden tab can check account and import changes
+    // without materializing the entire archive again.
+    if (c.req.method === 'HEAD') return c.body(null, 200, { 'X-Archive-Revision': revision() });
+    const range = requestedRange(c.req.query('range') ?? 'all');
+    const topic = (c.req.query('topic') ?? '').slice(0, 100);
+    const page = Number(c.req.query('page'));
+    const current = () => {
+      const viewer = sessionUser(c);
+      return viewer?.id === owner.id && viewer.handle === owner.handle;
+    };
+    try {
+      // If an import committed during a long read, discard the old snapshot.
+      // Retry once, then let the owner retry when importing has settled.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const mark = repository.youtubeImportMark();
+        const snapshotRevision = revision(mark);
+        const data = await readMethodOffThread(repository, registry.databasePathFor(owner),
+          'youtubeEvolution', range, new Date(), topic, Number.isSafeInteger(page) && page > 0 ? page : 1);
+        if (!current()) return c.text('Not found', 404);
+        if (repository.youtubeImportMark() === mark) {
+          return c.html(evolutionPage(data, owner.handle, snapshotRevision, langOf(c)));
+        }
+      }
+      c.header('Retry-After', '5');
+      return c.text(langOf(c) === 'zh' ? '正在匯入紀錄，請稍後重新整理。' : 'Import in progress. Please refresh shortly.', 503);
+    } catch (error) {
+      // Deletion can remove the file before the queued reader opens it.
+      if (!current()) return c.text('Not found', 404);
+      throw error;
+    }
+  });
 
   // Four primary profile pages. Each is a single full-width vertical story.
   app.get('/:handle/insights', profilePage('insights'));

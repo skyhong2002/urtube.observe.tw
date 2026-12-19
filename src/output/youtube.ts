@@ -951,7 +951,24 @@ export function youtubeDashboardPage(
     + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
     + (options.v3Html ?? '') + sortScript + popularShelfScript + recentSection(data, t, lang, showRecent,
       `${profilePath}/history?range=${data.range}&sort=${sort}`) : '';
-  const insights = page === 'insights' ? rhythmSection(data, t) + shortFormSection(data, t, options.shortFormVariant)
+  const evolution = page === 'insights' && options.viewerOwns ? `
+    <section class="yt-evolution-entry" data-evolution-entry>
+      <style>
+        .yt-evolution-entry{border-block:1px solid var(--line);display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;padding:24px 0;margin:22px 0}
+        .yt-evolution-entry>div{flex:1 1 320px}.yt-evolution-entry h2{margin:4px 0;font-size:22px}
+        .yt-evolution-entry p{color:var(--ink-2);margin:0;font-size:14px}
+        .yt-evolution-entry a{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border:1px solid var(--line-strong);border-radius:24px;color:var(--ink);font-size:14px;text-decoration:none}
+        .yt-evolution-entry a:hover{background:var(--raised)}
+      </style>
+      <div><div class="eyebrow">${lang === 'zh' ? '只有你能查看' : 'Only you can see this'}</div>
+        <h2>${lang === 'zh' ? '興趣演化史' : 'Interest history'}</h2>
+        <p>${lang === 'zh' ? '沿月份回看主題何時出現、升溫或回歸，重訪當時的頻道和影片。'
+          : 'See when a topic appeared, grew or returned, and revisit the channels and videos from those months.'}</p>
+      </div>
+      <a href="${html(profilePath)}/insights/evolution?range=${data.range}&amp;lang=${lang}">${lang === 'zh' ? '回顧' : 'Explore'} · ${t.ranges[data.range]} →</a>
+      ${data.range === 'all' ? '' : `<a href="${html(profilePath)}/insights/evolution?range=all&amp;lang=${lang}">${lang === 'zh' ? '回顧全部紀錄' : 'Explore all time'} →</a>`}
+    </section>` : '';
+  const insights = page === 'insights' ? evolution + rhythmSection(data, t) + shortFormSection(data, t, options.shortFormVariant)
     + (options.v3Html ?? '') + (options.insightsHtml ?? '') + topicDynamics(data, t)
     + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
     + distribution + (options.popularity ? popularitySection(options.popularity, lang) : '') + keywords : '';

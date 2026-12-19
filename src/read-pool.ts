@@ -20,6 +20,7 @@ export const POOLED_METHODS = [
   'youtubeChannelDetail',
   'youtubeComparisonProfile',
   'youtubeHistoryPage',
+  'youtubeEvolution',
   'youtubeReferenceDataUpdatedAt',
   'youtubeLastWatchImportAt',
 ] as const;

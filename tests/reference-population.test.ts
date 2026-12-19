@@ -147,6 +147,8 @@ function addViewingData(
       sessionId: `00000000-0000-4000-8000-${String(index * 2 + 2).padStart(12, '0')}`,
     },
   ];
+  // Validate the synthetic capture at its simulated import time.
+  const capturedAt = '2026-09-04T12:00:00.000Z';
   for (const row of rows) {
     repository.upsertYoutubeCapture(normalizeYoutubeCapture({
       sessionId: row.sessionId,
@@ -154,10 +156,10 @@ function addViewingData(
       title: `Video ${row.videoId}`,
       url: `https://www.youtube.com/watch?v=${row.videoId}`,
       channelTitle: row.channelTitle,
-      watchedAt: '2026-09-04T12:00:00.000Z',
+      watchedAt: capturedAt,
       actualWatchedSeconds: row.seconds,
       durationSeconds: 600,
-    }), '2026-09-04T12:00:00.000Z');
+    }, new Date(capturedAt)), capturedAt);
     repository.upsertYoutubeVideoMetadata([{
       videoId: row.videoId,
       title: `Video ${row.videoId}`,
