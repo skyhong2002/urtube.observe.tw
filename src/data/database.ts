@@ -1,3 +1,5 @@
+import { readEvolution } from '../youtube/evolution-data.js';
+import type { EvolutionData } from '../youtube/evolution-types.js';
 import { applyTopicDecay, INTEREST_HALF_LIFE_DAYS } from '../youtube/topic-decay.js';
 import { timelineWindow, timelineBounds, taipeiDate } from '../youtube/timeline.js';
 import { mkdirSync } from 'node:fs';
@@ -412,6 +414,7 @@ export class Repository {
   private estimatedEventsKey = '';
   private estimatedEventsBuiltAt = 0;
   private estimatedEventsRevision = '';
+  private estimatedEventsBuiltRevision = '';
   private matchingSourceCache: { key: string; snapshot: MatchingSourceSnapshot } | null = null;
   private processingCountsCache: { key: string; row: Record<string, unknown> } | null = null;
 
@@ -1933,9 +1936,10 @@ export class Repository {
   // dashboard + crystal statements read it instead of each re-running the
   // window functions. Rebuilt immediately when events, durations, metadata,
   // or saved progress change, and periodically as a final consistency guard.
-  private ensureEstimatedEvents(): void {
+  private ensureEstimatedEvents(strictRevision = false): void {
     const revision = this.readRevision();
-    if (revision === this.estimatedEventsRevision && Date.now() - this.estimatedEventsBuiltAt < 300_000) return;
+    const cachedRevision = strictRevision ? this.estimatedEventsBuiltRevision : this.estimatedEventsRevision;
+    if (revision === cachedRevision && Date.now() - this.estimatedEventsBuiltAt < 300_000) return;
     const row = this.db.prepare(`
       SELECT (SELECT COUNT(*) FROM youtube_watch_events) watches,
         (SELECT COUNT(*) FROM youtube_search_events) searches,
@@ -1954,7 +1958,7 @@ export class Repository {
       row.progress, row.progress_seconds, row.progress_latest,
     ].join(':');
     const now = Date.now();
-    if (key === this.estimatedEventsKey && now - this.estimatedEventsBuiltAt < 300_000) {
+    if (!strictRevision && key === this.estimatedEventsKey && now - this.estimatedEventsBuiltAt < 300_000) {
       this.estimatedEventsRevision = revision;
       return;
     }
@@ -1988,7 +1992,7 @@ export class Repository {
     // A writer may commit while our read snapshot is active. Retain the
     // pre-refresh revision so the next call observes that commit instead of
     // incorrectly marking it as already included in this materialization.
-    this.estimatedEventsRevision = revision;
+    this.estimatedEventsRevision = this.estimatedEventsBuiltRevision = revision;
   }
 
   // Every channel with at least one watch in range, no top-N cut: the
@@ -2020,6 +2024,23 @@ export class Repository {
       watches: Number(row.watches),
       estimatedWatchSeconds: Number(row.estimated_watch_seconds),
     }));
+  }
+
+  // Private, request-scoped read. Use one archive snapshot for both event
+  // detection and evidence. A backfill may replace rows without changing
+  // totals, so a changed revision must invalidate the estimates here.
+  youtubeEvolution(range: YoutubeRange = 'all', now = new Date(), topic = '', page = 1): EvolutionData {
+    this.db.exec('SAVEPOINT youtube_evolution');
+    try {
+      this.ensureEstimatedEvents(true);
+      const result = readEvolution(this.db, range, now, topic, page);
+      this.db.exec('RELEASE youtube_evolution');
+      return result;
+    } catch (error) {
+      this.db.exec('ROLLBACK TO youtube_evolution; RELEASE youtube_evolution');
+      this.estimatedEventsKey = this.estimatedEventsRevision = this.estimatedEventsBuiltRevision = '';
+      throw error;
+    }
   }
 
   // Calendar dates suffice for daily/weekly trends; hourly rhythm remains exact-only.

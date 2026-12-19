@@ -5,7 +5,9 @@ export function securityHeaders(htmlPages = false): MiddlewareHandler {
   return async (c, next) => {
     await next();
     c.header('X-Content-Type-Options', 'nosniff');
-    c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    if (c.res.headers.get('Referrer-Policy') !== 'no-referrer') {
+      c.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+    }
     c.header('X-Frame-Options', 'DENY');
     c.header('Cross-Origin-Opener-Policy', 'same-origin');
     c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');

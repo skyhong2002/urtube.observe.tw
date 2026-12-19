@@ -28,6 +28,7 @@ import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
+import { seedEvolution } from '../evolution-fixture.js';
 import { createApp } from '../../src/index.js';
 import { messages, type Lang } from '../../src/output/i18n.js';
 import { landingContent } from '../../src/output/landing.js';
@@ -77,7 +78,7 @@ const fresh = stats(new Date(NOW - 5 * 60_000).toISOString());
 const delayed = stats(new Date(NOW - 2 * 3600_000).toISOString());
 
 const PUBLIC_KINDS = ['home', 'home-signed-in', 'home-delayed', 'signup', 'privacy', '404'] as const;
-const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
+const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'evolution', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
 type PageKind = typeof PUBLIC_KINDS[number] | typeof SIGNED_IN_KINDS[number] | 'regression-long-label' | 'regression-small-button' | 'regression-hidden-details';
 interface Rendered { kind: PageKind; lang: Lang; status: number; body: string }
 
@@ -260,6 +261,7 @@ function signedInFixture(registry: UserRegistry, v3Version: string): Record<type
     dashboard: { path: `/${member.handle}`, cookie: memberCookie },
     'dashboard-unavailable': { path: `/${waiting.handle}`, cookie: session(registry.userByHandle(waiting.handle)!) },
     insights: { path: `/${member.handle}/insights`, cookie: memberCookie },
+    evolution: { path: `/${member.handle}/insights/evolution`, cookie: memberCookie },
     history: { path: `/${member.handle}/history`, cookie: memberCookie },
     recap: { path: `/${member.handle}/recap`, cookie: memberCookie },
     channel: { path: `/channel/${syntheticChannelId(0)}`, cookie: memberCookie },
@@ -474,7 +476,7 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
     }
 
     // 5. The page's main call to action is on the first screen.
-    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
+    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', evolution: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
     const cta = document.querySelector(ctaSelector);
     if (!cta) failures.push(`missing call to action ${ctaSelector}`);
     else {
@@ -652,6 +654,95 @@ describe('page layout in a real browser', () => {
     } finally {
       await page.context().close();
     }
+  });
+
+  test('private evolution on mobile supports filtering, expansion, paging and session revocation', async () => {
+    const owner = registry.createUser('layout-evolution', 'Synthetic timeline');
+    seedEvolution(registry.repositoryFor(owner), 3);
+    const session = registry.createSession(owner);
+    const base = '/layout-evolution/insights';
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+    try {
+      await context.route('**/*', async route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== ORIGIN) return route.abort();
+        if (!url.pathname.startsWith(base)) return route.fulfill({ status: 404 });
+        const response = await app.request(url.pathname + url.search, {
+          method: route.request().method(), headers: { cookie: `urtube_session=${session}` },
+        });
+        return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers),
+          body: await response.text() });
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(6000);
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.goto(ORIGIN + base + '?lang=zh');
+      await page.locator('[data-evolution-entry] a').last().tap();
+      await page.locator('select[name=topic]').selectOption('music');
+      await page.locator('.ev-filter button').tap();
+      await page.waitForURL(/topic=music/);
+      const peak = page.locator('[data-evolution-event="peak"]').first();
+      await peak.locator('summary').press('Enter');
+      assert.ok(await peak.locator('.ev-sources').isVisible());
+      assert.equal(await peak.locator('a[href*="watch?v="]').count(), 3);
+      assert.equal(await peak.locator('.ev-month').count(), 3);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (process.env.URTUBE_LAYOUT_SCREENSHOTS) await page.screenshot({
+        path: `${process.env.URTUBE_LAYOUT_SCREENSHOTS}/evolution-peak-zh.png`, fullPage: true,
+      });
+      // A capture in a second tab should not close the source card.
+      registry.repositoryFor(owner).upsertYoutubeCapture({
+        eventId: 'layout-capture', videoId: 'EVO00000000', title: 'Synthetic concert',
+        url: 'https://www.youtube.com/watch?v=EVO00000000', channelTitle: 'Synthetic',
+        channelUrl: null, channelId: null, watchedAt: new Date().toISOString(),
+        actualWatchedSeconds: 45, durationSeconds: 300, activityType: 'video',
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.locator('[data-evolution-refresh] button').waitFor({ state: 'visible' });
+      assert.ok(await peak.locator('.ev-sources').isVisible());
+      await page.locator('[data-evolution-refresh] button').tap();
+      await page.locator('[data-evolution-refresh]').waitFor({ state: 'hidden' });
+      await page.locator('a[rel=next]').tap();
+      await page.waitForURL(/page=2/);
+      assert.equal(await page.locator('[data-evolution-event="first"] time').getAttribute('datetime'), '2020-01');
+      await page.locator('.nav-lang').tap();
+      await page.waitForURL(/lang=en/);
+      assert.equal(await page.locator('select[name=topic]').inputValue(), 'music');
+      assert.equal(await page.locator('[data-evolution-event="first"]').count(), 1);
+      await page.locator('select[name=range]').selectOption('7d');
+      await page.locator('.ev-filter button').tap();
+      await page.waitForURL(/range=7d/);
+      assert.equal(await page.locator('[data-evolution-event]').count(), 1, 'the new capture is the only recent observation');
+      assert.equal(await page.locator('[data-evolution-event="first"]').count(), 1);
+      await page.goBack();
+      await page.locator('[data-evolution-event="first"]').waitFor();
+      // A pagehide without a persisted pageshow must not leave an empty page.
+      const restored = page.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/evolution'));
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('pagehide'));
+        window.dispatchEvent(new Event('focus'));
+      });
+      await restored;
+      await page.locator('[data-evolution-event="first"]').waitFor();
+      registry.repositoryFor(owner).ingestYoutubeArchive({
+        archiveHash: 'earlier-layout', source: 'takeout', searches: [], watches: [{
+          eventId: 'layout-earlier', videoId: 'EVO00000000', title: 'Synthetic concert',
+          url: 'https://www.youtube.com/watch?v=EVO00000000', channelTitle: 'Synthetic',
+          channelUrl: null, channelId: null, watchedAt: '2018-01-10T04:00:00.000Z',
+          actualWatchedSeconds: 60, activityType: 'video',
+        }],
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.locator('[data-evolution-event="first"] time[datetime="2018-01"]').waitFor();
+      registry.deleteSession(session);
+      const denied = page.waitForResponse(response => response.request().method() === 'GET' && response.status() === 404);
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await denied;
+      await page.locator('[data-evolution]').waitFor({ state: 'detached' });
+      assert.doesNotMatch(await page.content(), /Synthetic concert/);
+      assert.deepEqual(errors, []);
+    } finally { await context.close(); }
   });
 
   // Runs last. Browser requests for other origins were aborted, never sent;
