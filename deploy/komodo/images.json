@@ -1,0 +1,66 @@
+{
+  "services": {
+    "tunnel": {
+      "environment": {
+        "TUNNEL_TRANSPORT_PROTOCOL": "http2",
+        "TUNNEL_REGION": "us"
+      }
+    },
+    "app": {
+      "image": "ghcr.io/skyhong2002/urtube.observe.tw@sha256:b9a35d5ba4103395e1b50e06b568153302d5639e0ad23a8fe6d8b21393d31922",
+      "environment": {
+        "MATCHING_V3_BACKFILL_VIDEO_LIMIT": "5000",
+        "AI_MODEL": "sky-quality",
+        "MATCHING_V3_CLASSIFICATION_MODEL": "sky-fast",
+        "AI_REUSE_MODEL": "gpt-6-sol,gpt-5.6-sol",
+        "MATCHING_V3_CLASSIFICATION_CACHE_MODEL": "gpt-5.6-luna"
+      }
+    },
+    "ingest": {
+      "image": "ghcr.io/skyhong2002/urtube.observe.tw@sha256:b9a35d5ba4103395e1b50e06b568153302d5639e0ad23a8fe6d8b21393d31922",
+      "environment": {
+        "MATCHING_V3_BACKFILL_VIDEO_LIMIT": "5000",
+        "AI_MODEL": "sky-quality",
+        "MATCHING_V3_CLASSIFICATION_MODEL": "sky-fast",
+        "AI_REUSE_MODEL": "gpt-6-sol,gpt-5.6-sol",
+        "MATCHING_V3_CLASSIFICATION_CACHE_MODEL": "gpt-5.6-luna"
+      }
+    },
+    "worker": {
+      "image": "ghcr.io/skyhong2002/urtube.observe.tw@sha256:b9a35d5ba4103395e1b50e06b568153302d5639e0ad23a8fe6d8b21393d31922",
+      "environment": {
+        "MATCHING_V3_BACKFILL_VIDEO_LIMIT": "5000",
+        "AI_MODEL": "sky-quality",
+        "MATCHING_V3_CLASSIFICATION_MODEL": "sky-fast",
+        "AI_REUSE_MODEL": "gpt-6-sol,gpt-5.6-sol",
+        "MATCHING_V3_CLASSIFICATION_CACHE_MODEL": "gpt-5.6-luna"
+      }
+    },
+    "backup": {
+      "image": "ghcr.io/skyhong2002/urtube.observe.tw@sha256:b9a35d5ba4103395e1b50e06b568153302d5639e0ad23a8fe6d8b21393d31922",
+      "environment": {
+        "MATCHING_V3_BACKFILL_VIDEO_LIMIT": "5000",
+        "AI_MODEL": "sky-quality",
+        "MATCHING_V3_CLASSIFICATION_MODEL": "sky-fast",
+        "AI_REUSE_MODEL": "gpt-6-sol,gpt-5.6-sol",
+        "MATCHING_V3_CLASSIFICATION_CACHE_MODEL": "gpt-5.6-luna"
+      }
+    },
+    "matching-worker": {
+      "image": "ghcr.io/skyhong2002/urtube.observe.tw@sha256:b9a35d5ba4103395e1b50e06b568153302d5639e0ad23a8fe6d8b21393d31922",
+      "environment": {
+        "MATCHING_V3_BACKFILL_VIDEO_LIMIT": "5000",
+        "AI_MODEL": "sky-quality",
+        "MATCHING_V3_CLASSIFICATION_MODEL": "sky-fast",
+        "AI_REUSE_MODEL": "gpt-6-sol,gpt-5.6-sol",
+        "MATCHING_V3_CLASSIFICATION_CACHE_MODEL": "gpt-5.6-luna"
+      }
+    },
+    "matching-compute": {
+      "image": "ghcr.io/skyhong2002/urtube-matching-compute@sha256:e18b7a2e86b4b55ceddbf60fb0f455e67a4a9c350b2056f63364a45f66a1f22e"
+    },
+    "matching-compare": {
+      "image": "ghcr.io/skyhong2002/urtube-matching-compute@sha256:e18b7a2e86b4b55ceddbf60fb0f455e67a4a9c350b2056f63364a45f66a1f22e"
+    }
+  }
+}
