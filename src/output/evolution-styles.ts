@@ -12,6 +12,8 @@ export const evolutionStyles = `
   .ev-top span{display:flex;align-items:center;gap:6px}
   .ev-top a{color:var(--ink);text-decoration:none}
   .ev-top a:hover{text-decoration:underline}
+  .ev-refresh:not([hidden]){display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin-top:12px}
+  .ev-refresh button{font:inherit;color:var(--accent-text);cursor:pointer;border:0;background:transparent;text-decoration:underline;min-height:44px}
   .ev-filter{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(160px,1fr) minmax(180px,1.35fr) auto;margin:24px 0 8px}
   .ev-filter label{display:grid;gap:5px;font-size:13px;color:var(--ink-2);min-width:0}
   .ev-filter select,.ev-filter button,.ev-pages a{border:1px solid var(--line-strong);border-radius:9px;color:var(--ink);background:var(--raised);font:inherit;min-height:46px;padding:8px 14px;cursor:pointer}

@@ -13,7 +13,7 @@ const copy = {
     range: '日期範圍', topic: '主題', all: '全部主題', apply: '套用篩選', taipei: '台北時間',
     truncated: '這次只顯示最近 300 個月，最早紀錄也以這段期間為限。',
     earliest: '所選期間最早紀錄', jump: '查看最早紀錄',
-    gap: (when: string, n: number) => `上次出現在 ${when}，之後連續 ${n} 個月沒有這個主題的觀看紀錄。`,
+    gap: (when: string, n: number) => `上次出現在 ${when}，之後連續 ${n} 個月沒有已確認屬於這個主題的觀看紀錄。`,
     streak: '最長連續觀看', monthly: '逐月查看', method: '怎麼判斷轉折？',
     run: (n: number) => `連續 ${n} 個月`,
     seen: (n: number) => `${n} 個月有觀看紀錄`,
@@ -34,13 +34,13 @@ const copy = {
     page: (current: number, total: number) => `第 ${current} / ${total} 頁`,
     newer: '較新的轉折', older: '較早的轉折', pages: '轉折翻頁',
     pending: '這段期間還沒有可辨識的主題。部分影片可能仍在分類，或資料不足以判定主題。',
-    emptyTopic: '這段期間沒有這個主題的觀看紀錄。試試其他主題或較長的日期範圍。',
+    emptyTopic: '這段期間沒有已確認屬於這個主題的觀看紀錄。試試其他主題或較長的日期範圍。',
     kind: { first: '最早紀錄', rise: '持續升溫', peak: '短期高峰', quiet: '沉寂', return: '久違回歸' },
     reason: {
       first: '這是所選期間內最早收錄到這個主題的月份。即使只有一筆也會列出，實際開始觀看的時間可能更早。',
       rise: `連續兩個月，這個主題的原始占比每月上升至少 ${rules.risePoints} 個百分點，估計觀看時間也逐月增加。兩個月都符合主題觀看條件。`,
       peak: `這個月符合主題觀看條件，原始占比比前一個月和後一個月都高至少 ${rules.peakPoints} 個百分點，估計觀看時間也都更長。`,
-      quiet: `前一個月符合主題觀看條件，接著連續兩個月沒有此主題的觀看紀錄，且各月已分類的觀看次數達 ${rules.quietPercent}% 以上。`,
+      quiet: `前一個月符合主題觀看條件，接著連續兩個月沒有已確認屬於這個主題的觀看紀錄，且各月已分類的觀看次數達 ${rules.quietPercent}% 以上。`,
       return: `沉寂至少兩個月後，這個月再度符合主題觀看條件。下方列出回歸前最後兩個月，沉寂期間每月至少 ${rules.quietPercent}% 的觀看已分類。`,
     },
   },
@@ -49,7 +49,7 @@ const copy = {
     range: 'Date range', topic: 'Topic', all: 'All topics', apply: 'Apply filters', taipei: 'Taipei time',
     truncated: 'Only the latest 300 months are shown. Earliest records refer to this window.',
     earliest: 'Earliest record in this period', jump: 'See earliest record',
-    gap: (when: string, n: number) => `Last seen in ${when}, followed by ${n} consecutive months with no recorded watches of this topic. `,
+    gap: (when: string, n: number) => `Last seen in ${when}, followed by ${n} consecutive months with no confirmed watches of this topic. `,
     streak: 'Longest stretch', monthly: 'Month by month', method: 'How are changes identified?',
     run: (n: number) => `${n} months in a row`,
     seen: (n: number) => `Watched in ${n} month${n === 1 ? '' : 's'}`,
@@ -70,13 +70,13 @@ const copy = {
     page: (current: number, total: number) => `Page ${current} of ${total}`,
     newer: 'Newer changes', older: 'Older changes', pages: 'Timeline pages',
     pending: 'No topics identified for this period yet. Some videos may still be processing or lack enough information to classify.',
-    emptyTopic: 'No watches of this topic in this period. Try another topic or a longer range.',
+    emptyTopic: 'No confirmed watches of this topic in this period. Try another topic or a longer range.',
     kind: { first: 'Earliest record', rise: 'Steady rise', peak: 'Brief peak', quiet: 'Quiet spell', return: 'Comeback' },
     reason: {
       first: 'This is the earliest month with a recorded watch of this topic in the selected period. Even one watch counts here. You may have watched it earlier.',
       rise: `The topic qualified for two consecutive months. Each month its raw share grew by at least ${rules.risePoints} percentage points and its estimated watch time increased.`,
       peak: `This month qualified. Its raw share was at least ${rules.peakPoints} percentage points higher than both neighboring months, with more estimated watch time than either.`,
-      quiet: `After a qualifying month, the topic had no recorded watches for two consecutive months. Each had at least ${rules.quietPercent}% of all watches classified.`,
+      quiet: `After a qualifying month, there were no confirmed watches of this topic for two consecutive months. Each had at least ${rules.quietPercent}% of all watches classified.`,
       return: `A comeback needs a qualifying month after at least two quiet months. The last two quiet months are shown. Each quiet month had at least ${rules.quietPercent}% of all watches classified.`,
     },
   },
@@ -278,6 +278,10 @@ export function renderEvolution(model: EvolutionModel, t: Messages, lang: Lang):
     <div class="ev-top"><a href="${html(model.insightsPath)}?range=${model.range}&amp;lang=${lang}">← ${t.navInsights}</a>
       <span><svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="8" rx="2"/><path d="M5 7V4a3 3 0 0 1 6 0v3"/></svg>${c.private}</span></div>
     <h1>${c.title}</h1><p>${c.intro}</p>
+    <div class="ev-refresh" data-evolution-refresh role="status" hidden>
+      ${lang === 'zh' ? '觀看紀錄或分類可能有更新。' : 'Your watch records or classifications may have changed.'}
+      <button type="button">${lang === 'zh' ? '重新整理' : 'Refresh'}</button>
+    </div>
     <form class="ev-filter" action="${html(model.path)}" method="get" autocomplete="off">
       <input type="hidden" name="lang" value="${lang}">
       <label>${c.range}<select name="range">${YOUTUBE_RANGES.map(range => `<option value="${range}"${range === model.range ? ' selected' : ''}>${t.ranges[range]}</option>`).join('')}</select></label>

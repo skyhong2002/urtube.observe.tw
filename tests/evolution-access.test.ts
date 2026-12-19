@@ -6,6 +6,7 @@ import test from 'node:test';
 import { load } from 'cheerio';
 import { strFromU8, unzipSync } from 'fflate';
 import { clearReadCaches } from '../src/data/read-cache.js';
+import { pauseReadPoolForTests, readPoolIdle, readPoolState } from '../src/read-pool.js';
 import { UserRegistry } from '../src/users.js';
 import { createApp } from './browser-app.js';
 import { seedEvolution } from './evolution-fixture.js';
@@ -176,4 +177,54 @@ test('a backfill racing the read replaces the initial snapshot before rendering'
   checkPrivate(response, 200);
   assert.equal(calls, 2);
   assert.equal(load(await response.text())('[data-evolution-event="first"] time').attr('datetime'), '2019-01');
+});
+
+test('concurrent tabs share only the pending query and recheck each session separately', async t => {
+  const root = mkdtempSync(join(tmpdir(), 'urtube-evolution-concurrent-'));
+  const f = fixture(join(root, 'registry.sqlite'));
+  t.after(async () => {
+    pauseReadPoolForTests(false);
+    await readPoolIdle();
+    f.registry.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+  const otherSession = f.headers(f.owner);
+  await readPoolIdle();
+  pauseReadPoolForTests(true);
+  const tab = (cookie: string, query: string) => f.app.request(path + query, { headers: { cookie } });
+  const first = tab(f.self.cookie, '?lang=en');
+  const duplicate = tab(otherSession.cookie, '?lang=zh');
+  const filtered = tab(f.self.cookie, '?topic=music');
+  await new Promise(resolve => setImmediate(resolve));
+  const queued = readPoolState().queued;
+  f.registry.deleteSession(otherSession.cookie.split('=')[1]);
+  pauseReadPoolForTests(false);
+  const running = readPoolState().running;
+  const responses = await Promise.all([first, duplicate, filtered]);
+  assert.equal(queued, 2, 'only distinct queries are queued');
+  assert.equal(running, 1, 'the other reader remains available to other pages');
+  assert.deepEqual(responses.map(response => response.status), [200, 404, 200]);
+  assert.doesNotMatch(await responses[1].text(), /Synthetic concert|data-evolution/);
+  pauseReadPoolForTests(true);
+  const later = tab(f.self.cookie, '?lang=en');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(readPoolState().queued, 1, 'settled results are never retained');
+  pauseReadPoolForTests(false);
+  checkPrivate(await later, 200);
+});
+
+test('ordinary archive writes change the data stamp without invalidating the tab', async t => {
+  const f = fixture();
+  t.after(() => f.registry.close());
+  const stamps = async () => {
+    const response = await f.app.request(path, { method: 'HEAD', headers: f.self });
+    return [response.headers.get('X-Archive-Revision'), response.headers.get('X-Evolution-Data')];
+  };
+  const initial = await stamps();
+  f.repository.setYoutubeSyncState('timeline-test', 'changed');
+  const written = await stamps();
+  assert.equal(initial[0], written[0]);
+  assert.notEqual(initial[1], written[1]);
+  backfill(f.repository);
+  assert.notEqual(written[0], (await stamps())[0]);
 });

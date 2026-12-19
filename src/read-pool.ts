@@ -166,13 +166,18 @@ function createSlot(): Slot {
 // BACKGROUND_THREADS refreshes at a time, each in arrival order.
 function dispatch(): void {
   while (queue.length && !paused) {
-    const idle = slots.find((candidate) => !candidate.job) ?? (slots.length < POOL_SIZE ? createSlot() : undefined);
-    if (!idle) return;
-    let index = queue.findIndex((job) => !job.priority.background);
+    let idle = slots.find(candidate => !candidate.job);
+    if (!idle && slots.length >= POOL_SIZE) return;
+    // Timeline scans rebuild estimates. Reserve capacity for other pages
+    // even if several filters are opened together on a large archive.
+    const timelineBusy = slots.some(slot => slot.job?.label === 'youtubeEvolution');
+    const eligible = (job: Job) => !timelineBusy || job.label !== 'youtubeEvolution';
+    let index = queue.findIndex((job) => !job.priority.background && eligible(job));
     if (index < 0 && slots.filter((candidate) => candidate.job?.priority.background).length < BACKGROUND_THREADS) {
-      index = queue.findIndex((job) => job.priority.background);
+      index = queue.findIndex((job) => job.priority.background && eligible(job));
     }
     if (index < 0) return;
+    idle ??= createSlot();
     const [job] = queue.splice(index, 1);
     idle.job = job;
     idle.worker.ref();

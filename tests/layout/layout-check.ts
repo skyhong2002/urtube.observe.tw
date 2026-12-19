@@ -691,6 +691,18 @@ describe('page layout in a real browser', () => {
       if (process.env.URTUBE_LAYOUT_SCREENSHOTS) await page.screenshot({
         path: `${process.env.URTUBE_LAYOUT_SCREENSHOTS}/evolution-peak-zh.png`, fullPage: true,
       });
+      // A capture in a second tab should not close the source card.
+      registry.repositoryFor(owner).upsertYoutubeCapture({
+        eventId: 'layout-capture', videoId: 'EVO00000000', title: 'Synthetic concert',
+        url: 'https://www.youtube.com/watch?v=EVO00000000', channelTitle: 'Synthetic',
+        channelUrl: null, channelId: null, watchedAt: new Date().toISOString(),
+        actualWatchedSeconds: 45, durationSeconds: 300, activityType: 'video',
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.locator('[data-evolution-refresh] button').waitFor({ state: 'visible' });
+      assert.ok(await peak.locator('.ev-sources').isVisible());
+      await page.locator('[data-evolution-refresh] button').tap();
+      await page.locator('[data-evolution-refresh]').waitFor({ state: 'hidden' });
       await page.locator('a[rel=next]').tap();
       await page.waitForURL(/page=2/);
       assert.equal(await page.locator('[data-evolution-event="first"] time').getAttribute('datetime'), '2020-01');
@@ -701,9 +713,28 @@ describe('page layout in a real browser', () => {
       await page.locator('select[name=range]').selectOption('7d');
       await page.locator('.ev-filter button').tap();
       await page.waitForURL(/range=7d/);
-      assert.equal(await page.locator('[data-evolution-event]').count(), 0);
+      assert.equal(await page.locator('[data-evolution-event]').count(), 1, 'the new capture is the only recent observation');
+      assert.equal(await page.locator('[data-evolution-event="first"]').count(), 1);
       await page.goBack();
       await page.locator('[data-evolution-event="first"]').waitFor();
+      // A pagehide without a persisted pageshow must not leave an empty page.
+      const restored = page.waitForResponse(r => r.request().method() === 'GET' && r.url().includes('/evolution'));
+      await page.evaluate(() => {
+        window.dispatchEvent(new Event('pagehide'));
+        window.dispatchEvent(new Event('focus'));
+      });
+      await restored;
+      await page.locator('[data-evolution-event="first"]').waitFor();
+      registry.repositoryFor(owner).ingestYoutubeArchive({
+        archiveHash: 'earlier-layout', source: 'takeout', searches: [], watches: [{
+          eventId: 'layout-earlier', videoId: 'EVO00000000', title: 'Synthetic concert',
+          url: 'https://www.youtube.com/watch?v=EVO00000000', channelTitle: 'Synthetic',
+          channelUrl: null, channelId: null, watchedAt: '2018-01-10T04:00:00.000Z',
+          actualWatchedSeconds: 60, activityType: 'video',
+        }],
+      });
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await page.locator('[data-evolution-event="first"] time[datetime="2018-01"]').waitFor();
       registry.deleteSession(session);
       const denied = page.waitForResponse(response => response.request().method() === 'GET' && response.status() === 404);
       await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

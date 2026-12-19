@@ -103,7 +103,7 @@ test('empty ranges, classification delays and filtered-out topics offer distinct
   const data = model(0);
   assert.match(page(data, 'en')('#evolution-timeline').text(), /No topics identified/);
   data.topic = 'music';
-  assert.match(page(data, 'en')('#evolution-timeline').text(), /No watches of this topic/);
+  assert.match(page(data, 'en')('#evolution-timeline').text(), /No confirmed watches of this topic/);
 });
 
 test('source links use fixed hosts and suppress referrers, with archive text escaped and unsafe IDs inert', () => {
@@ -150,4 +150,15 @@ test('classification without an estimate keeps the observation but leaves raw sh
   assert.match(details.text(), /No watch-time estimate available/);
   assert.match(details.text(), /Raw share —/);
   assert.match(details.text(), /1 video · 1 watch · —/);
+});
+
+test('quiet months describe confirmed classifications even when some watches are unknown', () => {
+  const data = model(20, 0, 0, 20);
+  Object.assign(data.months[1], { classifiedWatchEvents: 96, unknownWatchEvents: 4, classificationCoverage: .96 });
+  const zh = page(data);
+  const en = page(data, 'en');
+  for (const kind of ['quiet', 'return']) {
+    assert.match(zh(`[data-evolution-event=${kind}]`).text(), /沒有已確認屬於這個主題的觀看紀錄/);
+    assert.match(en(`[data-evolution-event=${kind}]`).text(), /no confirmed watches of this topic/);
+  }
 });
