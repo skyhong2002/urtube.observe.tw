@@ -1,0 +1,7 @@
+{
+  // Capture callbacks run inside the browser, so they need DOM types.
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"] },
+  "include": ["."],
+  "exclude": []
+}
