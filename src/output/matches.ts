@@ -44,55 +44,90 @@ export interface ActionableMatchingCandidateBatch extends Omit<MatchingCandidate
 }
 
 const matchesStyles = `
-  .mt-intro{margin:14px 0 26px;max-width:700px}.mt-intro h1{font-size:clamp(30px,4.5vw,46px);letter-spacing:-.04em;line-height:1.05;margin:7px 0 10px}.mt-intro p{color:var(--ink-2);margin:0}
-  .mt-privacy{background:var(--raised);border:1px solid var(--line);border-radius:10px;color:var(--muted);font-size:12px;margin:0 0 20px;padding:11px 13px}
-  .mt-provisional{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.35);border-radius:10px;color:#f5c95e;font-size:12px;margin:0 0 20px;padding:11px 13px}
+  .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
-  .mt-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .mt-card[data-compact-friendship]{position:relative}.mt-card[data-compact-friendship] .mt-person{padding-right:32px}.mt-card[data-compact-friendship="incoming"] .mt-person{padding-right:68px}.mt-friend-tools{position:absolute;right:12px;top:12px}.mt-friend-tools svg{flex:none}.mt-friend-tools form{display:flex;gap:2px;margin:0}.mt-card .mt-friend-tools button{align-items:center;justify-content:center;display:inline-flex;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer}.mt-card .mt-friend-tools button:hover{background:var(--raised);color:var(--ink)}.mt-card .mt-friend-tools button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(pointer:coarse){.mt-card .mt-friend-tools button{width:44px;height:44px;min-height:44px}.mt-card[data-compact-friendship] .mt-person{padding-right:40px}.mt-card[data-compact-friendship="incoming"] .mt-person{padding-right:80px}}
-  .mt-card[data-compact-friendship] .mt-person{padding-right:44px}.mt-card[data-compact-friendship="incoming"] .mt-person{padding-right:92px}.mt-card .mt-friend-tools{position:absolute;right:12px;top:12px;margin:0}.mt-card .mt-friend-tools form{flex-wrap:wrap;justify-content:flex-end;gap:8px}.mt-card .mt-friend-tools button{width:44px;height:44px;min-height:44px;padding:0;gap:0;border:1px solid var(--line-strong);border-radius:50%;background:var(--raised);color:var(--ink);font-size:13px;font-weight:700}.mt-card[data-compact-friendship="none"] .mt-friend-tools button,.mt-card .mt-friend-tools button[value="accept"]{background:var(--accent);border-color:var(--accent);color:#fff}.mt-card[data-compact-friendship="sent"] .mt-friend-tools button{background:rgba(250,178,25,.15);border-color:#9d7626;color:#f5c95e}.mt-card[data-compact-friendship="connected"] .mt-friend-tools button{background:rgba(78,190,130,.15);border-color:#3d825f;color:#71d9a1}.mt-card .mt-friend-tools button:disabled{opacity:.6;cursor:wait}.mt-friend-feedback{padding:10px 14px;border:1px solid var(--line-strong);border-radius:8px;font-size:13px;color:var(--ink);background:var(--raised)}
-
-  .mt-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:230px;padding:20px}
-  .mt-person{align-items:center;display:flex;gap:12px}.mt-person-link{align-items:center;color:inherit;display:flex;gap:12px;text-decoration:none}.mt-avatar{background:linear-gradient(140deg,#e66767,#9b2b2b);border:2px solid transparent;border-radius:50%;display:block;flex:0 0 54px;height:54px;object-fit:cover;transition:border-color .15s,transform .15s;width:54px}.mt-person-link:hover .mt-avatar,.mt-person-link:focus-visible .mt-avatar{border-color:var(--accent);transform:scale(1.04)}.mt-person h2{font-size:17px;margin:0}
-  .mt-score-note{display:block;color:var(--muted);font-size:12px;margin-top:4px}
-  .mt-partner{display:inline-block;margin-top:8px;border:1px solid var(--accent);border-radius:999px;padding:4px 10px;color:var(--accent-text);font-size:12px;font-weight:700}
-  .mt-percent{color:var(--accent-text);font-size:22px;font-variant-numeric:tabular-nums;font-weight:850;letter-spacing:-.03em}.mt-percent small{color:var(--muted);font-size:12px;font-weight:650;letter-spacing:.02em;margin-left:5px}
-  .mt-clues{display:grid;gap:9px;margin:20px 0 16px}.mt-clue-label{color:var(--muted);display:block;font-size:12px;font-weight:700;letter-spacing:.08em;margin-bottom:5px;text-transform:uppercase}.mt-pills{display:flex;flex-wrap:wrap;gap:6px}.mt-pill{border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;padding:3px 9px}.mt-channel{color:var(--ink-2);font-size:12px}
-  .mt-actions{align-items:center;display:flex;flex-wrap:wrap;gap:8px}.mt-actions form{display:flex;flex-wrap:wrap;gap:10px;margin:0}.mt-actions a,.mt-actions button,.mt-profile-actions button{align-items:center;border-radius:999px;display:inline-flex;font:inherit;font-size:14px;font-weight:700;justify-content:center;min-height:44px;padding:10px 20px;text-decoration:none}.mt-want{background:var(--accent);border:1px solid var(--accent);color:#fff;cursor:pointer}.mt-secondary-link,.mt-secondary{background:transparent;border:1px solid var(--line-strong);color:var(--ink-2);cursor:pointer}.mt-state{background:var(--raised);border-radius:999px;color:var(--muted);font-size:12px;font-weight:750;padding:5px 9px}.mt-state.connected{background:rgba(78,190,130,.12);color:#71d9a1}.mt-state.incoming{background:rgba(250,178,25,.12);color:#f5c95e}
+  .mt-grid{display:grid;gap:8px}
+  .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) minmax(250px,auto);align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
+  .mt-person-link{display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
+  .mt-avatar{background:var(--raised);border-radius:50%;flex:none;height:48px;object-fit:cover;width:48px}
+  .mt-person-link:hover h2{text-decoration:underline}.mt-card .mt-person h2{font-size:16px;margin:0;line-height:1.3}
+  .mt-person-link>div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px}
+  .mt-score-note{grid-column:2;text-align:right;color:var(--ink-2);font-size:12px}
+  .mt-partner{grid-column:1;grid-row:2;color:#88d5b4;font-size:12px;font-weight:650}
+  .mt-percent{font-size:21px;font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.02em}
+  .mt-percent small{color:var(--ink-2);font-size:12px;font-weight:500;margin-left:5px}
+  .mt-clues{display:grid;gap:4px;font-size:13px}.mt-clue-label{color:var(--ink-2);font-size:12px;margin-right:10px}
+  .mt-pills,.mt-actions,.mt-tools,.mt-tools form,.mt-profile-actions,.mt-profile-actions form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}
+  .mt-pill{border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;padding:3px 9px}
+  .mt-tools{justify-content:flex-end}.mt-actions:empty{display:none}
+  .mt-tools .btn,.mt-tools summary{font-size:13px;padding:8px 13px}.mt-tools summary{align-content:center;font-weight:600}
+  .mt-tools details[open] summary{padding-block:0}.mt-tools details[open]{text-align:center}
+  .mt-tools .sent{color:#f5c95e}.mt-tools .connected{color:#88d5b4}
+  .mt-friend-feedback{padding:10px 14px;border-radius:8px;font-size:13px;background:var(--raised)}
+  .mt-profile-actions{justify-content:center}.mt-state{color:var(--ink-2);font-size:13px}
+  @media(max-width:900px){
+    .mt-card{grid-template-columns:minmax(0,1fr) auto;padding:12px;gap:4px 12px}
+    .mt-tools{grid-row:1/3;grid-column:2;max-width:310px}
+    .mt-avatar{width:40px;height:40px}.mt-clues{display:flex;flex-wrap:wrap;gap:2px 12px}
+  }
+  @media(max-width:640px){
+    .mt-card{grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:5px}
+    .mt-tools{grid-column:auto;grid-row:auto;max-width:none;justify-content:flex-start}
+    .mt-tools .btn,.mt-tools summary{padding-inline:10px}.mt-clues:empty,.mt-tools:empty{display:none}
+    .mt-clue-label{margin-right:6px}.mt-person-link{gap:9px}
+  }
   .mt-pagination{align-items:center;display:flex;gap:9px;justify-content:center;margin-top:22px}.mt-pagination a{border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;font-weight:700;padding:8px 13px;text-decoration:none}.mt-page{color:var(--muted);font-size:12px}
-  .mt-empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:620px;padding:26px}.mt-empty h2{font-size:18px;margin:0 0 8px}.mt-empty p{color:var(--ink-2);margin:0 0 16px}.mt-empty a{background:var(--accent);border-radius:999px;color:#fff;display:inline-block;font-size:13px;font-weight:700;padding:9px 15px;text-decoration:none}
-  .mt-profile{margin:10px auto 40px;max-width:900px}.mt-profile-back{color:var(--ink-2);font-size:12px}.mt-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-top:16px;padding:22px}.mt-panel h2{font-size:15px;margin:0 0 13px}.mt-panel>p{color:var(--ink-2);font-size:12px;line-height:1.6}.mt-metrics{display:grid;gap:10px}.mt-metric{align-items:center;display:flex;gap:12px}.mt-metric span{color:var(--ink-2);font-size:12px;min-width:108px}.mt-meter{background:var(--raised);border-radius:999px;flex:1;height:8px;overflow:hidden}.mt-meter i{background:var(--accent);display:block;height:100%}.mt-metric strong{font-size:13px;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}.mt-profile-actions{align-items:center;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}.mt-profile-actions form{display:flex;flex-wrap:wrap;gap:10px;margin:0}.mt-unlock{border-color:rgba(78,190,130,.35);background:rgba(78,190,130,.06)}.mt-locked{background:var(--raised)}
-  .mt-vs{align-items:stretch;display:grid;grid-template-columns:minmax(0,1fr) 116px minmax(0,1fr);margin:20px 0}.mt-side{background:var(--surface);border:1px solid var(--line);min-height:360px;padding:clamp(20px,5vw,48px);text-align:center}.mt-side:first-child{border-radius:var(--radius) 0 0 var(--radius)}.mt-side:last-child{border-radius:0 var(--radius) var(--radius) 0}.mt-side img{border-radius:50%;height:clamp(72px,12vw,116px);object-fit:cover;width:clamp(72px,12vw,116px)}.mt-side h2{font-size:clamp(20px,3vw,32px);margin:13px 0 14px}.mt-side-label{color:var(--muted);font-size:12px;letter-spacing:.09em;text-transform:uppercase}.mt-side .mt-pills{justify-content:center}.mt-vs-center{align-items:center;display:flex;flex-direction:column;justify-content:center;position:relative;z-index:1}.mt-vs-center::before{background:var(--line);content:'';height:100%;left:50%;position:absolute;width:1px;z-index:-1}.mt-vs-score{align-items:center;background:var(--accent);border:7px solid var(--bg);border-radius:50%;color:#fff;display:flex;flex-direction:column;height:104px;justify-content:center;width:104px}.mt-vs-score strong{font-size:25px;font-variant-numeric:tabular-nums}.mt-vs-score span{font-size:12px;font-weight:700;text-transform:uppercase}.mt-version{color:var(--muted);font-size:12px;margin-top:9px;text-align:center}
+  .mt-empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:620px;padding:26px}.mt-empty h2{font-size:18px;margin:0 0 8px}.mt-empty p{color:var(--ink-2);margin:0 0 16px}
+  .mt-profile{margin:10px auto 40px;max-width:900px}.mt-profile-back{color:var(--ink-2);font-size:12px}.mt-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-top:16px;padding:22px}.mt-panel h2{font-size:15px;margin:0 0 13px}.mt-panel>p{color:var(--ink-2);font-size:12px;line-height:1.6}.mt-metrics{display:grid;gap:10px}.mt-metric{align-items:center;display:flex;gap:12px}.mt-metric span{color:var(--ink-2);font-size:12px;min-width:108px}.mt-meter{background:var(--raised);border-radius:999px;flex:1;height:8px;overflow:hidden}.mt-meter i{background:var(--ink-2);display:block;height:100%}.mt-metric strong{font-size:13px;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
+  .mt-vs{align-items:start;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:12px 0;padding:18px 12px;text-align:center}
+  .mt-side-label,.mt-vs-score span{display:block;color:var(--ink-2);font-size:13px}
+  .mt-side img{display:block;margin:6px auto;border-radius:50%;height:clamp(56px,10vw,82px);object-fit:cover;width:clamp(56px,10vw,82px)}
+  .mt-side h2{font-size:clamp(16px,2vw,22px);line-height:1.3;margin:0 0 8px}
+  .mt-side .mt-pills{justify-content:center}.mt-vs-center{padding-top:32px}
+  .mt-vs-score strong{font-size:clamp(24px,4vw,40px);font-variant-numeric:tabular-nums;line-height:1.25}
+  .mt-vs-score[data-empty] strong{font-size:16px;color:var(--ink-2)}
   .mt-blend-category{padding:10px 0}.mt-blend-category+.mt-blend-category{border-top:1px solid var(--line)}.mt-blend-keywords{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;color:var(--muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}.mt-blend-keywords span{max-width:100%}
-  @media(max-width:620px){.mt-blend-keywords{gap:6px 12px}.mt-vs{grid-template-columns:minmax(0,1fr) 66px minmax(0,1fr)}.mt-vs-score{border-width:4px;height:62px;width:62px}.mt-vs-score strong{font-size:16px}.mt-vs-score span{font-size:7px}.mt-side{min-height:300px;padding:20px 8px}.mt-side h2{overflow-wrap:anywhere}.mt-side .mt-pill{font-size:12px;padding:3px 6px}}
+  @media(max-width:620px){.mt-vs{padding:14px 6px}.mt-side .mt-pill{padding:2px 6px}.mt-panel{padding:14px 10px}.mt-profile .mt-range a{font-size:12px;padding-inline:2px}.mt-row-main img.mt-thumb,.mt-thumb{flex-basis:36px;width:36px}.mt-row-main{gap:5px}}
 `;
 
 export function friendshipActions(card: ActionableMatchingCandidateCard, viewerHandle: string, t: Messages, returnTo: string, includeBlend = true): string {
   const canBlend = card.targetPublic || card.relationship.status === 'connected';
-  const blend = includeBlend && canBlend ? `<a class="mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}">${html(t.memberProfileBlend)}</a>` : '';
+  const blend = includeBlend && canBlend ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}">${html(t.memberProfileBlend)}</a>` : '';
   if (card.targetPublic && card.relationship.status === 'none') return blend;
   const token = `<input type="hidden" name="actionToken" value="${html(card.actionToken ?? '')}"><input type="hidden" name="returnTo" value="${html(returnTo)}">`;
   switch (card.relationship.status) {
-    case 'none': return `${blend}<form method="post" action="/matches/request">${token}<button class="mt-want" type="submit">${html(t.matchesAddFriend)}</button></form>`;
-    case 'incoming': return `${blend}<form method="post" action="/matches/respond">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="mt-want" name="response" value="accept">${html(t.matchesAcceptFriend)}</button><button class="mt-secondary" name="response" value="decline">${html(t.matchesDecline)}</button></form>`;
-    case 'sent': return `${blend}<span class="mt-state sent">${html(t.matchesFriendSent)}</span><form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="mt-secondary" type="submit">${html(t.matchesWithdraw)}</button></form>`;
-    case 'connected': return `${blend}<form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="mt-secondary" type="submit">${html(t.matchesDisconnect)}</button></form>`;
+    case 'none': return `${blend}<form method="post" action="/matches/request">${token}<button class="btn mt-want" type="submit">${html(t.matchesAddFriend)}</button></form>`;
+    case 'incoming': return `${blend}<form method="post" action="/matches/respond">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-want" name="response" value="accept">${html(t.matchesAcceptFriend)}</button><button class="btn mt-secondary" name="response" value="decline">${html(t.matchesDecline)}</button></form>`;
+    case 'sent': return `${blend}<span class="mt-state sent">${html(t.matchesFriendSent)}</span><form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-secondary" type="submit">${html(t.matchesWithdraw)}</button></form>`;
+    case 'connected': return `${blend}<form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-secondary" type="submit">${html(t.matchesDisconnect)}</button></form>`;
   }
 }
 
-function friendshipIcons(card: ActionableMatchingCandidateCard, t: Messages, returnTo: string): string {
+// Translate only the shared taxonomy. Leave channel names and user-created topics alone.
+const topicNames = new Map(Object.entries({
+  'Film & Animation': '電影與動畫', 'Autos & Transport': '汽車與交通',
+  'Animals & Nature': '動物與自然', 'Sports & Fitness': '運動與健身', 'Travel & Events': '旅遊與活動',
+  Gaming: '遊戲', 'Lifestyle & Vlogs': '生活日誌', Comedy: '喜劇', Entertainment: '娛樂',
+  'DIY & Style': '手作與時尚', Learning: '學習', 'Science & Technology': '科學與科技', 'Shows & Media': '節目與媒體',
+  ...genreLabels('zh'),
+}));
+function topicName(value: string, lang: Lang) {
+  return lang === 'zh' ? topicNames.get(value) ?? value : value;
+}
+
+function directoryFriendship(card: ActionableMatchingCandidateCard, lang: Lang, returnTo: string): string {
+  const t = messages(lang);
   const relationship = card.relationship;
   if (relationship.status === 'none' && !card.actionToken) return '';
   const common = `<input type="hidden" name="actionToken" value="${html(card.actionToken ?? '')}"><input type="hidden" name="returnTo" value="${html(returnTo)}">`;
   const request = relationship.status === 'none' ? '' : `<input type="hidden" name="requestToken" value="${html(relationship.requestToken)}">`;
-  const icon = (kind: 'add' | 'connected' | 'pending' | 'accept' | 'decline') => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${kind === 'pending' ? '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' : kind === 'connected' ? '<circle cx="8" cy="7" r="3"/><path d="M2 20v-2a6 6 0 0 1 12 0v2m2-9 2 2 4-5"/>' : kind === 'accept' ? '<path d="m5 12 4 4L19 6"/>' : kind === 'decline' ? '<path d="m6 6 12 12M6 18 18 6"/>' : `<circle cx="9" cy="7" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 9h6"/>${kind === 'add' ? '<path d="M20 6v6"/>' : ''}`}</svg>`;
-  const button = (label: string, kind: 'add' | 'connected' | 'pending' | 'accept' | 'decline', value?: string) => `<button type="submit" aria-label="${html(label)}" title="${html(label)}"${value ? ` name="response" value="${value}"` : ''}>${icon(kind)}</button>`;
+  const button = (label: string, value?: string) => `<button type="submit" class="btn" aria-label="${html(value === 'accept' ? t.matchesAcceptFriend : label)}"${value ? ` name="response" value="${value}"` : ''}>${html(label)}</button>`;
   const action = relationship.status === 'none' ? 'request' : relationship.status === 'incoming' ? 'respond' : 'withdraw';
-  const controls = relationship.status === 'none' ? button(t.matchesAddFriend, 'add')
-    : relationship.status === 'incoming' ? button(t.matchesAcceptFriend, 'accept', 'accept') + button(t.matchesDecline, 'decline', 'decline')
-      : relationship.status === 'sent' ? button(`${t.matchesFriendSent} · ${t.matchesWithdraw}`, 'pending')
-        : button(t.matchesDisconnect, 'connected');
-  return `<div class="mt-friend-tools" data-friendship-tools><form method="post" action="/matches/${action}">${common}${request}${controls}</form></div>`;
+  const controls = relationship.status === 'none' ? button(t.matchesAddFriend)
+    : relationship.status === 'incoming' ? button(lang === 'zh' ? t.matchesAcceptFriend : 'Accept', 'accept') + button(t.matchesDecline, 'decline')
+    : relationship.status === 'sent' ? `<details><summary class="sent">${lang === 'zh' ? '已送出邀請' : 'Pending'}</summary>${button(t.matchesWithdraw)}</details>`
+    : `<details><summary class="connected">${html(t.matchesConnectedStatus)}</summary>${button(t.matchesDisconnect)}</details>`;
+  return `<div data-friendship-tools><form method="post" action="/matches/${action}">${common}${request}${controls}</form></div>`;
 }
 
 export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandle: string, lang: Lang, compactFriendship = false, returnTo = '/matches'): string {
@@ -101,24 +136,23 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   const score = card.topicMatch ? card.topicMatch.score === null ? '—' : `${compatibilityPercentage(card.topicMatch.score)}%`
     : card.comparisonReady === false ? '—' : `${card.matchPercent}%`;
   const blendQuery = card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
-  const icons = compactFriendship ? friendshipIcons(card, t, returnTo) : '';
+  const tools = compactFriendship ? directoryFriendship(card, lang, returnTo) : '';
+  const blend = card.targetPublic || card.relationship.status === 'connected'
+    ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${lang === 'zh' ? '查看合拍分析' : 'View Blend'}</a>` : '';
+  const actions = compactFriendship || card.topicMatch ? blend : friendshipActions(card, viewerHandle, t, returnTo);
   // Say when a score is provisional or missing, never whose data is incomplete.
   const scoreNote = !card.topicMatch ? ''
     : card.topicMatch.score === null ? `<small class="mt-score-note">${lang === 'zh' ? '尚無資料' : 'No data yet'}</small>`
       : card.topicMatch.provisional ? `<small class="mt-score-note" title="${lang === 'zh' ? '興趣資料仍在處理，分數可能變動' : 'Interest data is still processing; this score may change'}">${lang === 'zh' ? '暫定分數' : 'Provisional score'}</small>` : '';
-  return `<article class="mt-card"${icons ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${card.topicMatch.score === null ? -1 : compatibilityPercentage(card.topicMatch.score)}"` : ''}>
-    ${icons}
+  return `<article class="mt-card"${tools ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${card.topicMatch.score === null ? -1 : compatibilityPercentage(card.topicMatch.score)}"` : ''}>
     <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent">${score}<small>${t.matchesFit}</small></div>${scoreNote}</div></a></div>
-    <div class="mt-clues">
-      ${topics.length ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span><div class="mt-pills">${topics.map((topic) => `<span class="mt-pill">${html(topic)}</span>`).join('')}</div></div>` : ''}
-      ${card.disclosure.channel ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span><span class="mt-channel">${html(card.disclosure.channel)}</span></div>` : ''}
-    </div>
-    ${card.topicMatch ? (card.targetPublic || card.relationship.status === 'connected' ? `<div class="mt-actions"><a class="mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${html(t.memberProfileBlend)}</a></div>` : '') : `<div class="mt-actions">${compactFriendship ? (card.targetPublic || card.relationship.status === 'connected' ? `<a class="mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${html(t.memberProfileBlend)}</a>` : '') : friendshipActions(card, viewerHandle, t, '/matches')}</div>`}
+    <div class="mt-clues">${topics.length ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : ''}${card.disclosure.channel ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
+    <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div></div>
   </article>`;
 }
 
-function interestPills(items: string[]): string {
-  return `<div class="mt-pills">${items.map((item) => `<span class="mt-pill">${html(item)}</span>`).join('')}</div>`;
+function interestPills(items: string[], lang: Lang): string {
+  return `<div class="mt-pills">${items.map((item) => `<span class="mt-pill">${html(topicName(item, lang))}</span>`).join('')}</div>`;
 }
 
 function metric(label: string, percentage: number | null): string {
@@ -203,9 +237,9 @@ function listSection<T extends CommonItemMeasures>(
   return `<section class="mt-panel"><div class="mt-panel-head"><h2>${html(title)}</h2><span>${html(subtitle)}</span></div>${body}</section>`;
 }
 
-function topicRow(names: ComparisonPair<string>, t: Messages) {
+function topicRow(names: ComparisonPair<string>, t: Messages, lang: Lang) {
   return (topic: CommonTopic, metric: ComparisonMetric) =>
-    `<div class="mt-row">${rankCell(topic[metric], 'a', metric, topic.valuesVisible, names.a, t)}<div class="mt-row-main"><strong>${html(topic.name)}</strong></div>${rankCell(topic[metric], 'b', metric, topic.valuesVisible, names.b, t)}</div>`;
+    `<div class="mt-row">${rankCell(topic[metric], 'a', metric, topic.valuesVisible, names.a, t)}<div class="mt-row-main"><strong>${html(topicName(topic.name, lang))}</strong></div>${rankCell(topic[metric], 'b', metric, topic.valuesVisible, names.b, t)}</div>`;
 }
 
 // Channels keyed by a YouTube channel id open the urtube channel page;
@@ -250,7 +284,7 @@ function clockSection(comparison: WatchComparison, names: ComparisonPair<string>
   const share = comparison.clock.mode === 'share';
   const figure = (side: 'a' | 'b', metric: ComparisonMetric) => {
     const data = comparison.clock[side];
-    if (!data.reliable) return `<div class="mt-clock-empty"><span>${html(names[side])}</span><p>${side === 'a' ? t.matchesClockUnreliable : t.matchesClockOtherUnreliable}</p>${side === 'a' ? `<div class="mt-actions"><a class="mt-secondary-link" href="/account?lang=${lang}#account-takeout">${t.matchesClockImport}</a></div>` : ''}</div>`;
+    if (!data.reliable) return `<div class="mt-clock-empty"><span>${html(names[side])}</span><p>${side === 'a' ? t.matchesClockUnreliable : t.matchesClockOtherUnreliable}</p>${side === 'a' ? `<div class="mt-actions"><a class="btn mt-secondary-link" href="/account?lang=${lang}#account-takeout">${t.matchesClockImport}</a></div>` : ''}</div>`;
     const values = metric === 'watches' ? data.watches : data.seconds;
     const tip = (_hour: number, value: number) => {
       if (share) return metric === 'watches' ? t.matchesClockShare(percent(value)) : t.matchesClockShareTime(percent(value));
@@ -314,10 +348,10 @@ export function matchingCandidatePage(
   const connected = comparison.connected;
   const names: ComparisonPair<string> = { a: viewerName, b: card.displayName };
   const viewerInterests = card.viewerInterests.length
-    ? interestPills(card.viewerInterests.slice(0, connected ? 5 : 3))
+    ? interestPills(card.viewerInterests.slice(0, connected ? 5 : 3), lang)
     : `<p>${t.matchesNoProfileTopics}</p>`;
   const candidateInterests = card.interests.length
-    ? interestPills(card.interests.slice(0, connected ? 5 : 3))
+    ? interestPills(card.interests.slice(0, connected ? 5 : 3), lang)
     : `<p>${t.matchesNoProfileTopics}</p>`;
   const metrics = card.topicMatch ? (card.topicMatch.details ?? []).map(detail => {
     const keywords = card.topicMatch?.detailsVisible ? detail.keywords ?? [] : [];
@@ -331,24 +365,34 @@ export function matchingCandidatePage(
   const basePath = `/${html(viewer.handle)}/compare/${html(card.handle)}`;
   const ranges = `<nav class="yt-range mt-range" aria-label="${html(t.matchesRange)}">${COMPARISON_RANGES.map((range) =>
     `<a href="${basePath}?range=${range}${card.topicMatch?.selected ? html('&genre=' + card.topicMatch.selected.map(genre => encodeURIComponent(genre)).join('&genre=')) : ''}"${range === comparison.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`).join('')}</nav>`;
-  const header = `<div class="mt-vs"><section class="mt-side"><span class="mt-side-label">${t.matchesYou}</span><a class="mt-profile-link" href="/${html(viewer.handle)}?range=${comparison.range}&lang=${lang}"><img src="/avatar/member/${html(viewer.handle)}" alt="" width="116" height="116"><h2>${html(viewerName)}</h2></a>${viewerInterests}</section><div class="mt-vs-center"><div class="mt-vs-score"><strong>${score}</strong><span>${t.matchesFit}</span></div></div><section class="mt-side"><span class="mt-side-label">${t.matchesCandidate}</span><a class="mt-profile-link" href="/${html(card.handle)}?range=${comparison.range}&lang=${lang}"><img src="/avatar/member/${html(card.handle)}" alt="" width="116" height="116"><h2>${html(card.displayName)}</h2></a>${candidateInterests}</section></div>`;
+  const header = `<div class="mt-vs"><section class="mt-side"><span class="mt-side-label">${t.matchesYou}</span><a class="mt-profile-link" href="/${html(viewer.handle)}?range=${comparison.range}&lang=${lang}"><img src="/avatar/member/${html(viewer.handle)}" alt="" width="116" height="116"><h2>${html(viewerName)}</h2></a>${viewerInterests}</section><div class="mt-vs-center"><div class="mt-vs-score"${score.endsWith('%') ? '' : ' data-empty'}><strong>${score}</strong><span>${t.matchesFit}</span></div></div><section class="mt-side"><span class="mt-side-label">${t.matchesCandidate}</span><a class="mt-profile-link" href="/${html(card.handle)}?range=${comparison.range}&lang=${lang}"><img src="/avatar/member/${html(card.handle)}" alt="" width="116" height="116"><h2>${html(card.displayName)}</h2></a>${candidateInterests}</section></div>`;
 
   const topicsSubtitle = comparison.topics.state === 'locked'
     ? t.matchesLockedTopics
     : t.matchesInCommon(comparison.topics.total, card.displayName);
+  const emptyLists: string[] = [];
+  const sharedList = <T extends CommonItemMeasures>(...args: Parameters<typeof listSection<T>>) => {
+    const [title, , list] = args;
+    if (list.state === 'unlocked' && !list.items.length) {
+      emptyLists.push(title);
+      return '';
+    }
+    return listSection(...args);
+  };
   const sections = [
+    sharedList(t.matchesCommonTopics, topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
+    sharedList(t.matchesCommonChannels, comparison.channels.state === 'unlocked' ? t.matchesInCommon(comparison.channels.total, card.displayName) : '', comparison.channels, channelRow(names, t), t),
+    sharedList(t.matchesCommonShorts, comparison.shortsChannels.state === 'unlocked' ? t.matchesInCommon(comparison.shortsChannels.total, card.displayName) : '', comparison.shortsChannels, channelRow(names, t), t),
+    sharedList(t.matchesCommonVideos, comparison.videos.state === 'unlocked' ? t.matchesInCommon(comparison.videos.total, card.displayName) : '', comparison.videos, videoRow(names, t), t),
+    emptyLists.length ? `<p class="mt-consent-note">${lang === 'zh' ? '這段期間沒有' : 'None in this range · '}${emptyLists.join(lang === 'zh' ? '、' : ', ')}${lang === 'zh' ? '。試試其他時間範圍。' : '. Try another range.'}</p>` : '',
     statsSection(comparison, t),
-    listSection(t.matchesCommonTopics, topicsSubtitle, comparison.topics, topicRow(names, t), t, true),
-    listSection(t.matchesCommonChannels, comparison.channels.state === 'unlocked' ? t.matchesInCommon(comparison.channels.total, card.displayName) : '', comparison.channels, channelRow(names, t), t),
-    listSection(t.matchesCommonShorts, comparison.shortsChannels.state === 'unlocked' ? t.matchesInCommon(comparison.shortsChannels.total, card.displayName) : '', comparison.shortsChannels, channelRow(names, t), t),
-    listSection(t.matchesCommonVideos, comparison.videos.state === 'unlocked' ? t.matchesInCommon(comparison.videos.total, card.displayName) : '', comparison.videos, videoRow(names, t), t),
     clockSection(comparison, names, t, lang),
     weekdaySection(comparison, t),
     comparison.firstWatch ? edgeSection(t.matchesFirstWatch, comparison.firstWatch, names, t) : '',
     comparison.lastWatch ? edgeSection(t.matchesLastWatch, comparison.lastWatch, names, t) : '',
     `<section class="mt-panel"><h2>${t.matchesPercentBreakdown}</h2><div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`,
   ].join('');
-  const metricToggle = `<div class="mt-metric-bar"><div class="yt-metric-toggle" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div><p class="mt-gate">${t.matchesBlendNote}</p></div>`;
+  const metricToggle = `<div class="mt-metric-bar"><div class="seg yt-metric-toggle" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div><p class="mt-gate">${t.matchesBlendNote}</p></div>`;
   const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}<div class="mt-profile-actions">${actions}</div>${ranges}${metricToggle}${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
   return shell(`${card.displayName} · ${t.navMatches}`, body, primaryNav(lang, {
     active: 'matches', dashboardHref, languageHref,
@@ -356,25 +400,25 @@ export function matchingCandidatePage(
 }
 
 const comparisonStyles = `
-  .mt-profile-link{color:inherit;text-decoration:none}.mt-profile-link:hover h2{color:var(--accent-text)}
-  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;margin-inline:auto;text-align:center;width:fit-content}.mt-profile .mt-panel-head{justify-content:center;text-align:center}.mt-profile .mt-panel>h2,.mt-profile .mt-panel>p,.mt-profile .mt-privacy,.mt-profile .mt-more summary,.mt-profile .mt-edge{text-align:center}.mt-profile .mt-row-main{justify-content:center;text-align:center}.mt-profile .mt-metrics{margin-inline:auto;max-width:560px}.mt-range{flex-wrap:wrap;justify-content:center;margin:18px 0 6px}
+  .mt-profile-link{color:inherit;text-decoration:none}.mt-profile-link:hover h2{color:var(--ink)}
+  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;margin-inline:auto;text-align:center;width:fit-content}.mt-profile .mt-panel-head{justify-content:center;text-align:center}.mt-profile .mt-panel>h2,.mt-profile .mt-panel>p,.mt-profile .mt-privacy,.mt-profile .mt-more summary,.mt-profile .mt-edge{text-align:center}.mt-profile .mt-row-main{justify-content:center;text-align:center}.mt-profile .mt-metrics{margin-inline:auto;max-width:560px}.mt-range{display:flex;flex-wrap:wrap;justify-content:center;margin:16px auto 6px;width:fit-content}.mt-profile-back,.mt-row-main a{display:inline-block;min-height:24px;max-width:100%;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
   .mt-metric-bar{align-items:center;display:flex;flex-direction:column;gap:8px;margin:6px 0 16px;text-align:center}.mt-metric-bar .mt-gate{max-width:560px}[data-metric-panel][hidden]{display:none}
   .mt-consent-note{color:var(--muted);font-size:12px;margin:9px auto 14px;max-width:620px;text-align:center}
   .mt-panel-head{align-items:center;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin-bottom:14px}.mt-panel-head h2{margin:0}.mt-panel-head span{color:var(--muted);font-size:12px}.mt-panel-title{display:flex;flex-direction:column;gap:2px}
   .mt-gate{color:var(--muted);font-size:12px;line-height:1.6;margin:0}.mt-gate-locked{background:var(--raised);border-radius:10px;padding:12px 14px}
   .mt-stats{display:grid;gap:2px}.mt-stat-row{align-items:center;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding:9px 0}.mt-stat-row:last-child{border-bottom:0}.mt-stat-row strong{font-size:17px;font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.02em}.mt-stat-row strong:last-child{text-align:right}.mt-stat-row span{color:var(--muted);font-size:12px;text-align:center}
   .mt-rows{display:grid;gap:2px}.mt-row{align-items:center;border-radius:10px;display:grid;gap:12px;grid-template-columns:64px minmax(0,1fr) 64px;padding:7px 6px}.mt-row:hover{background:var(--raised)}
-  .mt-rank{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;line-height:1.2}.mt-rank b{color:var(--accent-text);font-size:14px}.mt-rank small{color:var(--muted);font-size:12px}.mt-row>.mt-rank:last-child{align-items:flex-end;text-align:right}
-  .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--accent-text)}.mt-row-main small{color:var(--muted);display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
+  .mt-rank{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;line-height:1.2}.mt-rank b{color:var(--ink);font-size:14px}.mt-rank small{color:var(--muted);font-size:12px}.mt-row>.mt-rank:last-child{align-items:flex-end;text-align:right}
+  .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--ink)}.mt-row-main small{color:var(--muted);display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
   .mt-row-main img,.mt-row-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;flex:0 0 36px;font-size:13px;font-weight:700;height:36px;object-fit:cover;place-items:center;width:36px}
   .mt-channel-avatar-link{flex:0 0 36px;text-decoration:none}
   .mt-thumb,.mt-row-main img.mt-thumb{border-radius:6px;flex:0 0 64px;height:36px;width:64px}
   .mt-more summary{color:var(--muted);cursor:pointer;font-size:12px;margin:8px 6px 4px}
-  .mt-more{position:relative}.mt-more .mt-show-less,.mt-more[open] .mt-show-more{display:none}.mt-more[open] .mt-show-less{display:inline}.mt-more[open]{padding-bottom:44px}.mt-more[open]>summary{position:absolute;bottom:0;left:0;right:0}.mt-more summary{min-height:32px;align-content:center}.mt-more summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-  .mt-clocks{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.mt-clocks .yt-rhythm-clock svg{max-width:300px}.mt-clock-empty{align-items:center;color:var(--muted);display:flex;flex-direction:column;font-size:12px;justify-content:center;min-height:200px;text-align:center}.mt-clock-empty span{color:var(--ink-2);font-weight:700}.mt-clock-empty[hidden]{display:none}
+  .mt-more{position:relative}.mt-more .mt-show-less,.mt-more[open] .mt-show-more{display:none}.mt-more[open] .mt-show-less{display:inline}.mt-more[open]{padding-bottom:44px}.mt-more[open]>summary{position:absolute;bottom:0;left:0;right:0}.mt-more summary{min-height:44px;align-content:center}.mt-more summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .mt-clocks{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.mt-clocks .yt-rhythm-clock svg{max-width:300px}.mt-clock-empty{align-items:center;color:var(--muted);display:flex;flex-direction:column;font-size:12px;justify-content:center;min-height:120px;text-align:center}.mt-clock-empty span{color:var(--ink-2);font-weight:700}.mt-clock-empty[hidden]{display:none}
   .mt-week-sub{color:var(--muted);font-size:12px;margin:-8px 0 14px;text-align:center}.mt-week-note{margin:14px auto 0;max-width:620px}
   .mt-week{display:grid;gap:4px}.mt-week-row{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.mt-week-row>span{color:var(--muted);font-size:12px;text-align:center}
-  .mt-bar{align-items:center;display:flex;gap:8px;min-width:0;outline:none}.mt-bar i{background:var(--accent);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);flex:0 0 auto;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{flex-direction:row-reverse}.mt-bar-b i{background:var(--blue)}
+  .mt-bar{align-items:center;display:flex;gap:8px;min-width:0;outline-offset:2px}.mt-bar i{background:var(--accent);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);flex:0 0 auto;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{flex-direction:row-reverse}.mt-bar-b i{background:var(--blue)}
   .mt-edges{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-edge{background:var(--raised);border-radius:10px;padding:12px 14px}.mt-edge strong{display:block;font-size:13px;margin:4px 0 2px}.mt-edge small{color:var(--muted);font-size:12px}
   @media(max-width:620px){.mt-row{grid-template-columns:48px minmax(0,1fr) 48px;gap:8px}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
 `;
@@ -385,7 +429,7 @@ function cohortSection(recommendations: CohortRecommendations, lang: Lang): stri
   const group = (label: string, items: string[]) => items.length
     ? `<div class="mt-cohort-group"><strong>${label}</strong><div class="mt-pills">${items.map((item) => `<span class="mt-pill">${html(item)}</span>`).join('')}</div></div>`
     : '';
-  return `<section class="mt-cohort"><h2>${t.matchesCohortTitle}</h2><p>${t.matchesCohortPara}</p><div class="mt-cohort-groups">${group(t.matchesCohortTopics, recommendations.topics)}${group(t.matchesCohortChannels, recommendations.channels)}</div></section>`;
+  return `<section class="mt-cohort"><h2>${t.matchesCohortTitle}</h2><p>${t.matchesCohortPara}</p><div class="mt-cohort-groups">${group(t.matchesCohortTopics, recommendations.topics.map(item => topicName(item, lang)))}${group(t.matchesCohortChannels, recommendations.channels)}</div></section>`;
 }
 
 export function matchesPage(
@@ -402,11 +446,11 @@ export function matchesPage(
   const t = messages(lang);
   let content: string;
   if (state.kind === 'opt_in_required') {
-    content = `<section class="mt-empty"><h2>${t.matchesOptInTitle}</h2><p>${t.matchesOptInPara}</p><a href="/account">${t.matchesSettings}</a></section>`;
+    content = `<section class="mt-empty"><h2>${t.matchesOptInTitle}</h2><p>${t.matchesOptInPara}</p><a class="btn btn-primary" href="/account#settings-privacy">${t.matchesSettings}</a></section>`;
   } else if (state.kind === 'data_pending') {
-    content = `<section class="mt-empty" data-processing-status><h2>${t.matchesPendingTitle}</h2><p>${t.matchesPendingPara}</p><a href="${html(dashboardHref)}">${t.navDashboard}</a></section>`;
+    content = `<section class="mt-empty" data-processing-status><h2>${t.matchesPendingTitle}</h2><p>${t.matchesPendingPara}</p><a class="btn btn-primary" href="/account#account-takeout">${t.matchesClockImport}</a></section>`;
   } else if (state.kind === 'empty') {
-    content = `<section class="mt-empty"><h2>${t.matchesEmptyTitle}</h2><p>${t.matchesEmptyPara}</p><a href="/signup">${t.matchesInvite}</a></section>`;
+    content = `<section class="mt-empty"><h2>${t.matchesEmptyTitle}</h2><p>${t.matchesEmptyPara}</p><a class="btn btn-primary" href="/signup">${t.matchesInvite}</a></section>`;
   } else {
     const { batch } = state;
     const returnTo = batch.page > 1 ? `/matches?page=${batch.page}` : '/matches';
@@ -420,7 +464,7 @@ export function matchesPage(
   content += cohortSection(recommendations, lang);
   if (workspace) content = matchingWorkspace(content, workspace.invitations, workspace.admin, lang);
   // Introduce the experience, not its disclosure policy; sharing controls explain consequences.
-  const body = `<style>${matchesStyles}${v3ProcessingStyles}</style><section class="mt-intro"><div class="eyebrow">${t.matchesEyebrow}</div><h1>${t.matchesTitle}</h1><p>${t.matchesPara}</p></section>${processingHtml}${content}`;
+  const body = `<style>${matchesStyles}${v3ProcessingStyles}</style><section class="mt-intro"><h1>${t.matchesTitle}</h1></section>${content}${processingHtml}`;
   return shell(t.matchesTitle, body, primaryNav(lang, {
     active: 'matches', dashboardHref, languageHref,
   }), '', lang);

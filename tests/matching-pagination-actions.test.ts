@@ -76,7 +76,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
     closest: (selector: string) => selector === '.mv-workspace' ? {} : selector === '.mt-card' ? current : null,
   });
   const nodes: Record<string, any> = {
-    'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(),
+    'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(), 'mv-count': node(),
   };
   const context: any = {
     HTMLFormElement, URL, URLSearchParams, lang: 'zh', $: (id: string) => nodes[id],
