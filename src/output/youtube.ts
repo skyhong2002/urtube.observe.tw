@@ -524,7 +524,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-figure>strong{font-size:clamp(56px,7.5vw,88px);line-height:.95}
   .yt-hero-figure strong em{color:var(--ink-2);font-size:.36em;font-style:normal;font-weight:650;letter-spacing:0;margin-left:6px}
   .yt-hero-figure>span{color:var(--ink-2);display:block;font-size:14px;margin-top:10px}
-  .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-dashboard-content>.yt-highlights{margin:0 0 34px}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
+  .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-chapter>.yt-highlights{margin:16px 0 6px}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
   .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
   .yt-recap-save:not([hidden]){align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:20px 32px;grid-template-columns:minmax(0,230px) minmax(0,1fr);margin-top:14px;padding:22px}.yt-recap-save canvas{border:1px solid var(--line-strong);border-radius:12px;height:auto;width:100%}.yt-recap-save h2{font-size:22px;margin:0 0 6px}.yt-recap-save p{color:var(--ink-2);font-size:14px;margin:0 0 16px;max-width:460px}@media(max-width:560px){.yt-recap-save:not([hidden]){grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.yt-recap-save canvas{max-width:240px}}
   .yt-recap-cover{align-items:end;display:flex;gap:3px;height:96px;margin:22px -26px -24px}.yt-recap-cover i{background:#ffffff38;border-radius:3px 3px 0 0;flex:1 1 0;min-width:1px}
@@ -606,7 +606,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-chase-controls input{grid-column:1/-1}.yt-chase-timeline{display:flex;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin-bottom:16px}.yt-chase-period{font-size:12px}
   .yt-chase-controls button{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:50%;color:var(--ink);cursor:pointer;display:flex;font-size:12px;height:44px;justify-content:center;padding:0;width:44px}
   .yt-chase-controls button:hover{border-color:var(--muted)}
-  .yt-chase-controls input{accent-color:var(--accent);width:100%}
+  .yt-chase-controls input{accent-color:var(--data);width:100%}
   .yt-chase-period{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .yt-chase-rows{overflow:hidden;position:relative}
   .yt-chase-row{align-items:center;display:grid;gap:10px;grid-template-columns:32px minmax(0,1fr) 62px;left:0;position:absolute;right:0;top:0;transition:opacity .45s ease,transform .45s ease}
@@ -621,7 +621,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-taxonomy{display:block}.yt-taxonomy>section{margin-top:18px}
   .yt-topic-list{display:grid;gap:12px}
   .yt-topic{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:104px minmax(0,1fr) 158px}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:#a8a399;border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:104px minmax(0,1fr) 158px}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:var(--data);border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
   .yt-topics-pair{display:grid;gap:0 48px}
   .yt-topic span{color:var(--muted);font-size:12px}
   .yt-keywords{align-content:center;align-items:center;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;min-height:190px;padding:8px}
@@ -877,7 +877,7 @@ const chapterScript = `(()=>{const nav=document.currentScript.previousElementSib
     event.preventDefault();history.replaceState(history.state,'',link.hash);show(link.hash.slice(1),true)},{signal});
   addEventListener('hashchange',()=>show(location.hash.slice(1),true),{signal});
   // A tab sits right under the page head, so arriving by link must not scroll past it.
-  const start=()=>{for(const chapter of all())chapter.removeAttribute('id');if(location.hash&&!window.urtubeChapter)requestAnimationFrame(()=>scrollTo(0,0));show(location.hash.slice(1)||window.urtubeChapter||'',false)};
+  const start=()=>{nav.dataset.tabs='';for(const chapter of all())chapter.removeAttribute('id');if(location.hash&&!window.urtubeChapter)requestAnimationFrame(()=>scrollTo(0,0));show(location.hash.slice(1)||window.urtubeChapter||'',false)};
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):queueMicrotask(start);
 })();`;
 
@@ -976,11 +976,13 @@ export function youtubeDashboardPage(
     topicHighlight, hourHighlight,
   ].join('');
   const shift = options.topShift;
-  const insightHighlights = [
-    hourHighlight, topicHighlight,
-    shift ? highlight(`${insightsHref}#interests`, shift.kind === 'topic' ? (zh ? '最近變化最大的主題' : 'Biggest recent change, topic') : (zh ? '最近變化最大的頻道' : 'Biggest recent change, channel'), shift.kind === 'topic' ? localizedTopicName(shift.key, shift.name) : shift.name,
-      zh ? `占比${shift.delta > 0 ? '增加' : '減少'} ${Math.abs(shift.delta * 100).toFixed(1)} 個百分點` : `${shift.delta > 0 ? 'Up' : 'Down'} ${Math.abs(shift.delta * 100).toFixed(1)} points`) : '',
-  ].join('');
+  // The rhythm chapter states its finding beside the chart; the others open with theirs.
+  const chapterHighlights: Record<string, string> = {
+    interests: topicHighlight + (shift ? highlight(`${insightsHref}#interests`, shift.kind === 'topic' ? (zh ? '最近變化最大的主題' : 'Biggest recent change, topic') : (zh ? '最近變化最大的頻道' : 'Biggest recent change, channel'), shift.kind === 'topic' ? localizedTopicName(shift.key, shift.name) : shift.name,
+      zh ? `占比${shift.delta > 0 ? '增加' : '減少'} ${Math.abs(shift.delta * 100).toFixed(1)} 個百分點` : `${shift.delta > 0 ? 'Up' : 'Down'} ${Math.abs(shift.delta * 100).toFixed(1)} points`) : ''),
+    sources: byTime ? highlight(byTime.channelId ? `/channel/${byTime.channelId}` : `${insightsHref}#sources`, zh ? '看最久的頻道' : 'Most watched channel', byTime.name,
+      `${hours(byTime.estimatedWatchSeconds)} · ${t.plays(byTime.watches)}`, channelAvatar(byTime)) : '',
+  };
   const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);
   const trendName = zh ? { day: '每日', week: '每週', month: '每月' }[trendUnit] : trendUnit;
   const trendMax = Math.max(1, ...trend.map((bar) => bar.estimatedWatchSeconds));
@@ -1135,8 +1137,8 @@ export function youtubeDashboardPage(
   ].filter((chapter) => chapter.body);
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
-    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav><script>${chapterScript}</script>${insightHighlights ? `<div class="yt-highlights">${insightHighlights}</div>` : ''}`
-      + chapters.map((chapter) => `<div class="yt-chapter" id="${chapter.id}" data-chapter="${chapter.id}"><header class="yt-chapter-head"><h2>${chapter.title}</h2><p>${chapter.question}</p></header>${chapter.body}</div>`).join('');
+    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav><script>${chapterScript}</script>`
+      + chapters.map((chapter) => `<div class="yt-chapter" id="${chapter.id}" data-chapter="${chapter.id}"><header class="yt-chapter-head"><h2>${chapter.title}</h2><p>${chapter.question}</p></header>${chapterHighlights[chapter.id] ? `<div class="yt-highlights">${chapterHighlights[chapter.id]}</div>` : ''}${chapter.body}</div>`).join('');
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t);
   // A private page is not a private default, and friends may still have access.
