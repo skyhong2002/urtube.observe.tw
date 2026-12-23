@@ -220,7 +220,6 @@ const en = {
 
   whatChanged: 'Changes in the last 28 days',
   changedSub: (n: number) => `compared with the ${n} days before, whatever the period above`,
-  changedVolume: (pct: string, n: number) => ` · total watch time ${pct}`,
   shiftNew: 'new',
   shiftGone: 'gone',
   shiftTopic: 'topic',
@@ -842,7 +841,6 @@ const zh: typeof en = {
 
   whatChanged: '最近 28 天的變化',
   changedSub: (n: number) => `和再前 ${n} 天相比，不隨上方期間改變`,
-  changedVolume: (pct: string, n: number) => ` · 總觀看時間 ${pct}`,
   shiftNew: '新進',
   shiftGone: '退場',
   shiftTopic: '主題',

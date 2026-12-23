@@ -46,7 +46,7 @@ export const evolutionStyles = `
   .ev-map{margin:24px 0 26px}.ev-map h2{margin:0 0 12px}.ev-map-row{align-items:center;display:grid;gap:4px 18px;grid-template-columns:170px minmax(0,1fr);margin-bottom:10px}.ev-map-row b{display:block;font-size:14px}.ev-map-row small{margin:0}
   .ev-map-row>div{display:flex;height:34px}.ev-map i{background:color-mix(in srgb,var(--data) calc(var(--s)*100%),#1d1c1a);flex:1 1 0;min-width:0}.ev-map i.none{background:repeating-linear-gradient(135deg,#34322e 0 1px,transparent 1px 5px)}
   .ev-map-row>div i:first-child{border-radius:6px 0 0 6px}.ev-map-row>div i:last-child{border-radius:0 6px 6px 0}
-  .ev-map-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-left:188px}.ev-map-key{align-items:center;display:flex;flex-wrap:wrap;font-size:12px;gap:4px 6px;margin:12px 0 0}.ev-map-key i{border-radius:3px;flex:0 0 16px;height:12px}.ev-map-key i.none+i,.ev-map-key i:nth-of-type(2){margin-left:12px}
+  .ev-map-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-left:188px}.ev-map-key{align-items:center;display:flex;flex-wrap:wrap;font-size:12px;gap:4px 6px;margin:12px 0 0}.ev-map-key i{border-radius:3px;flex:0 0 16px;height:12px}.ev-map-key i.none+i{margin-left:12px}
   .ev-name{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap}
   .ev-name strong{font-size:17px}
   .ev-name span{font-size:13px;color:var(--accent-text);font-weight:600}

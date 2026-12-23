@@ -42,7 +42,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     reassure: '免費 · Google 登入 · 新帳號預設私人、不開放探索',
     prepMethods: '兩種方式怎麼選 →',
     steps: [
-      ['使用 Google 登入', '只取得名稱、Email 與頭像，不會存取你的 YouTube 帳號。'],
+      ['使用 Google 登入', '登入只取得名稱、Email 與頭像，匯入前不會讀取紀錄。'],
       ['選擇匯入方式', '桌機 Chrome 擴充功能持續同步，或上傳 Google Takeout 補齊舊紀錄。'],
       ['預覽，再決定分享', '先看自己的回顧。匯入與預覽都不會公開，分享由你開啟。'],
     ],
@@ -111,7 +111,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     reassure: 'Free · Sign in with Google · New accounts start private with discovery off',
     prepMethods: 'Which method to choose →',
     steps: [
-      ['Sign in with Google', 'We receive only your name, email and picture, never access to your YouTube account.'],
+      ['Sign in with Google', 'Signing in shares your name, email and picture. History is read only when you import it.'],
       ['Choose how to import', 'Sync with the desktop Chrome extension, or upload a Google Takeout archive for older history.'],
       ['Preview, then decide', 'Explore your own recap first. Importing and previewing never publish anything.'],
     ],
@@ -291,7 +291,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   ${signedIn ? '' : `  <ol class="lp-steps" aria-label="${copy.stepsLabel}">${copy.steps.map(([title, text]) => `<li><div><strong>${title}</strong><p>${text}</p></div></li>`).join('')}</ol>`}</section>
   <section id="community" class="lp-section lp-community" aria-labelledby="lp-community-title"><div class="lp-kicker">${copy.communityKicker}</div><h2 id="lp-community-title">${copy.communityTitle}</h2><p class="lp-community-scope">${copy.scope}</p>
   ${stats.status === 'ready' ? `${stale ? provenance : ''}${shelfToggle}${landingChannelShelf(stats.topDurationChannels ?? [], 'duration', lang, signedIn)}${landingChannelShelf(stats.topWatchedChannels ?? [], 'watches', lang, signedIn)}${channelNote}${stale ? '' : provenance}<details class="lp-more-stats"><summary>${copy.scopeSummary}</summary><p class="lp-method">${copy.method} ${copy.rounding}</p><p class="lp-method">${copy.estimate}</p></details>` : `<p class="lp-empty" role="status">${staleBadge} ${copy.unavailable}</p>`}</section>
-  <section class="lp-section lp-gallery" id="product-screens" aria-labelledby="lp-tour-title"><div class="lp-kicker">${copy.tourKicker}</div><h2 id="lp-tour-title">${copy.tourTitle}</h2><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span> ${copy.tourNote}</p>
+  <section class="lp-section lp-gallery" id="product-screens" aria-labelledby="lp-tour-title"><div class="lp-kicker">${copy.tourKicker}</div><h2 id="lp-tour-title">${signedIn ? zh ? '接下來可以看這些。' : 'Where to go next.' : copy.tourTitle}</h2><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span> ${copy.tourNote}</p>
   <div class="lp-gallery-grid">${tour.map(([file, realHref]) => {
     const [title, description, realText, realAria] = copy.tour[file];
     // Channel pages and matching require sign-in; anonymous visitors go to

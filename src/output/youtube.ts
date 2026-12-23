@@ -118,9 +118,10 @@ function recentChange(data: YoutubeDashboardData, t: Messages): string {
   const days = Number(/^(\d+)d$/.exec(data.range)?.[1] ?? Infinity);
   const end = Date.parse(data.generatedAt) + 8 * 3600_000;
   const day = (ago: number) => new Date(end - ago * 86400_000).toISOString().slice(0, 10);
-  if (days < 56 || !data.daily.length || data.daily[0]!.day > day(55)) return '';
+  if (days < 57 || !data.daily.length || data.daily[0]!.day > day(56)) return '';
   const sum = (from: string, to: string) => data.daily.reduce((total, entry) => entry.day >= from && entry.day <= to ? total + entry.estimatedWatchSeconds : total, 0);
-  const now = sum(day(27), day(0)), before = sum(day(55), day(28));
+  // Whole days only: today is still running and would read as a drop.
+  const now = sum(day(28), day(1)), before = sum(day(56), day(29));
   if (!before) return '';
   const change = Math.round((now / before - 1) * 100);
   const zh = t.htmlLang === 'zh-Hant';
@@ -563,7 +564,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-lately{color:var(--ink-2);font-size:16px;line-height:1.5;margin:14px 0 0}.yt-hero-lately strong{color:var(--ink);display:inline;font-size:inherit;letter-spacing:0;line-height:inherit}
   .yt-hero-lead{font-size:17px;line-height:1.55;margin:14px 0 0}.yt-hero-lead strong{display:inline;font-weight:700;letter-spacing:0}.yt-hero-lead a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:3px}
   .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--data);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i.partial{opacity:.45}.yt-hero-trend-bars i:hover{background:var(--data-hover)}
-  .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:12px;gap:8px;justify-content:space-between;margin-top:6px}
+  .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:12px;gap:4px 10px;justify-content:space-between;margin-top:6px}.yt-hero-trend-axis span:nth-child(odd){white-space:nowrap}.yt-hero-trend-axis span:nth-child(2){text-align:center}@media(max-width:480px){.yt-hero-trend-axis{flex-wrap:wrap}.yt-hero-trend-axis span:nth-child(2){flex-basis:100%;order:1;text-align:left}}
   .yt-hero-stats{display:grid;gap:14px 20px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}.yt-hero-stats .yt-stat span{font-weight:500;letter-spacing:0;text-transform:none}
   .yt-hero-foot{color:var(--muted);font-size:13px;margin-top:10px}
   .yt-finding{color:var(--ink-2);font-size:15px;margin:-6px 0 16px}.yt-finding strong{color:var(--ink)}

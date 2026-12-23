@@ -239,11 +239,12 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       : state.updated === 'reference'
         ? (lang === 'zh' ? (user.referenceOptIn ? '目前已參與匿名整體統計。' : '目前未參與匿名整體統計。') : (user.referenceOptIn ? 'You currently contribute to anonymous community statistics.' : 'You currently do not contribute to anonymous community statistics.'))
         : '';
-  // One saved switch never speaks for the other: say what is visible overall.
-  const overall = lang === 'zh'
-    ? `個人頁面：${user.dashboardPublic ? '公開' : '不公開'} · 好友探索：${user.matchingOptIn ? '開啟，其他成員看得到你的名字與頻道時數' : '關閉'}`
-    : `Profile: ${user.dashboardPublic ? 'public' : 'private'} · Discovery: ${user.matchingOptIn ? 'on, members see your name and channel hours' : 'off'}`;
-  const settingsFeedback = currentSetting ? `<p class="ob-success" id="settings-feedback" role="status" tabindex="-1">${currentSetting}<br><small>${overall}</small></p>` : '';
+  // One saved switch never speaks for the other: name the one still sharing.
+  const alsoOn = state.updated === 'visibility' && !user.dashboardPublic && user.matchingOptIn
+    ? (lang === 'zh' ? '好友探索仍然開啟：其他成員看得到你的名字與頻道觀看時數。' : 'Discovery is still on: members can see your name and channel hours.')
+    : state.updated === 'matching' && !user.matchingOptIn && user.dashboardPublic
+      ? (lang === 'zh' ? '個人頁面仍然公開：任何人都能看總覽與洞察。' : 'Your profile is still public: anyone can see Overview and Insights.') : '';
+  const settingsFeedback = currentSetting ? `<p class="ob-success" id="settings-feedback" role="status" tabindex="-1">${currentSetting}${alsoOn ? ` ${alsoOn}` : ''}</p>` : '';
   const rotatedHtml = state.rotated ? `
       <div class="ob-warn">${t.accountRotated}</div>
       <p style="margin-bottom:2px">${t.accountCaptureToken}</p>
@@ -450,7 +451,7 @@ const guidedStyles = `
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
   .go-methods h3{align-items:center;display:flex;gap:10px;justify-content:space-between;width:100%}.go-methods h3 span{border:1px solid var(--line-strong);border-radius:99px;color:#88d5b4;font-size:12px;font-weight:600;padding:2px 10px}.go-methods dl{display:grid;gap:6px;margin:12px 0 16px}.go-methods dl>div{display:grid;gap:10px;grid-template-columns:52px minmax(0,1fr)}.go-methods dt{color:var(--ink-2);font-size:13px}.go-methods dd{font-size:14px;margin:0}
-  .go-methods article .btn{margin-top:auto}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:13px;margin-top:0}
+  .go-methods article .btn{margin-top:0}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:13px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
   /* The extension needs a computer, so on phones Takeout is the main action. */
@@ -495,6 +496,9 @@ export function guidedOnboardingPage(
       <article><h3>${zh ? 'Chrome 擴充功能' : 'Chrome extension'}<span>${zh ? '建議' : 'Recommended'}</span></h3>
         ${facts(zh ? [['適合', '手邊有電腦版 Chrome'], ['需要', '第一次掃描，分頁要開著'], ['會得到', '現有紀錄，之後自動更新']] : [['Best if', 'You have desktop Chrome at hand'], ['Takes', 'One first scan with the tab open'], ['You get', 'Current history, then automatic updates']])}
         <a class="btn btn-primary" href="/extension-setup">${zh ? '安裝並連接' : 'Install and connect'}</a>
+        <details><summary>${zh ? '怎麼安裝' : 'How to install'}</summary>
+      <p>${t.onboardingDesktopOnly}</p>${extensionInstallInstructions(lang)}
+    </details>
       </article>
       <article class="go-takeout"><h3>Google Takeout<span>${zh ? '一次匯入' : 'One time'}</span></h3>
         ${facts(zh ? [['適合', '用手機開始，或想補齊舊紀錄'], ['需要', '等 Google 準備檔案，數小時以上'], ['會得到', '較舊的紀錄與確切時間']] : [['Best if', 'You start on a phone or want older history'], ['Takes', 'Hours or longer for Google to prepare it'], ['You get', 'Older history with exact times']])}
@@ -502,10 +506,7 @@ export function guidedOnboardingPage(
         <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
       </article>
-    </div>
-    <details><summary>${zh ? '如何安裝 Chrome 擴充功能' : 'How to install the Chrome extension'}</summary>
-      <p>${t.onboardingDesktopOnly}</p>${extensionInstallInstructions(lang)}
-    </details>`;
+    </div>`;
     const clock = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
     const running = state.scanStatus === 'running';
     const progressNote = running ? `<h2>${zh ? '正在匯入觀看紀錄' : 'Importing your watch history'}</h2>

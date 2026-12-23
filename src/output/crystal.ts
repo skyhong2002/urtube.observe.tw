@@ -33,6 +33,7 @@ const crystalStyles = `
   .cx-intro h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.08;margin:7px 0 10px}
   .cx-intro p{color:var(--ink-2);margin:0;max-width:640px}
   .cx-ready{background:var(--raised);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink-2);margin:0 0 22px;padding:14px 16px}
+  @media(max-width:560px){.cx-row.cx-both{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.cx-both>span:first-child{grid-column:1/-1}}
   @media(min-width:900px){.cx-shifts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;
 
@@ -59,16 +60,13 @@ function shiftRow(shift: CrystalShift, t: Messages): string {
 export function shiftsSection(crystal: YoutubeCrystalShiftSection & Pick<YoutubeCrystal, 'handle'>, lang: Lang = 'en'): string {
   const t = messages(lang);
   if (!crystal.shifts.length && crystal.volumeChange === null) return '';
-  const volume = crystal.volumeChange === null
-    ? ''
-    : t.changedVolume(`${crystal.volumeChange >= 0 ? '+' : ''}${Math.round(crystal.volumeChange * 100)}%`, crystal.windowDays);
   const zh = lang === 'zh';
   // Largest first, so the list opens with the change the highlight names.
   const all = [...crystal.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 12).map((shift) => shiftRow(shift, t));
   const rows = `<div class="cx-shifts">${all.slice(0, 6).join('')}</div>${all.length > 6 ? `<details class="cx-more"><summary>${zh ? `再看 ${all.length - 6} 項變化` : `${all.length - 6} more changes`}</summary><div class="cx-shifts">${all.slice(6).join('')}</div></details>` : ''}`;
   return `<style>${crystalStyles}</style>
     <section class="section"><div class="section-head"><h2>${t.whatChanged}</h2>
-    <span>${t.changedSub(crystal.windowDays)}${volume} · <a class="cx-json" href="/u/${html(crystal.handle)}/crystal.json">${zh ? '下載資料' : 'Download data'}</a></span></div>
+    <span>${t.changedSub(crystal.windowDays)} · <a class="cx-json" href="/u/${html(crystal.handle)}/crystal.json">${zh ? '下載資料' : 'Download data'}</a></span></div>
     ${all.length ? rows : `<p class="muted">${t.noShifts}</p>`}</section>`;
 }
 
