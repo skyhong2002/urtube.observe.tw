@@ -1,7 +1,8 @@
 // Import first. Fixes the clock and the configuration so that two versions of
 // the product render the same synthetic data at the same moment.
 export const NOW = Date.parse('2026-12-23T04:00:00.000Z');
-export const PORT = Number(process.env.UX_PORT ?? 41890);
+// Below the range the system hands out to other programs.
+export const PORT = Number(process.env.UX_PORT ?? 18990);
 export const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 Object.assign(process.env, {
