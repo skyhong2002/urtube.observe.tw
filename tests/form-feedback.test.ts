@@ -11,7 +11,8 @@ test('profile drafts warn on changed values and ordering, but allow undo and val
   const formEvents = new Map<string, () => void>();
   let values = [['displayName', 'Alice'], ['linkUrl', 'https://example.invalid/a'], ['linkUrl', 'https://example.invalid/b']];
   const original = values.map(pair => [...pair]);
-  const form = { dataset: { unsaved: 'false' }, addEventListener: (type: string, fn: () => void) => formEvents.set(type, fn) };
+  const save = { disabled: false };
+  const form = { dataset: { unsaved: 'false' }, querySelector: () => save, addEventListener: (type: string, fn: () => void) => formEvents.set(type, fn) };
   const context = {
     document: { querySelector: () => form },
     FormData: class { [Symbol.iterator]() { return values[Symbol.iterator](); } },
@@ -24,14 +25,17 @@ test('profile drafts warn on changed values and ordering, but allow undo and val
     (events.get('beforeunload') as ((event: object) => void) | undefined)?.({ preventDefault() { prevented = true; } });
     return prevented;
   };
+  assert.equal(save.disabled, true);
   assert.equal(events.has('beforeunload'), false, 'a clean page keeps the browser history cache eligible');
   assert.equal(warns(), false);
   values = [original[0], original[2], original[1]];
   formEvents.get('click')!();
+  assert.equal(save.disabled, false);
   assert.equal(warns(), true, 'reordering social links is an unsaved change');
   values = original;
   formEvents.get('input')!();
   assert.equal(events.has('beforeunload'), false);
+  assert.equal(save.disabled, true);
   assert.equal(warns(), false, 'undoing a change does not prompt');
   values = [['displayName', 'Changed']];
   formEvents.get('input')!();
@@ -44,6 +48,7 @@ test('profile drafts warn on changed values and ordering, but allow undo and val
   assert.equal(warns(), true, 'returning from browser history re-enables draft protection');
   values = original; form.dataset.unsaved = 'true';
   vm.runInNewContext(unsavedProfileScript, context);
+  assert.equal(save.disabled, false);
   assert.equal(warns(), true, 'server-rejected drafts are still unsaved on the error page');
 });
 

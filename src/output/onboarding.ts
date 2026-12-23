@@ -14,7 +14,7 @@ import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.
 
 export const formStyles = `
   .ob-intro{margin:14px auto 26px;max-width:560px}.ob-card{overflow-wrap:anywhere}.ob-form{min-width:0;grid-template-columns:minmax(0,1fr)}
-  .ob-form [aria-invalid=true]{border-color:#f5c95e!important}
+  .ob-card .ob-error{color:#f5c95e}.ob-form [aria-invalid=true]{border-color:#f5c95e!important}
   .ob-form :is(input,textarea){min-width:0}.ob-form label:has(input[type=checkbox]){min-height:44px;align-content:center;cursor:pointer}
   .ob-card a:not(.btn),.go-card a:not(.btn),.st-page a:not(.btn),.ob-intro a{color:var(--ink)}
   .ob-profile{align-items:center;display:flex;gap:16px}.ob-profile .ob-avatar{border-radius:50%;flex:0 0 64px;height:64px;object-fit:cover;width:64px}.ob-profile h1{margin-top:3px}
@@ -302,7 +302,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
     #settings-privacy form details{order:1;width:100%;font-size:13px}
     #settings-privacy .ob-switch,#settings-privacy .ob-check,#settings-privacy .ob-switches{margin:0;padding:0;background:none;border:0;align-items:center;font-size:14px}
-    #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{opacity:.65}
+    #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{color:var(--muted)}#settings-feedback{color:#88d5b4}#settings-feedback:focus-visible{outline-color:#88d5b4}
     #settings-privacy h2:not(:first-child){padding-top:18px;border-top:1px solid var(--line)}
     #account-delete{border:1px solid #926939;border-radius:10px;padding:6px 14px 12px;background:#211b13}
     #account-delete summary,#account-delete button{color:#ffd99c;font-weight:700}#account-delete button{border-color:#926939}

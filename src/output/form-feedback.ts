@@ -19,6 +19,7 @@ export const unsavedProfileScript = String.raw`(()=>{
   if (!form) return;
   const snapshot = () => JSON.stringify([...new FormData(form)]);
   const original = snapshot();
+  const save = form.querySelector('button[type=submit]');
   let submitting = false;
   const dirty = () => form.dataset.unsaved === 'true' || snapshot() !== original;
   const warn = event => {
@@ -27,7 +28,9 @@ export const unsavedProfileScript = String.raw`(()=>{
     event.returnValue = '';
   };
   const refresh = () => {
-    if (!submitting && dirty()) addEventListener('beforeunload', warn);
+    const changed = dirty();
+    save.disabled = !changed;
+    if (!submitting && changed) addEventListener('beforeunload', warn);
     else removeEventListener('beforeunload', warn);
   };
   // Click also covers adding/removing/reordering rows without text input.
