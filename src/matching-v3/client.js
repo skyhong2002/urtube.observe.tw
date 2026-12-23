@@ -89,7 +89,7 @@ function renderDetail() {
   };
   actions.append(edit, remove); top.append(actions); $('detail').append(top);
   const chips = element('div', undefined, 'chips'); topic.genres.forEach(g => chips.append(element('span', genreName(g), 'chip'))); $('detail').append(chips);
-  $('detail').append(element('p', t('依共同興趣的合拍程度排序', 'Sorted by compatibility across your chosen interests'), 'muted'));
+  $('detail').append(element('p', t('只比較這個主題的興趣，所以和「所有成員」的分數可能不同。', 'Scores compare only the interests in this topic, so they can differ from the Members list.'), 'muted'));
   const notes = availabilityNotes(state, topic.genres);
   if (notes.length) {
     const box = element('div', undefined, 'notice mv-availability'); box.setAttribute('role', 'status');

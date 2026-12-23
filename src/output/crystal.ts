@@ -1,6 +1,8 @@
 import type { CrystalComparison, CrystalShift, YoutubeCrystal, YoutubeCrystalShiftSection } from '../youtube/crystal.js';
 import { matchingSimilarityBand } from '../youtube/matching.js';
 import { messages, type Lang, type Messages } from './i18n.js';
+import { PERSONAL_TOPICS } from '../youtube/personal-taxonomy.js';
+import { topicName } from './matches.js';
 import { html, primaryNav, shell, type ShellNavItem } from './pages.js';
 
 // Shifts are polarity, so they wear the diverging pair: warm red up, cool
@@ -17,6 +19,7 @@ const crystalStyles = `
   .cx-sim{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:22px}
   .cx-sim div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
   .cx-sim strong{display:block;font-size:34px;font-weight:750;letter-spacing:-.03em}
+  .cx-sim strong small{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;margin-left:10px}.cx-pair em{color:var(--ink-2)}
   .cx-sim span{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
   .cx-columns{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
   .cx-none{margin-top:18px}.cx-more>summary{color:var(--ink-2);font-size:14px}
@@ -37,6 +40,8 @@ function sharePct(value: number): string {
 }
 
 function shiftRow(shift: CrystalShift, t: Messages): string {
+  const topic = shift.kind === 'topic' ? PERSONAL_TOPICS.find((candidate) => candidate.slug === shift.key) : undefined;
+  const name = topic ? t.htmlLang === 'zh-Hant' ? topic.nameZh : topic.name : shift.name;
   const arrow = shift.delta > 0 ? '▲' : '▼';
   const label = shift.status === 'new'
     ? t.shiftNew
@@ -44,7 +49,7 @@ function shiftRow(shift: CrystalShift, t: Messages): string {
       ? t.shiftGone
       : shift.kind === 'topic' ? t.shiftTopic : t.shiftChannel;
   return `<div class="cx-shift"><span class="cx-shift-delta ${shift.delta > 0 ? 'cx-up' : 'cx-down'}">${arrow} ${(Math.abs(shift.delta) * 100).toFixed(1)}pp</span>
-    <div class="cx-shift-copy"><strong>${html(shift.name)}</strong><span>${html(label)} · ${sharePct(shift.priorShare)} → ${sharePct(shift.recentShare)}</span></div></div>`;
+    <div class="cx-shift-copy"><strong>${html(name)}</strong><span>${html(label)} · ${sharePct(shift.priorShare)} → ${sharePct(shift.recentShare)}</span></div></div>`;
 }
 
 // The "what changed" section injected into a dashboard: recent window vs the
@@ -57,7 +62,8 @@ export function shiftsSection(crystal: YoutubeCrystalShiftSection & Pick<Youtube
     ? ''
     : t.changedVolume(`${crystal.volumeChange >= 0 ? '+' : ''}${Math.round(crystal.volumeChange * 100)}%`, crystal.windowDays);
   const zh = lang === 'zh';
-  const all = crystal.shifts.slice(0, 12).map((shift) => shiftRow(shift, t));
+  // Largest first, so the list opens with the change the highlight names.
+  const all = [...crystal.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta)).slice(0, 12).map((shift) => shiftRow(shift, t));
   const rows = `<div class="cx-shifts">${all.slice(0, 6).join('')}</div>${all.length > 6 ? `<details class="cx-more"><summary>${zh ? `再看 ${all.length - 6} 項變化` : `${all.length - 6} more changes`}</summary><div class="cx-shifts">${all.slice(6).join('')}</div></details>` : ''}`;
   return `<style>${crystalStyles}</style>
     <section class="section"><div class="section-head"><h2>${t.whatChanged}</h2>
@@ -72,37 +78,38 @@ export function comparePage(
   nav: ShellNavItem[] = primaryNav(lang, { exampleHref: requesterPath }),
 ): string {
   const t = messages(lang);
-  const empty: string[] = [];
+  const zh = lang === 'zh';
+  const pair = `<div class="cx-row cx-pair"><span></span><em>${html(comparison.a.displayName)} · ${html(comparison.b.displayName)}</em></div>`;
   const list = (
     title: string,
     rows: Array<{ name: string; aShare?: number; bShare?: number; share?: number; kind?: string }>,
     render: (row: any) => string,
   ) => {
-    // One line names every empty list; empty boxes say nothing.
-    if (!rows.length) { empty.push(title); return ''; }
-    return `<div><div class="section-head"><h2>${html(title)}</h2></div><div class="cx-list">${rows.map(render).join('')}</div></div>`;
+    if (!rows.length) return '';
+    return `<div><div class="section-head"><h2>${html(title)}</h2></div><div class="cx-list">${render === sharedRow ? pair : ''}${rows.map(render).join('')}</div></div>`;
   };
   const sharedRow = (row: { name: string; aShare: number; bShare: number }) =>
-    `<div class="cx-row"><span>${html(row.name)}</span><em>${sharePct(row.aShare)} · ${sharePct(row.bShare)}</em></div>`;
+    `<div class="cx-row"><span>${html(topicName(row.name, lang))}</span><em>${sharePct(row.aShare)} · ${sharePct(row.bShare)}</em></div>`;
   const onlyRow = (row: { name: string; kind: string; share: number }) =>
-    `<div class="cx-row"><span>${html(row.name)} <span class="cx-tag">${html(row.kind === 'topic' ? t.shiftTopic : t.shiftChannel)}</span></span><em>${sharePct(row.share)}</em></div>`;
-  const strength = (score: number) => html(t.matchStrength(matchingSimilarityBand(score)));
+    `<div class="cx-row"><span>${html(topicName(row.name, lang))} <span class="cx-tag">${html(row.kind === 'topic' ? t.shiftTopic : t.shiftChannel)}</span></span><em>${sharePct(row.share)}</em></div>`;
+  const provisional = comparison.matchingReady.a && comparison.matchingReady.b ? '' : `<small>${t.provisional}</small>`;
+  const strength = (score: number) => html(t.matchStrength(matchingSimilarityBand(score))) + provisional;
   const topicSimilarity = comparison.topicSimilarity === null
     ? `<strong>—</strong><span>${t.topicSimilarityFallback}</span>`
     : `<strong>${strength(comparison.topicSimilarity)}</strong><span>${t.topicSimilarity}</span>`;
   const notReady = [
     comparison.matchingReady.a ? '' : comparison.a.displayName,
     comparison.matchingReady.b ? '' : comparison.b.displayName,
-  ].filter(Boolean).join(' & ');
+  ].filter(Boolean).join(zh ? '、' : ' & ');
   const readiness = notReady
     ? `<div class="cx-ready">${html(t.matchingNeedsMoreData(notReady))}</div>`
     : '';
   const columns = `<div class="cx-columns">
       ${list(t.sharedChannels, comparison.sharedChannels, sharedRow)}
-      ${list(t.sharedTopics, comparison.sharedTopics, sharedRow)}
+      ${list(t.sharedTopics, comparison.sharedTopics.filter((row) => row.aShare >= 0.0005 || row.bShare >= 0.0005), sharedRow)}
       ${list(t.onlyList(comparison.a.displayName), comparison.onlyA, onlyRow)}
       ${list(t.onlyList(comparison.b.displayName), comparison.onlyB, onlyRow)}
-    </div>${empty.length ? `<p class="muted cx-none">${lang === 'zh' ? '沒有資料：' : 'Nothing in: '}${empty.map(html).join(lang === 'zh' ? '、' : ', ')}</p>` : ''}`;
+    </div>${comparison.onlyA.length || comparison.onlyB.length ? '' : `<p class="muted cx-none">${zh ? '近期常看的內容，兩人都看過。' : 'Neither has a recent favorite the other has not watched.'}</p>`}`;
   const body = `<style>${crystalStyles}</style>
     <section class="cx-intro">
     <h1>${html(comparison.a.displayName)} × ${html(comparison.b.displayName)}<em class="h1-scope">${t.crystalCompare}</em></h1>

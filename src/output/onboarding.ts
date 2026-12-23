@@ -535,7 +535,7 @@ export function guidedOnboardingPage(
   }
   const refresh = state.step === 'processing' || (state.step === 'setup' && state.scanStatus === 'running')
     ? '<script>setTimeout(()=>location.reload(),15000)</script>' : '';
-  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><div class="go-page"><section class="ob-intro"><h1>${t.onboardingTitle}</h1><p>${t.onboardingPara}</p></section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section></div>${refresh}`;
+  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><div class="go-page"><section class="ob-intro"><h1>${t.onboardingTitle}</h1>${state.step === 'complete' ? '' : `<p>${t.onboardingPara}</p>`}</section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section></div>${refresh}`;
   return shell(t.onboardingTitle, body, primaryNav(lang, {
     dashboardHref,
     languageHref: `/onboarding?lang=${lang === 'zh' ? 'en' : 'zh'}`,

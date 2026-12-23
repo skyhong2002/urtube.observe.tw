@@ -203,7 +203,7 @@ function coverageSection(data: TagLeanData, t: Messages): string {
     <td>${seconds > 0 ? pctLabel(pct(group.estimatedWatchSeconds, seconds)) : '—'}</td>
     <td>${hours(group.estimatedWatchSeconds)}</td><td>${group.watchedChannels}</td>
   </tr>`).join('');
-  return `<section class="section tl-coverage-section"><div class="section-head"><h2>${t.tagLeanCoverageTitle}</h2></div>
+  return `<details class="yt-secondary tl-coverage-section"><summary>${t.tagLeanCoverageTitle}</summary>
     ${seconds > 0 ? `<div class="tl-coverage-bar" role="img" aria-label="${html(`${label}, ${uncoveredLabel}`)}"><span style="width:${classified}%"></span></div>
       <div class="tl-coverage-labels"><span>${label} · ${hours(data.matched.estimatedWatchSeconds)}</span><span>${uncoveredLabel} · ${hours(data.unmatched.estimatedWatchSeconds)}</span></div>`
       : `<p class="tl-empty">${t.tagLeanCoverageEmpty}</p>`}
@@ -217,7 +217,7 @@ function coverageSection(data: TagLeanData, t: Messages): string {
           <span>${hours(channel.estimatedWatchSeconds)}</span></li>`).join('')}</ul>`
         : `<p class="tl-empty">${seconds > 0 ? t.tagLeanFullyCovered : t.tagLeanCoverageEmpty}</p>`}
     </details>
-  </section>`;
+  </details>`;
 }
 
 export interface TagLeanSectionOptions {

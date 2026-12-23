@@ -523,7 +523,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-figure>strong{font-size:clamp(56px,7.5vw,88px);line-height:.95}
   .yt-hero-figure strong em{color:var(--ink-2);font-size:.36em;font-style:normal;font-weight:650;letter-spacing:0;margin-left:6px}
   .yt-hero-figure>span{color:var(--ink-2);display:block;font-size:14px;margin-top:10px}
-  .yt-highlights{display:grid;gap:10px;margin:4px 0 0}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
+  .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-dashboard-content>.yt-highlights{margin:0 0 34px}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
   .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
   .yt-recap-save{margin-top:14px}.yt-recap-save p{color:var(--muted);font-size:13px;margin:6px 0 0}
   .yt-hero-lead{font-size:17px;line-height:1.55;margin:14px 0 0}.yt-hero-lead strong{display:inline;font-weight:700;letter-spacing:0}.yt-hero-lead a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:3px}
@@ -548,7 +548,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-channel-nums strong{display:block;font-size:13px;font-variant-numeric:tabular-nums;font-weight:650}
   .yt-channel-nums span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
   .yt-sort a{color:var(--muted);padding-block:6px;text-decoration:none}.yt-sort a:hover{color:var(--ink-2)}
-  .yt-sort a[aria-current=page]{color:var(--accent-text);font-weight:700}
+  .yt-sort a[aria-current=page]{color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:5px}
   .yt-channel-row[hidden],.yt-top-video[hidden]{display:none}
 
   .yt-mix{display:grid;gap:11px}
@@ -653,7 +653,7 @@ const dashboardStyles = `${rhythmClockStyles}
   @media(min-width:900px){
     .yt-hero{align-items:end;display:grid;gap:14px 64px;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}
     .yt-hero-trend{margin-top:0}
-    .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-hero>.yt-highlights{margin-top:14px}.yt-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}
     .yt-topics-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
     .yt-rhythm-clocks{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
     .yt-rhythm-clock svg{max-width:320px}
@@ -895,7 +895,7 @@ export interface YoutubeDashboardOptions {
   insightsHtml?: string;
   // What changed lately; shown with interests rather than channel labels.
   shiftsHtml?: string;
-  topShift?: { name: string; delta: number };
+  topShift?: { key: string; kind: 'channel' | 'topic'; name: string; delta: number };
   // Watched-video channel size / view-count distributions for this range.
   popularity?: YoutubePopularity;
   // Current v3 interests coexist with range-based channel and topic analysis.
@@ -958,7 +958,7 @@ export function youtubeDashboardPage(
   const shift = options.topShift;
   const insightHighlights = [
     hourHighlight, topicHighlight,
-    shift ? highlight(`${insightsHref}#interests`, zh ? '最近變化最大' : 'Biggest recent change', shift.name,
+    shift ? highlight(`${insightsHref}#interests`, shift.kind === 'topic' ? (zh ? '最近變化最大的主題' : 'Biggest recent change, topic') : (zh ? '最近變化最大的頻道' : 'Biggest recent change, channel'), shift.kind === 'topic' ? localizedTopicName(shift.key, shift.name) : shift.name,
       zh ? `占比${shift.delta > 0 ? '增加' : '減少'} ${Math.abs(shift.delta * 100).toFixed(1)} 個百分點` : `${shift.delta > 0 ? 'Up' : 'Down'} ${Math.abs(shift.delta * 100).toFixed(1)} points`) : '',
   ].join('');
   const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);

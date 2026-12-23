@@ -124,7 +124,7 @@ function seedProfile(registry: UserRegistry, user: User, version: string, taste:
     processedVideos: state === 'done' ? 412 : 188, totalVideos: 412,
     genres: Object.fromEntries(GENRES.map((genre, index) => [genre, {
       status: 'ready', videoCount: 18 + index * 7, retainedCoverage: 0.82, totalMass: 1,
-      clusters: [0, 1].map(cluster => ({ centroid: [taste + ((user.id * 7 + index * 5) % 11) * 0.035 + cluster * 0.05, 0.2], mass: 0.5, share: cluster ? 0.4 : 0.6,
+      clusters: [0, 1].map(cluster => ({ centroid: [taste + ((user.id * (index * 3 + 7) + index * 5) % 11) * 0.035 + cluster * 0.05, 0.2], mass: 0.5, share: cluster ? 0.4 : 0.6,
         tags: GENRE_TAGS[genre].slice(cluster).map((text, rank) => ({ text, count: 9 - rank, generatedCount: 0 })) })),
     }])),
   } as unknown as Profile;

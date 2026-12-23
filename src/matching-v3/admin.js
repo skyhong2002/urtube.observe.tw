@@ -27,6 +27,8 @@ function row(body, cells) {
     const td = node('td');
     td.dataset.label = headers[i].textContent;
     td.append(content instanceof Node ? content : node('span', String(content)));
+    // On a phone each cell is a line; leave out the ones that say nothing.
+    if (content === '–' || content?.dataset?.idle) td.dataset.idle = 'true';
     tr.append(td);
   });
   body.append(tr);
@@ -68,10 +70,13 @@ function renderUsers() {
       detail.append(node('small', `${t('建立於', 'Built')} ${date(user.profile.builtAt)}`));
       profile.append(detail);
     }
+    if (!job || job.state === 'done') phase.dataset.idle = 'true';
     const error = node('div', `${job?.attempts || 0} ${t('次失敗', 'failures')}`);
+    if (!job?.attempts && !job?.error) error.dataset.idle = 'true';
     if (job?.error) error.append(node('small', job.error));
     if (job?.state === 'queued' && job.retry_at > data.now) error.append(node('small', `${t('下次', 'Next')} ${date(job.retry_at)}`));
     const retry = node('button', t('重試', 'Retry')); retry.disabled = !job || job.state === 'running' || job.state === 'done';
+    if (retry.disabled) retry.dataset.idle = 'true';
     retry.addEventListener('click', async () => { retry.disabled = true; try {
       const response = await fetch(`/api/matching-v3/admin/retry/${user.id}`, { method: 'POST' });
       if (!response.ok) throw new Error(t('重試未成功，請重新登入或更新狀態。', 'Retry failed. Sign in or refresh the status.'));

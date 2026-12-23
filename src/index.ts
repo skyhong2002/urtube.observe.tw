@@ -614,7 +614,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       || requestedShortForm === 'absolute'
       || requestedShortForm === 'dual'
       ? requestedShortForm : undefined;
-    const data = await cachedDashboardFor(registry, user, range, repository, page === 'overview' ? 'overview' : page === 'insights', staleFor);
+    const data = await cachedDashboardFor(registry, user, range, repository, page === 'overview' ? 'overview' : page === 'insights' || page === 'recap', staleFor);
     timer.mark('dashboard');
     const hasData = counts.watches > 0;
     const crystalShifts = page === 'insights' && hasData ? await cachedCrystalShiftsFor(registry, user, repository, staleFor) : null;

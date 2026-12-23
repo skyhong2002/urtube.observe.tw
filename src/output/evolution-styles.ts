@@ -14,10 +14,11 @@ export const evolutionStyles = `
   .ev-top a:hover{text-decoration:underline}
   .ev-refresh:not([hidden]){display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:14px;margin-top:12px}
   .ev-refresh button{font:inherit;color:var(--accent-text);cursor:pointer;border:0;background:transparent;text-decoration:underline;min-height:44px}
-  .ev-filter{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(160px,1fr) minmax(180px,1.35fr) auto;margin:24px 0 8px}
+  .ev-filter{align-items:end;display:grid;gap:12px;grid-template-columns:minmax(160px,1fr) minmax(180px,1.35fr) auto;margin:24px 0 20px}
   .ev-filter label{display:grid;gap:5px;font-size:13px;color:var(--ink-2);min-width:0}
   .ev-filter select,.ev-filter button,.ev-pages a{border:1px solid var(--line-strong);border-radius:9px;color:var(--ink);background:var(--raised);font:inherit;min-height:46px;padding:8px 14px;cursor:pointer}
   .ev-filter select{font-size:16px;width:100%;min-width:0}
+  .ev-filter button,.ev-pages a{border-radius:999px}
   .ev-filter button{background:var(--ink);color:var(--bg);font-size:15px;font-weight:650;padding-inline:22px}
   .ev-filter :is(select,button):hover,.ev-pages a:hover{border-color:var(--accent-text)}
   .ev-dates,.ev-alert{font-size:13px}
@@ -73,7 +74,7 @@ export const evolutionStyles = `
     .ev-sources>div{grid-template-columns:minmax(0,1fr)}
   }
   @media(max-width:560px){
-    .ev-filter{grid-template-columns:minmax(0,1fr);margin-top:16px}
+    .ev-filter{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:16px}.ev-filter button{grid-column:1/-1}
     .ev-overview{padding:16px 14px 4px}
     .ev-timeline>li{padding-left:19px}
     .ev-timeline>li::before{left:-3px;top:19px}

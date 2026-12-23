@@ -60,6 +60,7 @@ summary{min-height:44px;align-content:center;color:var(--ink)}progress{display:b
   thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
   table,tbody,tr{display:block}tr{padding:12px 0;border-top:1px solid var(--line-strong)}
   td{display:grid;grid-template-columns:34% minmax(0,1fr);gap:10px;max-width:none;padding:4px 0;border:0}
+  td[data-idle]{display:none}
   td::before{content:attr(data-label);font-size:13px;color:var(--ink-2)}
   td:first-child{font-weight:700}td button{justify-self:start}input{width:100%}
 }
