@@ -15,16 +15,19 @@ function monitor(lang: Lang) {
     <div id="feedback" role="alert"></div>
     <p id="attention" role="status"></p>
     <div class="cards" id="cards"></div>
-    <section><header><h2>${zh ? '使用者處理進度' : 'Account progress'}</h2><input id="search" type="search" placeholder="${search}" aria-label="${search}"></header>
+    <nav class="jump" aria-label="${zh ? '監控項目' : 'Monitor sections'}">
+      <a href="#accounts">${zh ? '帳號進度' : 'Accounts'}</a><a href="#activity">${zh ? '背景工作與 API' : 'Worker and API'}</a><a href="#recent">${zh ? '最近操作' : 'Operations'}</a>
+    </nav>
+    <section id="accounts"><header><h2>${zh ? '使用者處理進度' : 'Account progress'}</h2><input id="search" type="search" placeholder="${search}" aria-label="${search}"></header>
       ${table('users', zh ? ['帳號','工作狀態','目前階段進度','輪廓與九類狀態','重試／錯誤','操作'] : ['Account','Job','Current stage','Profile and interests','Retries / errors','Action'])}
       <p id="no-users" hidden>${zh ? '找不到符合的帳號。' : 'No matching accounts.'}</p>
       <small>${zh ? '向量進度只計本批標籤。工作完成後，資料仍可能不足以配對，請另看可用輪廓數。' : 'Embedding progress covers only this batch of tags. Completed jobs can still lack comparable data. Check the usable profile count separately.'}</small>
     </section>
-    <section><h2>${zh ? '背景工作與 API 活動' : 'Worker and API activity'}</h2><p id="worker"></p><p id="budget"></p>
+    <section id="activity"><h2>${zh ? '背景工作與 API 活動' : 'Worker and API activity'}</h2><p id="worker"></p><p id="budget"></p>
       ${table('providers', zh ? ['處理管線','近 5 分鐘開始的操作','通過驗證項目','部分成功／失敗','成功平均耗時','最近成功'] : ['Pipeline','Started in last 5 min','Validated items','Partial / failed','Avg. successful duration','Last success'])}
       <small>${zh ? '操作數依監控啟用後的紀錄計算。Gemini 一批可包含多個標籤。頻道處理可能含 YouTube 查詢，不能視為 GPT 請求數。此處不估算費用。' : 'Counts start when monitoring was enabled. One Gemini batch can contain multiple tags. Channel processing can include YouTube lookups, so it does not measure GPT requests. Costs are not estimated.'}</small>
     </section>
-    <section><h2>${zh ? '最近 50 次操作' : 'Last 50 operations'}</h2>
+    <section id="recent"><h2>${zh ? '最近 50 次操作' : 'Last 50 operations'}</h2>
       ${table('events', zh ? ['開始時間','類型','通過／送出項目','結果','耗時','輸入／輸出 tokens','本機排隊 / HTTP','輸出 tok/s（全程）'] : ['Start','Type','Valid / sent','Result','Duration','Input / output tokens','Local queue / HTTP','Output tok/s (total)'])}
       <small>${zh ? 'tok/s = 輸出 tokens ÷（本機排隊＋HTTP 耗時）。非串流無法分離首 token 等待與純生成速度。o200k_base 僅估算可見文字，不含隱藏推理或訊息封裝。僅顯示處理統計及安全錯誤碼，不包含 API key、影片內容或向量。若工作程序重啟，未完成的操作會標為中斷／逾時。' : 'Output tok/s divides output tokens by queue and HTTP time. Non-streaming requests include time to first token. o200k_base estimates visible text only, excluding hidden reasoning and message framing. Statistics and safe error codes exclude keys, video content and vectors. Interrupted operations after a worker restart are marked as timed out.'}</small>
     </section>
@@ -37,6 +40,7 @@ export const adminPage = () => `<!doctype html><html lang="zh-Hant"><head><meta 
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
 main{max-width:1400px;margin:auto;padding:18px 22px 56px}a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
 nav,header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.jump{justify-content:flex-start;gap:0 18px;font-size:13px}section{scroll-margin-top:10px}
 h1{font-size:clamp(24px,4vw,34px);margin:4px 0}h2{font-size:19px;margin:4px 0}
 p,small,#connection{color:var(--ink-2);margin:6px 0;font-size:13px}small{display:block}section>small{margin-top:14px}
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}

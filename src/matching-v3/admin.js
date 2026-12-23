@@ -44,7 +44,9 @@ function renderUsers() {
   $('no-users').hidden = users.length > 0;
   for (const user of users) {
     const job = user.job, p = job?.progress;
-    const phase = node('div', p ? `${labels[p.phase] || p.phase} · ${number(p.processed)} / ${number(p.total)}` : t('等待首次處理', 'Waiting for first run'));
+    const phase = node('div', p ? `${labels[p.phase] || p.phase} · ${number(p.processed)} / ${number(p.total)}`
+      : job?.state === 'done' ? t('所有階段已完成', 'All stages complete')
+      : job ? t('尚無階段進度', 'No progress reported') : t('尚未排程', 'Not scheduled'));
     if (p?.total) { const meter = node('progress'); meter.setAttribute('aria-label', phase.textContent); meter.max = p.total; meter.value = p.processed; phase.append(meter); }
     const profile = node('div', user.usable ? t('已有可用類別', 'Usable interests') : t('尚無可用類別', 'No usable interests'), user.usable ? 'good' : 'warn');
     if (user.profile) {
@@ -82,7 +84,7 @@ function render() {
   ].join(' · ');
   $('attention').className = fresh && !attention ? 'good' : 'warn';
   for (const [label, value, note] of [
-    [t('尚待完成工作', 'Pending jobs'), data.users.filter(u => u.job?.state !== 'done').length, t('包含排程、處理中與失敗','Queued, running and failed')],
+    [t('尚待完成工作', 'Pending jobs'), data.users.filter(u => u.job?.state !== 'done').length, t('含未排程、等待、處理中與失敗','Unscheduled, queued, running and failed')],
     [t('有可用類別的輪廓', 'Usable profiles'), data.users.filter(u => u.usable).length, t(`共 ${data.users.length} 個使用者`, `${data.users.length} accounts total`)],
     [t('影片分類快取', 'Classification cache'), data.cache.find(c => c.kind === 'classification')?.count, t('全站共用，跨帳號去重', 'Shared across accounts')],
     [t('Gemini 向量快取', 'Gemini cache'), data.cache.find(c => c.kind === 'embedding')?.count, t('已寫入資料庫的標籤向量', 'Stored tag vectors')],
