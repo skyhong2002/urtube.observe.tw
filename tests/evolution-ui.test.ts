@@ -44,7 +44,7 @@ test('interest history shows the chronological evidence, qualification rules and
   assert.match($('.ev-overview').text(), /2023年11月 – 2024年3月/);
   assert.match($('.ev-overview').text(), /依實測秒數、播放進度與影片長度估算/);
   assert.match($('[data-evolution-event=first]').text(), /實際開始觀看的時間可能更早/);
-  assert.match($('[data-evolution-event=rise] summary').text(), /5.0% → 10.0% → 15.0%/);
+  assert.match($('[data-evolution-event=rise] summary').text(), /11月 5% → 12月 10% → 1月 15%/);
   const peak = $('[data-evolution-event=peak]');
   assert.match(peak.find('summary').text(), /15.0% → 40.0% → 5.0%/);
   assert.equal(peak.find('.ev-month').length, 3);
@@ -95,7 +95,7 @@ test('the detail view excludes data gaps from streaks and distinguishes missing,
   assert.match(rows.eq(7).text(), /暫定/);
   assert.match(rows.eq(7).text(), /原始占比 —/);
   const quiet = page(model(10, 0, 0));
-  assert.match(quiet('[data-evolution-event=quiet] summary').text(), /10.0% → 0.0% → 0.0%/);
+  assert.match(quiet('[data-evolution-event=quiet] summary').text(), /11月 10% → 12月 0% → 1月 0%/);
 });
 
 test('empty ranges, classification delays and filtered-out topics offer distinct guidance', () => {

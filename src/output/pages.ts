@@ -100,7 +100,7 @@ const styles = `
   .site-nav .nav-short,.nav-short{display:none}
   /* Signed-in phones move the four destinations to a thumb-reachable bar. */
   .site-tabs{display:none}
-  .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;flex-direction:column;font-size:12px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
+  .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;min-width:0;flex-direction:column;font-size:12px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
   .site-tabs svg{display:block;fill:none;height:22px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:22px}
   .site-tabs a[aria-current=page]{color:var(--ink)}
   .site-tabs a span{border-radius:999px;display:grid;height:28px;place-items:center;width:52px}
@@ -131,7 +131,7 @@ const styles = `
   .yt-profile .profile-icon-button{background:none;border-color:transparent}.yt-profile .profile-social-buttons{gap:0}
   .yt-profile-actions{align-items:center;align-self:center;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.yt-profile-actions:not(:has(>:not([hidden]))){display:none}
   /* Which page and which period, in one place on every personal page. */
-  .yt-view-bar{align-items:center;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0 24px;justify-content:space-between;margin-bottom:26px}.yt-view-bar .yt-range{margin:0 0 10px}
+  .yt-view-bar{align-items:center;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0 24px;justify-content:space-between;margin-bottom:26px;padding-top:8px;position:sticky;top:0;z-index:40}.yt-period{display:none}.yt-view-bar .yt-range{margin:0 0 10px}
   .yt-page-nav{align-self:flex-end;display:flex;gap:4px}
   .yt-page-nav a{align-items:center;border-bottom:3px solid transparent;color:var(--ink-2);display:inline-flex;font-size:15px;font-weight:650;justify-content:center;min-height:48px;padding:6px 14px;text-decoration:none;white-space:nowrap}
   .yt-page-nav a:hover{color:var(--ink)}.yt-page-nav a[aria-current=page]{border-color:var(--accent);color:var(--ink)}
@@ -170,7 +170,13 @@ const styles = `
     .has-tabs{scroll-padding-bottom:80px}.has-tabs body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.has-tabs [data-navigation-status]{bottom:calc(72px + env(safe-area-inset-bottom))}}
   @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:13px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}
     .yt-range{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;width:100%}.yt-range a{padding-inline:4px}}
-  @media(max-width:560px){.yt-profile{flex-wrap:wrap;gap:12px;margin:4px 0 8px}.yt-profile-copy{flex:1 1 calc(100% - 64px)}.yt-profile-actions{justify-content:flex-start;width:100%}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{border:0;gap:10px;margin-bottom:20px}.yt-view-bar .yt-range{margin:0}.yt-page-nav{border-bottom:1px solid var(--line);gap:0;width:100%}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:46px;padding-inline:4px}}
+  @media(max-width:560px){.yt-profile{flex-wrap:wrap;gap:12px;margin:4px 0 8px}.yt-profile-copy{flex:1 1 calc(100% - 64px)}.yt-profile-actions{justify-content:flex-start;width:100%}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{flex-wrap:nowrap;gap:6px;margin:0 -16px 18px;padding:0 16px}.yt-view-bar:not(.has-period){flex-wrap:wrap}.yt-page-nav{flex:1 1 auto;gap:0}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:48px;padding-inline:4px}
+    .yt-period:not([hidden]){align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:13px;font-weight:650;gap:6px;min-height:44px;padding:0 10px}.yt-period::after{border:solid currentColor;border-width:0 2px 2px 0;content:"";height:6px;margin-top:-3px;transform:rotate(45deg);width:6px}
+    .has-period .yt-range{display:none}.has-period.is-open .yt-range{background:var(--surface);border-color:var(--line-strong);box-shadow:0 14px 30px #000a;display:grid;left:16px;margin:0;position:absolute;right:16px;top:calc(100% + 6px);width:auto}
+    /* Past Overview the reader knows whose archive this is. */
+    .yt-profile.is-sub{align-items:center;flex-wrap:nowrap;gap:10px;margin:0 0 4px;padding-right:0}.yt-profile.is-sub .yt-avatar{flex-basis:32px;height:32px;width:32px}.yt-profile.is-sub h1{font-size:17px}.yt-profile.is-sub :is(.profile-details,.yt-friendship){display:none}.yt-profile.is-sub .yt-profile-actions{width:auto}}
+  /* English tab names and the period button on the narrowest phones. */
+  @media(max-width:374px){.yt-view-bar{gap:4px}.yt-page-nav a{font-size:13px;letter-spacing:-.01em;min-width:44px;padding-inline:1px}.yt-period:not([hidden]){gap:4px;padding:0 7px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
 
@@ -242,7 +248,21 @@ const tabIcons: Record<string, string> = {
 function bottomTabs(nav: ShellNavItem[], label: string): string {
   const icon = (href: string) => tabIcons[href === '/account' ? 'account' : href === '/matches' ? 'matches' : href === '/channel/' ? 'channels' : 'dashboard'];
   return `<nav class="site-tabs" aria-label="${html(label)}">${nav.filter(item => !item.language).map(item =>
-    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.shortLabel ?? item.label)}</a>`).join('')}</nav>`;
+    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.label)}</a>`).join('')}</nav>`;
+}
+
+// Page tabs and period in one sticky row. Phones fold the five periods behind
+// a button that names the current one; without scripts they stay in view.
+export function viewBar(pageNav: string, rangeNav: string, range: string, lang: Lang): string {
+  if (!rangeNav) return `<div class="yt-view-bar">${pageNav}</div>`;
+  const label = SHORT_RANGES[lang][range] ?? messages(lang).ranges[range] ?? range;
+  return `<div class="yt-view-bar">${pageNav}<button type="button" class="yt-period" aria-expanded="false" hidden><span class="sr-only">${lang === 'zh' ? '觀看期間：' : 'Period: '}</span>${html(label)}</button>${rangeNav}</div><script>(()=>{
+    const bar=document.currentScript.previousElementSibling,button=bar.querySelector('.yt-period');
+    const set=open=>{bar.classList.toggle('is-open',open);button.setAttribute('aria-expanded',String(open))};
+    button.hidden=false;bar.classList.add('has-period');
+    button.addEventListener('click',()=>{const open=!bar.classList.contains('is-open');set(open);if(open)bar.querySelector('.yt-range [aria-current]')?.focus()});
+    bar.addEventListener('keydown',event=>{if(event.key==='Escape'&&bar.classList.contains('is-open')){set(false);button.focus()}});
+  })();</script>`;
 }
 
 export type PrimaryNavActive = 'signup' | 'example' | 'dashboard' | 'channels' | 'matches' | 'account';

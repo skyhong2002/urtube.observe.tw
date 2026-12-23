@@ -73,6 +73,7 @@ const tagLeanStyles = `
   .tl-uncovered{list-style:none;padding:0;margin:12px 0;max-width:72ch}
   .tl-uncovered li{display:flex;gap:20px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
   .tl-uncovered li>:first-child{min-width:0;overflow-wrap:anywhere}.tl-uncovered li>span:last-child{flex:none;color:var(--ink-2)}
+  .tl-visibility{border-left:3px solid #9d7626;color:var(--ink-2);font-size:14px;margin:6px 0 20px;padding:4px 0 4px 12px}.tl-political{border-top:1px solid var(--line);margin-top:20px}.tl-political>summary{font-size:15px;font-weight:650}
   .tl-foot{color:var(--muted);font-size:12px;margin-top:16px}
   .tl-reference{margin-top:26px}.tl-reference>p{color:var(--ink-2);font-size:13px;line-height:1.65;max-width:72ch}
   .tl-reference-axis{margin-top:20px}.tl-reference-axis h3{align-items:baseline;display:flex;flex-wrap:wrap;font-size:14px;gap:8px;margin:0 0 9px}.tl-reference-axis h3 span{color:var(--muted);font-size:12px;font-weight:600}
@@ -130,6 +131,10 @@ function referenceAxis(
 
 function referenceSection(reference: ReferencePopulation, t: Messages): string {
   const updated = reference.dataUpdatedAt?.slice(0, 10) ?? '—';
+  // Two empty tables would only repeat that too few members take part.
+  if (reference.content.status === 'insufficient' && reference.political.status === 'insufficient') {
+    return `<p class="tl-reference tl-foot">${t.tagLeanReferenceTitle}${t.htmlLang === 'zh-Hant' ? '：' : ': '}${t.tagLeanReferenceInsufficient(reference.content.sampleSize)} <a href="${REFERENCE_POPULATION_POLICY_URL}">${t.tagLeanReferenceMethodLink}</a></p>`;
+  }
   return `<section class="section tl-reference"><div class="section-head"><h2>${t.tagLeanReferenceTitle}</h2></div>
     <p>${t.tagLeanReferencePara}</p>
     ${referenceAxis(t.tagLeanContent, reference.content, t)}
@@ -149,17 +154,17 @@ function axisSection(
   t: Messages,
   stackedBar = '',
 ): string {
-  const maxSeconds = Math.max(1, ...groups.map((group) => group.estimatedWatchSeconds));
   const rows = groups.map((group) => {
     const share = pct(group.estimatedWatchSeconds, denominator);
     const tip = `${hours(group.estimatedWatchSeconds)} · ${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}`;
     return `<div class="tl-row" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${tip}`)}">
       <span class="tl-row-label"><span class="tl-dot" style="background:${colorOf(group.key)}"></span>${html(t.tagGroups[group.key])}</span>
-      <div class="tl-row-track"><i style="background:${colorOf(group.key)};width:${Math.max(1, Math.round(group.estimatedWatchSeconds / maxSeconds * 100))}%"></i></div>
+      <div class="tl-row-track">${group.estimatedWatchSeconds > 0 ? `<i style="background:${colorOf(group.key)};width:${Math.max(0.5, share).toFixed(1)}%"></i>` : ''}</div>
       <span class="tl-row-value"><strong>${pctLabel(share)}</strong> · ${hours(group.estimatedWatchSeconds)}</span>
     </div>`;
   }).join('');
-  const columns = groups.map((group) => `<div class="tl-group">
+  // The rows above already say 0%; only groups with channels get a list.
+  const columns = groups.filter((group) => group.topChannels.length).map((group) => `<div class="tl-group">
     <h3><span class="tl-dot" style="background:${colorOf(group.key)}"></span>${html(t.tagGroups[group.key])}<span class="tl-group-meta">${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}</span></h3>
     ${group.topChannels.length ? group.topChannels.map((channel) => `<div class="tl-channel">
       ${channelAvatar(channel)}
@@ -228,16 +233,11 @@ export function tagLeanSection(
 ): string {
   const t = messages(lang);
   const politicalSeconds = data.political.reduce((sum, group) => sum + group.estimatedWatchSeconds, 0);
-  const heroFigure = politicalSeconds > 0
-    ? `<strong>${hours(politicalSeconds)}</strong>
-      <span>${t.tagLeanHeroSub(t.ranges[data.range])}</span>`
-    : `<strong>—</strong><span>${t.tagLeanHeroNone}</span>`;
   const matchedShare = pct(data.matched.estimatedWatchSeconds, data.totals.estimatedWatchSeconds);
   const hero = `<section class="card tl-hero"><div class="tl-hero-lead"><div class="eyebrow">${t.tagLeanEyebrow}</div><h2 class="tl-hero-title">${t.tagLeanTitle}</h2>
-    <div class="tl-hero-figure">${heroFigure}</div></div>
+    <div class="tl-hero-figure"><strong>${pctLabel(matchedShare)}</strong><span>${lang === 'zh' ? '的觀看時間來自有分類標籤的頻道' : 'of watch time is on labeled channels'} · ${t.ranges[data.range]}</span></div></div>
     <div class="tl-hero-stats">
       <div class="yt-stat"><strong>${hours(data.matched.estimatedWatchSeconds)}</strong><span>${t.tagLeanStatTaggedTime}</span></div>
-      <div class="yt-stat"><strong>${pctLabel(matchedShare)}</strong><span>${t.tagLeanStatTaggedShare}</span></div>
       <div class="yt-stat"><strong>${data.matched.channels}</strong><span>${t.tagLeanStatTaggedChannels}</span></div>
       <div class="yt-stat"><strong>${data.matched.watches}</strong><span>${t.tagLeanStatWatches}</span></div>
     </div>
@@ -256,10 +256,15 @@ export function tagLeanSection(
       }).join('')}</div>`
     : `<p class="tl-empty">${t.tagLeanEmpty}</p>`;
 
-  const politics = axisSection(
-    t.tagLeanPolitics, t.tagLeanPoliticsSub, data.political, politicalSeconds,
+  // The most sensitive inference on the page: it comes last, visitors open it
+  // on purpose, and the owner is told that a public profile includes it.
+  const politicalAxis = axisSection(
+    t.tagLeanPolitics, politicalSeconds > 0 ? `${hours(politicalSeconds)} · ${t.tagLeanPoliticsSub}` : t.tagLeanHeroNone, data.political, politicalSeconds,
     (key) => CAMP_COLORS[key], t, stackedBar,
   );
+  const politics = options.owner
+    ? `${politicalAxis}<p class="tl-visibility">${lang === 'zh' ? '公開個人頁面或加為好友後，對方也看得到這一段。可以到' : 'People can see this section when your profile is public or you are friends. Change that in '}<a href="/account#settings-privacy">${lang === 'zh' ? '隱私與分享' : 'Privacy and sharing'}</a>${lang === 'zh' ? '調整。' : '.'}</p>`
+    : `<details class="tl-political"><summary>${t.tagLeanPolitics}</summary>${politicalAxis}</details>`;
   const content = axisSection(
     t.tagLeanContent, t.tagLeanContentSub, data.content, data.totals.estimatedWatchSeconds,
     () => CONTENT_COLOR, t,
@@ -274,7 +279,7 @@ export function tagLeanSection(
     html(provenance.sourceUpdatedAt),
   )} · <a href="${html(provenance.policyUrl)}">${t.tagLeanPolicyLink}</a> · <a href="${html(provenance.reportUrl)}">${t.tagLeanReportLink}</a></p>
     <p class="tl-foot">${t.tagLeanCaveat}</p>`;
-  return `<style>${tagLeanStyles}</style>${hero}${coverage}${politics}${content}${reference ? referenceSection(reference, t) : ''}${foot}`;
+  return `<style>${tagLeanStyles}</style>${hero}${content}${politics}${coverage}${reference ? referenceSection(reference, t) : ''}${foot}`;
 }
 
 export function tagLeanPage(ownerName: string, data: TagLeanData, options: TagLeanPageOptions): string {

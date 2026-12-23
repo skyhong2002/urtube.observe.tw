@@ -82,19 +82,52 @@ test('closed settings show persisted state and each preference unlocks only its 
     assert.match(page('#settings-privacy>summary').text(), /好友探索 開啟.*個人頁面 未公開.*匿名統計 關閉/);
     assert.match(page('#settings-data>summary').text(), /42 部影片/);
     assert.equal(page('.st-group>summary span').length, 5);
-    assert.equal(page('#settings-privacy button:not([disabled])').length, 3, 'without scripts the forms still submit');
+    assert.equal(page('[data-save-all][hidden]').length, 1, 'the shared save bar waits for scripts and a change');
+    assert.equal(page('#settings-privacy form button[type=submit]:not([disabled]):not([hidden])').length, 3, 'without scripts the forms still submit');
     const forms = [true, false, false].map(initial => {
       const save = { disabled: false };
       let change = () => {};
-      const field = { checked: initial, defaultChecked: initial, addEventListener(_: string, fn: () => void) { change = fn; } };
-      return { save, toggle() { field.checked = !field.checked; change(); },
+      const field = { checked: initial, defaultChecked: initial };
+      return { save, addEventListener(_: string, fn: () => void) { change = fn; }, toggle() { field.checked = !field.checked; change(); },
         querySelector: (selector: string) => selector.startsWith('input') ? field : save };
     });
-    runInNewContext(preferenceFeedbackScript, { document: { querySelector: () => ({ querySelectorAll: () => forms }) }, addEventListener() {} });
+    runInNewContext(preferenceFeedbackScript, { document: { querySelector: () => ({ querySelectorAll: () => forms, querySelector: () => null }) }, addEventListener() {} });
     assert.ok(forms.every(form => form.save.disabled));
     forms[0].toggle();
     assert.deepEqual(forms.map(form => form.save.disabled), [false, true, true]);
     forms[0].toggle();
     assert.ok(forms.every(form => form.save.disabled));
   } finally { registry.close(); }
+});
+
+test('the shared save bar posts only changed preferences and never claims a failed save', async () => {
+  const run = async (results: { ok: boolean; url: string }[]) => {
+    const posted: string[] = [];
+    let click = async () => {};
+    const forms = ['/account/matching', '/account/visibility', '/account/reference-population'].map((action, index) => {
+      const field = { checked: index === 1, defaultChecked: false }, submit = { disabled: false, hidden: false };
+      return { action, field, submit, addEventListener() {}, querySelector: (selector: string) => selector.startsWith('input') ? field : submit };
+    });
+    const note = { textContent: '' };
+    const button = { disabled: false, textContent: 'Save', dataset: { failed: 'FAILED', saving: 'SAVING' }, addEventListener(_: string, fn: () => Promise<void>) { click = fn; } };
+    const bar = { hidden: true, querySelector: (selector: string) => selector === 'button' ? button : note };
+    let assigned = '';
+    runInNewContext(preferenceFeedbackScript, {
+      document: { querySelector: () => ({ querySelectorAll: () => forms, querySelector: () => bar }) }, addEventListener() {},
+      URL, URLSearchParams, FormData: class { *[Symbol.iterator]() {} },
+      location: { pathname: '/account', search: '', assign(url: string) { assigned = url; }, reload() {} },
+      fetch: async (action: string) => { posted.push(action); return results.shift()!; },
+    });
+    assert.ok(forms.every(form => form.submit.hidden), 'one button replaces three');
+    assert.equal(bar.hidden, false);
+    await click();
+    return { posted, note: note.textContent, assigned, button };
+  };
+  const saved = await run([{ ok: true, url: 'https://urtube.test/account?updated=visibility' }]);
+  assert.deepEqual(saved.posted, ['/account/visibility']);
+  assert.match(saved.assigned, /updated=visibility/);
+  const failed = await run([{ ok: true, url: 'https://urtube.test/signup' }]);
+  assert.equal(failed.note, 'FAILED', 'an expired session is not a save');
+  assert.equal(failed.assigned, '');
+  assert.equal(failed.button.disabled, false);
 });

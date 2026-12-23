@@ -85,6 +85,8 @@ const copy = {
 type Labels = typeof copy.en;
 type Card = EvolutionModel['events'][number];
 
+const shortMonth = (month: string, lang: Lang) => new Intl.DateTimeFormat(lang === 'zh' ? 'zh-TW' : 'en', { timeZone: 'UTC', month: 'short' }).format(new Date(`${month.slice(0, 7)}-01T00:00:00Z`));
+
 function monthLabel(month: string, t: Messages): string {
   const [year, number] = month.split('-').map(Number);
   return t.monthYear(year, number);
@@ -238,7 +240,7 @@ function eventCard(event: Card, model: EvolutionModel, months: Map<string, Evolu
     <summary>
       <time datetime="${html(event.month)}">${monthLabel(event.month, t)}</time>
       <span class="ev-name"><strong>${html(topic)}</strong><span>${c.kind[event.kind]}</span></span>
-      <span class="ev-shares">${frames.map(month => percentage(raw(month, event.slug))).join(' → ')}${pending ? ` · ${t.provisional}` : ''}</span>
+      <span class="ev-shares">${frames.map(month => `<span><small>${html(shortMonth(month.month, lang))}</small> ${percentage(raw(month, event.slug)).replace('.0%', '%')}</span>`).join(' → ')}${pending ? ` · ${t.provisional}` : ''}</span>
     </summary>
     <div class="ev-detail">
       <p>${quietSpell(event, model.months, t, c)}${c.reason[event.kind]}${event.before.length ? '' : ' ' + c.noComparison}</p>

@@ -92,14 +92,15 @@ async function render() {
   const needsConnection = !configured || (!busy && urtubeConnectionError(syncError));
   connect.hidden = !needsConnection;
   connect.textContent = configured ? urtubeT.reconnect : urtubeT.connect;
-  sync.hidden = !configured;
-  historyButton.hidden = !configured;
+  // Neither can work until the account is connected again.
+  sync.hidden = !configured || needsConnection;
+  historyButton.hidden = !configured || needsConnection;
   // Preserve both independent cancel actions when a history scan and sync overlap.
   // Red invites a press, so it never sits on Cancel.
   historyButton.classList.toggle('secondary', true);
   sync.classList.toggle('secondary', needsConnection || busy);
   document.querySelector('#details').hidden = !configured;
-  document.querySelector('#scan-help').hidden = !configured || busy;
+  document.querySelector('#scan-help').hidden = !configured || busy || needsConnection;
   const state = document.querySelector('#state');
   const error = document.querySelector('#error');
   error.textContent = configured ? urtubeErrorMessage(syncError) : '';

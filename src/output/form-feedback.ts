@@ -3,14 +3,34 @@
 export const preferenceFeedbackScript = String.raw`(()=>{
   const section = document.querySelector('#settings-privacy');
   if (!section) return;
-  for (const form of section.querySelectorAll('form')) {
-    const field = form.querySelector('input[type=checkbox]');
-    const save = form.querySelector('button[type=submit]');
-    const refresh = () => { save.disabled = field.checked === field.defaultChecked; };
-    field.addEventListener('change', refresh);
-    addEventListener('pageshow', refresh);
-    refresh();
+  const forms = [...section.querySelectorAll('form')];
+  const bar = section.querySelector('[data-save-all]');
+  const changed = form => { const field = form.querySelector('input[type=checkbox]'); return field.checked !== field.defaultChecked; };
+  const refresh = () => {
+    for (const form of forms) form.querySelector('button[type=submit]').disabled = !changed(form);
+    if (bar) bar.hidden = !forms.some(changed);
+  };
+  if (bar && typeof fetch === 'function') {
+    // Three endpoints, one decision: a single bar saves whatever changed.
+    for (const form of forms) form.querySelector('button[type=submit]').hidden = true;
+    const button = bar.querySelector('button'), note = bar.querySelector('[data-save-note]'), label = button.textContent;
+    button.addEventListener('click', async () => {
+      button.disabled = true; button.textContent = button.dataset.saving;
+      let last = '';
+      try {
+        for (const form of forms.filter(changed)) {
+          const response = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin', cache: 'no-store' });
+          if (!response.ok || new URL(response.url).pathname !== '/account') throw new Error('not saved');
+          const field = form.querySelector('input[type=checkbox]'); field.defaultChecked = field.checked;
+          last = response.url;
+        }
+        location.assign(last); if (new URL(last).pathname === location.pathname && new URL(last).search === location.search) location.reload();
+      } catch { note.textContent = button.dataset.failed; note.focus?.(); button.disabled = false; button.textContent = label; refresh(); bar.hidden = false; }
+    });
   }
+  for (const form of forms) form.addEventListener('change', refresh);
+  addEventListener('pageshow', refresh);
+  refresh();
 })();`;
 
 // Keep draft data in this page only; never persist private profile fields.

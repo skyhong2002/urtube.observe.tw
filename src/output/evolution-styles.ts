@@ -43,6 +43,7 @@ export const evolutionStyles = `
   .ev-card[open]>summary::after{transform:rotate(225deg)}
   .ev-card>summary:hover,.ev-overview summary:hover{color:var(--accent-text)}
   .ev-card time,.ev-shares{font-size:13px;color:var(--ink-2)}
+  .ev-shares small{display:inline;margin:0}.ev-shares span{white-space:nowrap}
   .ev-name{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap}
   .ev-name strong{font-size:17px}
   .ev-name span{font-size:13px;color:var(--accent-text);font-weight:600}

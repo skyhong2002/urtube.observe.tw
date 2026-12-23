@@ -405,6 +405,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   const accountStateFor = (user: User, state: AccountPageState = {}): AccountPageState => ({
     extensionVersion: extensionVersion(),
     videoCount: countsFor(registry.repositoryFor(user)).videos,
+    lastImportAt: registry.repositoryFor(user).youtubeImportMark().replace(/^\d+:/, '') || null,
+    lastScan: registry.repositoryFor(user).youtubeProgressImports(1)[0] ?? null,
     ...state,
     v3Processing: v3DataFor(user).processing,
   });
@@ -615,8 +617,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const data = await cachedDashboardFor(registry, user, range, repository, page === 'overview' ? 'overview' : page === 'insights', staleFor);
     timer.mark('dashboard');
     const hasData = counts.watches > 0;
-    const crystalHtml = page === 'insights' && hasData
-      ? shiftsSection({ handle: user.handle, ...await cachedCrystalShiftsFor(registry, user, repository, staleFor) }, lang) : '';
+    const crystalShifts = page === 'insights' && hasData ? await cachedCrystalShiftsFor(registry, user, repository, staleFor) : null;
+    const crystalHtml = crystalShifts ? shiftsSection({ handle: user.handle, ...crystalShifts }, lang) : '';
     timer.mark('crystal');
     let leanings: { tagLean: TagLeanData; contributions: ReferenceContribution[] } | 'unavailable' | undefined;
     if (page === 'insights' && hasData) {
@@ -722,6 +724,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       processingHtml: hasData || viewerOwns ? v3ProcessingNotice(visibleProcessing, lang, { ownerDetails: viewerOwns }) : '',
       statsProvisional: v3Data.processing.metadata.enabled && v3Data.processing.metadata.videosPendingMetadata > 0,
       shiftsHtml: crystalHtml,
+      topShift: crystalShifts?.shifts.length ? [...crystalShifts.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0] : undefined,
       insightsHtml: leaningsHtml,
       popularity,
       v3Html: v3DashboardSection(v3Data.profile, {
@@ -1062,6 +1065,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const lang = langOf(c);
     const processing = (await pooledV3DataFor(me)).processing;
     const provisional = !['done', 'disabled'].includes(processing.state);
+    // One person, one number: requests show the score computed for the directory.
+    const scores = new Map<number, ActionableMatchingCandidateCard['topicMatch']>();
     const respond = (
       state: Parameters<typeof matchesPage>[2],
       status: 200 | 403 = 200,
@@ -1079,7 +1084,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
         langToggle(c, lang).href,
         v3.enabled ? { admin: v3.adminHandles.includes(me.storageName), invitations: `<div class="mt-grid">${registry.listUsers()
           .filter(target => target.matchingOptIn && registry.matchingRelationshipFor(me, target.id).status === 'incoming')
-          .map(target => candidateCard(blendCard(me, target), me.handle, lang)).join('')}</div>` } : undefined,
+          .map(target => { const card = blendCard(me, target); card.topicMatch = scores.get(target.id); card.actionToken = me.matchingOptIn ? registry.issueMatchActionToken(me, target.id, card.disclosure.topics) : undefined; return candidateCard(card, me.handle, lang); }).join('')}</div>` } : undefined,
         v3ProcessingNotice(processing, lang, { ownerDetails: true, alwaysShow: true }),
       ), v3.enabled && status === 403 ? 200 : status);
     };
@@ -1138,6 +1143,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       }
       return true;
     });
+    for (const card of cards) scores.set(card.candidateUserId, card.topicMatch);
     if (v3.enabled) cards.sort((a, b) => compareMatchRank(a.topicMatch ?? { provisional: true, score: null }, b.topicMatch ?? { provisional: true, score: null }));
     if (!cards.length) return respond({ kind: 'empty' }, 200, recommendations);
     const batch = matchingCandidateBatch(cards, Number(c.req.query('page') ?? 1));
@@ -1804,7 +1810,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     if (!a || !b || a.handle === b.handle) {
       const zh = lang === 'zh';
       const body = messagePage({ title: zh ? '選兩個人來比較' : 'Pick two people to compare',
-        paragraphs: [zh ? '這個網址需要兩個不同的使用者 ID，格式為 /compare?a=ID&b=ID。' : 'This address needs two different user IDs, as /compare?a=ID&b=ID.'],
+        paragraphs: [zh ? '這個連結少了其中一位成員。從配對頁選一個人，就能看到你們的合拍分析。' : 'This link is missing one of the two members. Pick someone in Matches to see your Blend.'],
         actions: [{ label: zh ? '從配對頁選人' : 'Choose from Matches', href: '/matches', primary: true }, { label: messages(lang).navHome, href: '/' }] });
       return c.html(shell('compare', body, siteNav(c, lang), '', lang, '/compare'), 400);
     }

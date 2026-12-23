@@ -18,7 +18,7 @@ function monitor(lang: Lang) {
     <nav class="jump" aria-label="${zh ? '監控項目' : 'Monitor sections'}">
       <a href="#accounts">${zh ? '帳號進度' : 'Accounts'}</a><a href="#activity">${zh ? '背景工作與 API' : 'Worker and API'}</a><a href="#recent">${zh ? '最近操作' : 'Operations'}</a>
     </nav>
-    <section id="accounts"><header><h2>${zh ? '使用者處理進度' : 'Account progress'}</h2><input id="search" type="search" placeholder="${search}" aria-label="${search}"></header>
+    <section id="accounts"><header><h2>${zh ? '使用者處理進度' : 'Account progress'}</h2><div class="filters"><select id="state-filter" aria-label="${zh ? '依狀態篩選' : 'Filter by status'}"><option value="">${zh ? '所有狀態' : 'All statuses'}</option><option value="attention">${zh ? '失敗或等待重試' : 'Failed or retrying'}</option><option value="running">${zh ? '處理中' : 'Running'}</option><option value="queued">${zh ? '等待／續跑' : 'Queued'}</option><option value="none">${zh ? '尚未排程' : 'Not scheduled'}</option><option value="done">${zh ? '工作完成' : 'Done'}</option></select><input id="search" type="search" placeholder="${search}" aria-label="${search}"></div></header>
       ${table('users', zh ? ['帳號','工作狀態','目前階段進度','輪廓與九類狀態','重試／錯誤','操作'] : ['Account','Job','Current stage','Profile and interests','Retries / errors','Action'])}
       <p id="no-users" hidden>${zh ? '找不到符合的帳號。' : 'No matching accounts.'}</p>
       <small>${zh ? '向量進度只計本批標籤。工作完成後，資料仍可能不足以配對，請另看可用輪廓數。' : 'Embedding progress covers only this batch of tags. Completed jobs can still lack comparable data. Check the usable profile count separately.'}</small>
@@ -46,6 +46,7 @@ p,small,#connection{color:var(--ink-2);margin:6px 0;font-size:13px}small{display
 .cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
 .card,section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
 .value{font-size:28px;display:block;font-variant-numeric:tabular-nums}.good{color:#91d9a8}.warn,#feedback{color:#ffd197}
+select{background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font:inherit;min-height:44px;padding:8px 12px}.filters{display:flex;flex-wrap:wrap;gap:8px}
 #attention{padding:12px 14px;background:var(--raised);border-radius:10px;font-size:15px}#attention:empty{display:none}
 section{margin:16px 0}table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);max-width:260px}th{color:var(--ink-2);background:var(--raised);font-weight:600}

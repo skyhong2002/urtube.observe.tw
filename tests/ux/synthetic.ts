@@ -6,8 +6,9 @@ import { seedEvolution } from '../evolution-fixture.js';
 import { UserRegistry, type User } from '../../src/users.js';
 import { GENRES, settings as matchingV3Settings, version as matchingV3Version, type Genre, type Profile } from '../../src/matching-v3/model.js';
 import type { Compute } from '../../src/matching-v3/compute.js';
-import { MATCHING_TAXONOMY } from '../../src/youtube/matching.js';
+import { MATCHING_TAXONOMY, matchingTopicForYoutubeCategory } from '../../src/youtube/matching.js';
 import { REGISTRY_CRYSTAL_VERSION, type RegistryMatchingCrystal } from '../../src/youtube/registry-crystal.js';
+import { PERSONAL_TOPICS } from '../../src/youtube/personal-taxonomy.js';
 import { TAG_POLICY, type TagListSnapshot } from '../../src/youtube/taglists.js';
 import type { YoutubeVideoMetadata } from '../../src/youtube/types.js';
 
@@ -18,26 +19,23 @@ const channelThumb = (index: number) => `https://yt3.ggpht.com/synthetic-${index
 
 interface SyntheticChannel { name: string; topic: string; category: string; tags: string[]; titles: string[]; minutes: [number, number] }
 const CHANNELS: SyntheticChannel[] = [
-  { name: '小島廚房', topic: 'home-cooking', category: '26', tags: ['料理', '家常菜', '食譜', '備料'], minutes: [8, 18], titles: ['番茄牛肉麵，一鍋到底', '週末備料：五道便當菜', '十五分鐘的麻油雞湯', '新手也能做的蔥油餅', '冰箱剩菜的三種救法'] },
-  { name: '慢速合成器', topic: 'ambient-music', category: '10', tags: ['合成器', 'ambient', 'live set', '電子音樂'], minutes: [28, 64], titles: ['雨天的模組合成器現場', 'Slow Patch 07｜凌晨兩點', '一小時專注用環境音樂', '用一台合成器寫完整首歌', 'Night Drive Session'] },
-  { name: '字型散步', topic: 'graphic-design', category: '27', tags: ['字型', '排版', '設計', 'typography'], minutes: [9, 22], titles: ['招牌上的手寫字怎麼來的', '中英文混排的七個細節', '為什麼這個 Logo 看起來老派', '一張海報的網格拆解', '挑內文字型前先看這三點'] },
-  { name: '山徑筆記', topic: 'outdoor-trips', category: '19', tags: ['登山', '健行', '步道', '露營'], minutes: [14, 38], titles: ['三天兩夜的高山縱走', '下雨天怎麼打包背包', '清晨四點的稜線', '第一次露營要帶什麼', '海邊古道，走六小時'] },
-  { name: 'Open Orbit 太空說', topic: 'science-explainers', category: '28', tags: ['太空', '科普', '望遠鏡', 'physics'], minutes: [11, 26], titles: ['黑洞的影子是怎麼拍到的', '把望遠鏡送上太空的理由', '如果月球突然消失', '用便利貼解釋相對論', '一顆衛星的一天'] },
-  { name: '像素星期五', topic: 'games', category: '20', tags: ['遊戲', '獨立遊戲', '復古', 'speedrun'], minutes: [18, 95], titles: ['獨立遊戲慢慢玩：第 12 集', '這款復古平台遊戲太難了', '兩小時破關挑戰', '關卡設計為什麼讓人上癮', '週五直播精華'] },
-  { name: '五分鐘讀懂新聞', topic: 'news-context', category: '25', tags: ['新聞', '時事', '解說'], minutes: [4, 9], titles: ['一次看懂電價怎麼算', '交通新制上路前要知道的事', '這週的三個數字', '地方選舉的基本規則', '颱風假是誰決定的'] },
-  { name: 'Quiet Piano Room', topic: 'ambient-music', category: '10', tags: ['piano', '鋼琴', 'ambient', 'focus'], minutes: [36, 120], titles: ['Rainy Evening Piano', 'Two Hours of Soft Keys', '深夜讀書鋼琴', 'Felt Piano, One Take', 'Sunday Morning Loops'] },
-  { name: '木工練習生', topic: 'making', category: '26', tags: ['木工', 'DIY', '手作'], minutes: [12, 30], titles: ['用廢木料做一張邊桌', '榫接失敗的五次紀錄', '一把刨刀的整理', '替陽台做花架', '第一次做抽屜'] },
-  { name: '城市騎行', topic: 'outdoor-trips', category: '17', tags: ['自行車', '城市', '旅行'], minutes: [10, 42], titles: ['沿著河岸騎到海邊', '夜騎：一座橋接一座橋', '通勤車怎麼挑', '爬坡前的十分鐘', '折疊車環島第三天'] },
+  { name: '小島廚房', topic: 'food', category: '26', tags: ['料理', '家常菜', '食譜', '備料'], minutes: [8, 18], titles: ['番茄牛肉麵，一鍋到底', '週末備料：五道便當菜', '十五分鐘的麻油雞湯', '新手也能做的蔥油餅', '冰箱剩菜的三種救法'] },
+  { name: '慢速合成器', topic: 'music', category: '10', tags: ['合成器', 'ambient', 'live set', '電子音樂'], minutes: [28, 64], titles: ['雨天的模組合成器現場', 'Slow Patch 07｜凌晨兩點', '一小時專注用環境音樂', '用一台合成器寫完整首歌', 'Night Drive Session'] },
+  { name: '字型散步', topic: 'arts', category: '27', tags: ['字型', '排版', '設計', 'typography'], minutes: [9, 22], titles: ['招牌上的手寫字怎麼來的', '中英文混排的七個細節', '為什麼這個 Logo 看起來老派', '一張海報的網格拆解', '挑內文字型前先看這三點'] },
+  { name: '山徑筆記', topic: 'travel', category: '19', tags: ['登山', '健行', '步道', '露營'], minutes: [14, 38], titles: ['三天兩夜的高山縱走', '下雨天怎麼打包背包', '清晨四點的稜線', '第一次露營要帶什麼', '海邊古道，走六小時'] },
+  { name: 'Open Orbit 太空說', topic: 'technology', category: '28', tags: ['太空', '科普', '望遠鏡', 'physics'], minutes: [11, 26], titles: ['黑洞的影子是怎麼拍到的', '把望遠鏡送上太空的理由', '如果月球突然消失', '用便利貼解釋相對論', '一顆衛星的一天'] },
+  { name: '像素星期五', topic: 'gaming', category: '20', tags: ['遊戲', '獨立遊戲', '復古', 'speedrun'], minutes: [18, 95], titles: ['獨立遊戲慢慢玩：第 12 集', '這款復古平台遊戲太難了', '兩小時破關挑戰', '關卡設計為什麼讓人上癮', '週五直播精華'] },
+  { name: '五分鐘讀懂新聞', topic: 'news', category: '25', tags: ['新聞', '時事', '解說'], minutes: [4, 9], titles: ['一次看懂電價怎麼算', '交通新制上路前要知道的事', '這週的三個數字', '地方選舉的基本規則', '颱風假是誰決定的'] },
+  { name: 'Quiet Piano Room', topic: 'music', category: '10', tags: ['piano', '鋼琴', 'ambient', 'focus'], minutes: [36, 120], titles: ['Rainy Evening Piano', 'Two Hours of Soft Keys', '深夜讀書鋼琴', 'Felt Piano, One Take', 'Sunday Morning Loops'] },
+  { name: '木工練習生', topic: 'lifestyle', category: '26', tags: ['木工', 'DIY', '手作'], minutes: [12, 30], titles: ['用廢木料做一張邊桌', '榫接失敗的五次紀錄', '一把刨刀的整理', '替陽台做花架', '第一次做抽屜'] },
+  { name: '城市騎行', topic: 'travel', category: '17', tags: ['自行車', '城市', '旅行'], minutes: [10, 42], titles: ['沿著河岸騎到海邊', '夜騎：一座橋接一座橋', '通勤車怎麼挑', '爬坡前的十分鐘', '折疊車環島第三天'] },
   { name: '一分鐘語言課', topic: 'learning', category: '27', tags: ['語言', '學習', 'shorts'], minutes: [0.6, 0.95], titles: ['三種說「沒關係」的方式', '點餐只要這一句', '這個發音九成的人念錯', '旅行時最常用的動詞', '一句話學會否定'] },
-  { name: '貓咪日常放映室', topic: 'animals', category: '15', tags: ['貓', '寵物', 'shorts'], minutes: [0.3, 0.9], titles: ['牠決定不下來', '紙箱驗收中', '早上六點的抗議', '第一次看到雪', '沙發的主人'] },
-  { name: 'Podcast 慢慢聊', topic: 'podcasts', category: '22', tags: ['podcast', '訪談', '生活'], minutes: [42, 88], titles: ['EP.31 搬到小鎮的第一年', 'EP.32 我們為什麼害怕無聊', 'EP.33 一個人開店', 'EP.34 重新學會睡覺', 'EP.35 寫信給十年後'] },
-  { name: 'Studio Long Name for Independent Animation & Motion Craft', topic: 'graphic-design', category: '1', tags: ['animation', 'motion', '動畫'], minutes: [5, 16], titles: ['How a Two-Second Walk Cycle Gets Made, From First Sketch to Final Clean-up', '逐格動畫的燈光', 'Colour Scripts Explained', '手繪背景的一天', 'Timing Charts for Beginners'] },
+  { name: '貓咪日常放映室', topic: 'other', category: '15', tags: ['貓', '寵物', 'shorts'], minutes: [0.3, 0.9], titles: ['牠決定不下來', '紙箱驗收中', '早上六點的抗議', '第一次看到雪', '沙發的主人'] },
+  { name: 'Podcast 慢慢聊', topic: 'business', category: '22', tags: ['podcast', '訪談', '生活'], minutes: [42, 88], titles: ['EP.31 搬到小鎮的第一年', 'EP.32 我們為什麼害怕無聊', 'EP.33 一個人開店', 'EP.34 重新學會睡覺', 'EP.35 寫信給十年後'] },
+  { name: 'Studio Long Name for Independent Animation & Motion Craft', topic: 'arts', category: '1', tags: ['animation', 'motion', '動畫'], minutes: [5, 16], titles: ['How a Two-Second Walk Cycle Gets Made, From First Sketch to Final Clean-up', '逐格動畫的燈光', 'Colour Scripts Explained', '手繪背景的一天', 'Timing Charts for Beginners'] },
 ];
-const TOPICS: [string, string][] = [
-  ['home-cooking', '家常料理'], ['ambient-music', '環境音樂'], ['graphic-design', '平面設計'], ['outdoor-trips', '戶外旅行'],
-  ['science-explainers', '科普解說'], ['games', '獨立遊戲'], ['news-context', '新聞脈絡'], ['making', '手作木工'],
-  ['learning', '語言學習'], ['animals', '動物日常'], ['podcasts', 'Podcast 訪談'],
-];
+// The product's own governed topics, so both languages have real names.
+const TOPICS = PERSONAL_TOPICS.map(topic => [topic.slug, topic.name] as [string, string]);
 export const channelId = (index: number) => 'UCsynthetic' + String(index).padStart(13, '0');
 const videoId = (channel: number, episode: number) => `SYN${String(channel).padStart(2, '0')}x${String(episode).padStart(5, '0')}`;
 
@@ -64,7 +62,7 @@ function videoFor(channel: number, episode: number): YoutubeVideoMetadata {
     channelId: channelId(channel), channelTitle: source.name, description: '合成範例影片。', tags: source.tags,
     thumbnailUrl: videoThumb(id), durationSeconds: seconds,
     publishedAt: new Date(NOW - (200 + episode * 9 + channel) * 24 * HOUR).toISOString(), categoryId: source.category,
-    availability: 'available', isLivestream: source.topic === 'games' && episode % 5 === 4,
+    availability: 'available', isLivestream: source.topic === 'gaming' && episode % 5 === 4,
     viewCount: Math.round(10 ** (2.4 + roll() * 4.6)), metadataHash: `synthetic-${id}`,
   };
 }
@@ -108,6 +106,7 @@ function seedHistory(registry: UserRegistry, user: User, options: HistoryOptions
   if (options.topics === false) return;
   const topics = repository.replaceYoutubeTaxonomy(TOPICS.map(([slug, name]) => ({ version: 1, slug, name, description: `合成主題：${name}` })));
   for (const video of videos.values()) {
+    repository.saveYoutubeVideoMatchingTopic({ videoId: video.videoId, taxonomyVersion: MATCHING_TAXONOMY.version, topicKey: matchingTopicForYoutubeCategory(video.categoryId)?.key ?? null, metadataHash: video.metadataHash });
     const slug = CHANNELS[Number(video.channelId!.slice(11))]!.topic;
     repository.saveYoutubeVideoTopics(video.videoId, [{ topicId: topics[TOPICS.findIndex(([key]) => key === slug)]!.id, rank: 1, confidence: 0.92 }], 'synthetic', 'synthetic', video.metadataHash);
   }
@@ -125,7 +124,7 @@ function seedProfile(registry: UserRegistry, user: User, version: string, taste:
     processedVideos: state === 'done' ? 412 : 188, totalVideos: 412,
     genres: Object.fromEntries(GENRES.map((genre, index) => [genre, {
       status: 'ready', videoCount: 18 + index * 7, retainedCoverage: 0.82, totalMass: 1,
-      clusters: [0, 1].map(cluster => ({ centroid: [taste + cluster * 0.05, 0.2], mass: 0.5, share: cluster ? 0.4 : 0.6,
+      clusters: [0, 1].map(cluster => ({ centroid: [taste + ((user.id * 7 + index * 5) % 11) * 0.035 + cluster * 0.05, 0.2], mass: 0.5, share: cluster ? 0.4 : 0.6,
         tags: GENRE_TAGS[genre].slice(cluster).map((text, rank) => ({ text, count: 9 - rank, generatedCount: 0 })) })),
     }])),
   } as unknown as Profile;

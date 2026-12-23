@@ -1165,7 +1165,7 @@ test('topic trend uses dated events, current classifications, and weighted movin
     assert.equal(allTime.length, 12);
 
     const html = youtubeDashboardPage('Fixture', repository.youtubeDashboard('all', now), 'duration', {
-      lang: 'zh', page: 'overview',
+      lang: 'zh', page: 'insights',
     });
     assert.match(html, /主題動態/);
     assert.match(html, /日期範圍沿用上方選擇/);

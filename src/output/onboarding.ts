@@ -7,7 +7,7 @@ import { html, primaryNav, shell } from './pages.js';
 import { processingVisibilitySetting } from './processing-visibility.js';
 import { v3ProcessingNotice, v3ProcessingStyles } from './v3-processing.js';
 import type { V3ProcessingStatus } from '../youtube/v3-processing.js';
-import { sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
+import { publicContents, sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
 import { config } from '../config.js';
 import { archiveLimitLabel } from '../takeout-upload.js';
 import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.js';
@@ -213,6 +213,9 @@ export interface AccountPageState {
   rotated?: { captureToken: string; dashboardToken: string };
   error?: string;
   extensionVersion?: string;
+  // The account's own last import and scan, for the sync summary.
+  lastImportAt?: string | null;
+  lastScan?: { completedAt: string | null; endReason: string | null } | null;
   takeoutResult?: YoutubeImportResult;
   takeoutError?: string;
   // Background work still owed to this archive; shown right after an import
@@ -289,6 +292,16 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       </form>`;
   const zh = lang === 'zh';
   const toggle = (enabled: boolean) => enabled ? (zh ? '開啟' : 'On') : (zh ? '關閉' : 'Off');
+  const when = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'Asia/Taipei', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+  const scan = state.lastScan;
+  // The same outcomes guided setup treats as finished or as needing help.
+  const scanProblem = Boolean(scan?.completedAt && scan.endReason
+    && ['history-paused', 'signed-out', 'time-limit', 'stalled', 'segment-limit', 'cancelled', 'error', 'no-receiver'].includes(scan.endReason));
+  const syncSummary = state.lastImportAt === undefined ? undefined
+    : scan && !scan.completedAt ? (zh ? '正在掃描觀看紀錄' : 'Scanning your history now')
+      : scanProblem ? (zh ? `上次掃描沒有完成${state.lastImportAt ? ` · 最後收到紀錄 ${when(state.lastImportAt)}` : ''}` : `Last scan did not finish${state.lastImportAt ? ` · last records ${when(state.lastImportAt)}` : ''}`)
+        : state.lastImportAt ? (zh ? `最後收到紀錄 ${when(state.lastImportAt)}` : `Last records received ${when(state.lastImportAt)}`)
+          : (zh ? '還沒有收到任何紀錄' : 'No records received yet');
   const summaries = {
     'settings-profile': '@' + user.handle,
     'settings-privacy': [
@@ -296,15 +309,17 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       user.dashboardPublic ? (zh ? '個人頁面 公開' : 'Public profile') : (zh ? '個人頁面 未公開' : 'Private profile'),
       (zh ? '匿名統計 ' : 'Statistics ') + toggle(user.referenceOptIn),
     ].join(' · '),
-    'settings-sync': state.extensionVersion ? (zh ? '最新版本 ' : 'Latest release ') + 'v' + state.extensionVersion : t.accountExtension,
+    'settings-sync': syncSummary ?? (state.extensionVersion ? (zh ? '最新版本 ' : 'Latest release ') + 'v' + state.extensionVersion : t.accountExtension),
     'settings-data': state.videoCount === undefined ? 'Google Takeout' : zh ? `已收錄 ${videoCount.toLocaleString('zh-TW')} 部影片` : `${videoCount.toLocaleString('en')} archived videos`,
     'settings-advanced': zh ? '重設金鑰或刪除帳號' : 'Reset keys or delete account',
   };
   const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
-    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
-  const body = `<style>${formStyles}${v3ProcessingStyles}
+    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
+  const body = `<style>${formStyles}${v3ProcessingStyles}${sharingPreviewStyles}
     .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
     .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:13px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:13px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
+    .st-warn,.st-group>summary span.st-warn{color:#f5c95e}.st-sync strong{color:inherit;font-size:15px}.st-save{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:20px;padding:10px 14px;position:sticky}.st-save[hidden]{display:none}.st-save p{margin:0}.st-content .sp-contents{margin:0 0 12px}
+    @media(max-width:760px){.st-save{bottom:calc(72px + env(safe-area-inset-bottom))}}
     .st-page{overflow-wrap:anywhere}.st-page .processing-display-setting input{accent-color:var(--ink)}
     .st-group>summary span{display:block;margin:4px 0 0 18px;font-size:13px;color:var(--ink-2);font-weight:400}
     .st-group>summary{padding:14px 20px}.st-group[open]>summary span{display:none}
@@ -334,6 +349,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       ${matchingSettings}
       <h2>${t.accountVisibility}</h2>
       <p>${t.accountVisibilityPara}</p>
+      <details><summary>${zh ? '公開後別人會看到什麼' : 'What others will see'}</summary>${publicContents(lang)}</details>
       <form method="post" action="/account/visibility" class="ob-form">
         <label class="ob-check"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}> ${t.accountVisibilityToggle}</label>
         <button class="btn" type="submit">${t.accountVisibilitySave}</button>
@@ -344,8 +360,10 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <label class="ob-check"><input type="checkbox" name="referenceOptIn" value="1"${user.referenceOptIn ? ' checked' : ''}> ${t.accountReferenceOptIn}</label>
         <button class="btn" type="submit">${t.accountReferenceSave}</button>
       </form>
+      <div class="st-save" data-save-all hidden><p role="status" data-save-note>${zh ? '變更尚未儲存' : 'Changes are not saved yet'}</p><button class="btn btn-primary" type="button" data-failed="${zh ? '沒有全部儲存。重新整理後確認目前的設定，再試一次。' : 'Not everything was saved. Reload to check your current settings, then try again.'}" data-saving="${zh ? '儲存中…' : 'Saving…'}">${zh ? '儲存變更' : 'Save changes'}</button></div>
       `, Boolean(currentSetting))}
       ${group('settings-sync', t.settingsSync, `
+      ${syncSummary ? `<p class="st-sync${scanProblem ? ' st-warn' : ''}"><strong>${html(syncSummary)}</strong>${scanProblem ? `<br>${zh ? '打開擴充功能視窗查看原因，再按「立即同步」。已收到的紀錄都會保留。' : 'Open the extension popup to see why, then press Sync now. Records already received are kept.'}` : ''}</p>` : ''}
       <h2>${t.accountExtension}</h2>
       <p>${t.accountExtensionPara(html(state.extensionVersion ?? '?'))}</p>
       <a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a>
@@ -421,6 +439,7 @@ const guidedStyles = `
   .go-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;overflow-wrap:anywhere}
   .go-card h2{font-size:21px;margin:0 0 8px}.go-card h3{margin:0 0 6px;font-size:16px}.go-card p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:8px 0 14px}
   .go-card .btn-row{margin-top:14px}.go-note{background:var(--raised);border-radius:10px;color:var(--ink-2);font-size:14px;margin:0 0 18px;padding:14px}.go-note.warn{color:#f5c95e}
+  .go-live progress{accent-color:var(--ink);display:block;height:8px;width:100%}.go-live p{font-size:16px;margin:10px 0 16px}.go-live strong{color:var(--ink);font-variant-numeric:tabular-nums}.go-saved{list-style:none;margin:0 0 18px;padding:0}.go-saved li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}.go-saved strong{flex:0 0 96px}.go-saved span{color:var(--ink-2)}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
   .go-methods article .btn{margin-top:auto}.go-methods .go-help{font-size:13px;margin-top:0}
@@ -476,18 +495,24 @@ export function guidedOnboardingPage(
     <details><summary>${zh ? '如何安裝 Chrome 擴充功能' : 'How to install the Chrome extension'}</summary>
       <p>${t.onboardingDesktopOnly}</p>${extensionInstallInstructions(lang)}
     </details>`;
+    const clock = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
+    const running = state.scanStatus === 'running';
+    const progressNote = running ? `<h2>${zh ? '正在匯入觀看紀錄' : 'Importing your watch history'}</h2>
+        <div class="go-live"><progress aria-label="${zh ? '匯入進行中' : 'Import in progress'}"></progress>
+        <p>${state.scan?.videos ? (zh ? `已收到 <strong>${state.scan.videos.toLocaleString('zh-TW')}</strong> 部影片的進度` : `Progress for <strong>${state.scan.videos.toLocaleString('en')}</strong> videos received`) : (zh ? '等待擴充功能送出第一批紀錄' : 'Waiting for the first records from the extension')}${state.scan ? (zh ? ` · ${clock(state.scan.startedAt)} 開始` : ` · started ${clock(state.scan.startedAt)}`) : ''}</p></div>` : '';
     content = scan
-      ? `<div class="go-note${state.scanStatus === 'running' ? '' : ' warn'}" role="status">${scan}</div>
-          <div class="btn-row">${fix}${refresh}</div>
+      ? `${progressNote}<div class="go-note${running ? '' : ' warn'}" role="status">${scan}${running ? `<br>${zh ? '這個頁面每 15 秒自動更新，筆數以擴充功能視窗為準。' : 'This page refreshes every 15 seconds; the extension popup shows the live count.'}` : ''}</div>
+          <div class="btn-row">${fix}${running ? refresh.replace(' btn-primary', '') : refresh}</div>
           <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
       : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
          <p>${zh ? '兩種方式都可以用。匯入不會公開你的紀錄。' : 'You can use both methods. Importing keeps your history private.'}</p>
          ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
-    const notice = v3ProcessingNotice(processingStatus, lang, { dashboardHref, ownerDetails: true, alwaysShow: true });
+    const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
     content = `<div data-processing-status><h2>${t.onboardingProcessingTitle}</h2><p>${t.onboardingProcessingPara}</p></div>
       ${notice || `<div class="go-note warn" data-processing-status>${t.onboardingMoreData}</div>`}
-      <div class="btn-row"><a class="btn btn-primary" href="/onboarding">${t.onboardingRefresh}</a><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
+      <div class="btn-row"><a class="btn btn-primary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>
+      <details><summary>${lang === 'zh' ? '再匯入更多紀錄' : 'Import more history'}</summary><div class="btn-row"><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="/account#account-takeout">${lang === 'zh' ? '上傳 Takeout ZIP' : 'Upload a Takeout ZIP'}</a></div></details>`;
   } else if (state.step === 'consent') {
     content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}
       <p><a href="${dashboardHref}">${lang === 'zh' ? '先查看我的分析結果，再決定分享' : 'Review my results before choosing what to share'}</a></p>
@@ -495,14 +520,18 @@ export function guidedOnboardingPage(
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員可找到你、傳送邀請並查看頻道觀看排行。' : 'Members can find you, send requests and see channel rankings.'}</small></span></label>
-          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '未登入的訪客也能查看你的個人頁面。' : 'Anyone can view your profile, even when signed out.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到下方列出的內容，包含頻道分類。' : 'Anyone can see the contents listed below, including channel labels.'}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
         <button class="btn btn-primary" type="submit">${t.onboardingFinish}</button>
       </form>${sharingPreviewScript}`;
   } else {
+    const zh = lang === 'zh';
+    const saved = (label: string, on: boolean, yes: string, no: string) => `<li><strong>${label}</strong><span>${on ? yes : no}</span></li>`;
     content = `<h2>${t.onboardingCompleteTitle}</h2><p>${t.onboardingCompletePara}</p>
-      <div class="btn-row">${user.matchingOptIn ? `<a class="btn btn-primary" href="/matches">${t.onboardingOpenMatches}</a>` : ''}<a class="btn" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
+      <ul class="go-saved">${saved(zh ? '個人頁面' : 'Profile', user.dashboardPublic, zh ? '公開，任何人都能看總覽與洞察' : 'Public: anyone can see Overview and Insights', zh ? '私人' : 'Private')}
+        ${saved(zh ? '好友探索' : 'Friend discovery', user.matchingOptIn, zh ? '開啟，其他成員可以找到你' : 'On: members can find you', zh ? '關閉，其他成員找不到你' : 'Off: members cannot find you')}</ul>
+      <div class="btn-row">${user.matchingOptIn ? `<a class="btn btn-primary" href="/matches">${t.onboardingOpenMatches}</a>` : ''}<a class="btn${user.matchingOptIn ? '' : ' btn-primary'}" href="${dashboardHref}">${t.onboardingOpenDashboard}</a><a class="btn" href="/account#settings-privacy">${zh ? '調整分享設定' : 'Change sharing'}</a></div>`;
   }
   const refresh = state.step === 'processing' || (state.step === 'setup' && state.scanStatus === 'running')
     ? '<script>setTimeout(()=>location.reload(),15000)</script>' : '';

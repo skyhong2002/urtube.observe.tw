@@ -17,7 +17,7 @@ import {
 } from '../youtube/personal-taxonomy.js';
 import { messages, type Lang, type Messages } from './i18n.js';
 import { isVisibleKeyword } from './keyword-display.js';
-import { duration, hours, hrefAttribute, html, rangeLabel, shell, timeAgo, type ShellNavItem } from './pages.js';
+import { duration, hours, hrefAttribute, html, rangeLabel, shell, viewBar, timeAgo, type ShellNavItem } from './pages.js';
 import { processingStyles } from './processing.js';
 import { v3ProcessingStyles } from './v3-processing.js';
 import { buildTopicTrendModel, topicTrendSection, topicTrendStyles } from './topic-trend.js';
@@ -254,8 +254,8 @@ function watchTimeSection(data: YoutubeDashboardData, t: Messages): string {
   const labels = zh
     ? { total: '總觀看時間', regular: '一般影片', short: '短影音（推估）', live: '直播／回放', unknown: '片長未知', method: '短影音以片長 3 分鐘內推估。直播／回放包含首播，觀看時不一定正在直播。' }
     : { total: 'Total watch time', regular: 'Regular videos', short: 'Short-form (estimated)', live: 'Livestreams / replays', unknown: 'Unknown duration', method: 'Short-form is estimated from videos up to 3 minutes long. Livestreams / replays include premieres and may have been watched after the live broadcast.' };
-  const bars = rhythm.map((bar) => ({ ...bar, short: 0, live: 0, regular: 0 }));
-  const byKey = new Map(bars.map((bar) => [bar.key, bar]));
+  const dayBars = rhythm.map((bar) => ({ ...bar, short: 0, live: 0, regular: 0 }));
+  const byKey = new Map(dayBars.map((bar) => [bar.key, bar]));
   for (const day of data.shortFormDaily) {
     const bar = byKey.get(unit === 'month' ? day.day.slice(0, 7) : day.day);
     if (!bar) continue;
@@ -263,6 +263,14 @@ function watchTimeSection(data: YoutubeDashboardData, t: Messages): string {
     bar.live += day.liveWatchSeconds ?? 0;
     bar.regular += day.regularWatchSeconds ?? Math.max(0, day.knownDurationWatchSeconds - day.shortWatchSeconds - (day.liveWatchSeconds ?? 0));
   }
+  // Five months of days are slivers on a phone; weeks keep every hour visible.
+  const weekly = unit === 'day' && dayBars.length > 45;
+  const bars = !weekly ? dayBars : Array.from({ length: Math.ceil(dayBars.length / 7) }, (_, index) => {
+    const week = dayBars.slice(index * 7, index * 7 + 7);
+    const sum = (key: 'watches' | 'estimatedWatchSeconds' | 'short' | 'live' | 'regular') => week.reduce((total, day) => total + day[key], 0);
+    return { key: week[0]!.key, label: week.length > 1 ? `${week[0]!.label} – ${week.at(-1)!.label}` : week[0]!.label,
+      watches: sum('watches'), estimatedWatchSeconds: sum('estimatedWatchSeconds'), short: sum('short'), live: sum('live'), regular: sum('regular') };
+  });
   const categories = ['regular', 'short', 'live', 'unknown'] as const;
   const values = (bar: typeof bars[number]) => ({ ...bar,
     unknown: Math.max(0, bar.estimatedWatchSeconds - bar.short - bar.live - bar.regular),
@@ -283,15 +291,15 @@ function watchTimeSection(data: YoutubeDashboardData, t: Messages): string {
   const top = [...active].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
   const average = active.length ? total / active.length : 0;
   const summary = !top || active.length < 2 ? '' : zh
-    ? `<strong>${html(top.label)}</strong> 最多，${hours(top.estimatedWatchSeconds)}；有觀看的${unit === 'day' ? '日子每天' : '月份每月'}平均 ${hours(average)}。`
-    : `<strong>${html(top.label)}</strong> was the peak at ${hours(top.estimatedWatchSeconds)}; active ${unit === 'day' ? 'days' : 'months'} average ${hours(average)}.`;
+    ? `<strong>${html(top.label)}</strong> 最多，${hours(top.estimatedWatchSeconds)}；有觀看的${weekly ? '週次每週' : unit === 'day' ? '日子每天' : '月份每月'}平均 ${hours(average)}。`
+    : `<strong>${html(top.label)}</strong> was the peak at ${hours(top.estimatedWatchSeconds)}; active ${weekly ? 'weeks' : unit === 'day' ? 'days' : 'months'} average ${hours(average)}.`;
   return `<section class="section yt-watch-time"><div class="section-head"><h2>${t.shortForm}</h2><span>${labels.total} ${hours(total)}</span></div>${finding(summary)}
     <div class="yt-chart-max">${zh ? '最高' : 'Peak'} ${hours(max)}</div>
     <div class="yt-short-absolute"${bars.length > 60 ? ' style="gap:0"' : ''} role="img" aria-label="${html(t.shortForm + ': ' + categories.map((key) => labels[key]).join(', '))}">${columns}</div>
-    <div class="yt-short-absolute-axis"><span>${html(bars[0].label)}</span><span>${html(bars.at(-1)!.label)}</span></div>
+    <div class="yt-short-absolute-axis"><span>${html(bars[0]!.label.split(' – ')[0])}</span><span>${html(bars.at(-1)!.label.split(' – ').at(-1))}</span></div>
     <div class="yt-watch-legend">${categories.map((key) => `<span><i class="yt-watch-${key}"></i>${labels[key]}</span>`).join('')}</div>
     <div class="yt-short-method">${labels.method}</div>
-    <details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${unit === 'day' ? t.colDay : t.colMonth}</th><th>${labels.total}</th>${categories.map((key) => `<th>${labels[key]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></details></section>`;
+    <details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${weekly ? (zh ? '週' : 'Week') : unit === 'day' ? t.colDay : t.colMonth}</th><th>${labels.total}</th>${categories.map((key) => `<th>${labels[key]}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></details></section>`;
 }
 
 function shortFormSection(
@@ -515,6 +523,9 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-figure>strong{font-size:clamp(56px,7.5vw,88px);line-height:.95}
   .yt-hero-figure strong em{color:var(--ink-2);font-size:.36em;font-style:normal;font-weight:650;letter-spacing:0;margin-left:6px}
   .yt-hero-figure>span{color:var(--ink-2);display:block;font-size:14px;margin-top:10px}
+  .yt-highlights{display:grid;gap:10px;margin:4px 0 0}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
+  .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
+  .yt-recap-save{margin-top:14px}.yt-recap-save p{color:var(--muted);font-size:13px;margin:6px 0 0}
   .yt-hero-lead{font-size:17px;line-height:1.55;margin:14px 0 0}.yt-hero-lead strong{display:inline;font-weight:700;letter-spacing:0}.yt-hero-lead a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:3px}
   .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--accent);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i:hover{background:#ee7d7d}
   .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:12px;gap:8px;justify-content:space-between;margin-top:6px}
@@ -541,7 +552,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-channel-row[hidden],.yt-top-video[hidden]{display:none}
 
   .yt-mix{display:grid;gap:11px}
-  .yt-mix-row{align-items:center;display:grid;gap:10px;grid-template-columns:76px minmax(0,1fr) 44px}
+  .yt-mix-row{align-items:center;display:grid;gap:10px;grid-template-columns:84px minmax(0,1fr) 72px}
   .yt-mix-row>span:first-child{color:var(--ink-2);font-size:12px}
   .yt-mix-row>span:last-child{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
   .yt-mix-track{background:var(--raised);border-radius:999px;height:8px}
@@ -601,7 +612,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-chase-copy{min-width:0}
   .yt-chase-label{display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
   .yt-chase-label strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .yt-chase-track{background:var(--raised);border-radius:999px;height:7px;overflow:hidden}
+  .yt-chase-track{border-radius:999px;height:7px;overflow:hidden}
   .yt-chase-track i{background:var(--race-color,var(--accent));border-radius:999px;display:block;height:100%;transform:scaleX(var(--share));transform-origin:left;transition:transform .4s ease;width:100%}
   .yt-chase-value{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
 
@@ -635,14 +646,14 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-recap-intro{margin:26px 0 20px}.yt-recap-intro h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.035em;line-height:1.1;margin:0 0 6px}.yt-recap-intro p{color:var(--ink-2);margin:0}
   .yt-recap-grid{display:grid;gap:14px}
   .yt-recap-grid .yt-recap-chapter.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;justify-content:flex-end;margin:0;overflow:hidden;padding:22px}
-  .yt-recap-figure>strong{display:block;font-size:clamp(28px,3.4vw,40px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 12px;overflow-wrap:anywhere}.yt-recap-chapter h2{font-size:16px;margin:0 0 5px}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
-  .yt-recap-grid .yt-recap-chapter.section.is-lead{background:var(--accent);border-color:var(--accent);padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .eyebrow{display:none}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
+  .yt-recap-figure>strong{-webkit-box-orient:vertical;-webkit-line-clamp:3;display:-webkit-box;overflow:hidden;font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 12px;overflow-wrap:anywhere}.yt-recap-chapter h2.eyebrow{color:var(--ink-2);font-size:14px;font-weight:600;letter-spacing:0;margin:0;text-transform:none}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
+  .yt-recap-grid .yt-recap-chapter.section.is-lead{background:var(--accent);border-color:var(--accent);padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
   .yt-recap-thumb{display:block;height:210px;margin:-22px -22px 20px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
   .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:34px;height:132px;object-fit:cover;place-items:center;width:132px}
   @media(min-width:900px){
     .yt-hero{align-items:end;display:grid;gap:14px 64px;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}
     .yt-hero-trend{margin-top:0}
-    .yt-hero-foot{grid-column:1/-1;margin-top:0}
+    .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}
     .yt-topics-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
     .yt-rhythm-clocks{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
     .yt-rhythm-clock svg{max-width:320px}
@@ -650,7 +661,7 @@ const dashboardStyles = `${rhythmClockStyles}
     .yt-short-compare{grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-mix{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-history-day-rows{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
-    .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel){grid-column:span 3}
+    .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel,.is-half){grid-column:span 3}
     .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:40px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
   }
   @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:8px;grid-template-columns:32px minmax(0,1fr) auto}.yt-video-copy p{display:none}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
@@ -778,7 +789,10 @@ function historySection(
 }
 
 function recapSection(data: YoutubeDashboardData, t: Messages): string {
-  if (!data.stats.watchEvents) return `<section class="section yt-private-note"><div class="section-head"><h2>${t.recapTitle}</h2></div><p>${t.recapEmpty}</p></section>`;
+  if (!data.stats.watchEvents) {
+    const zh = t.htmlLang === 'zh-Hant';
+    return `<section class="section yt-private-note"><h2>${zh ? '這段期間還沒有故事' : 'No story for this period yet'}</h2><p>${t.recapEmpty}</p><div class="btn-row">${data.range === 'all' ? '' : `<a class="btn" href="?range=all">${zh ? '看全部時間' : 'See all time'}</a>`}<a class="btn btn-primary" href="/onboarding">${zh ? '匯入觀看紀錄' : 'Import history'}</a></div></section>`;
+  }
   const activeDays = data.daily.filter((day) => day.watches > 0);
   const peakDay = [...activeDays].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
   const topChannel = [...data.topChannels].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
@@ -792,27 +806,59 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
   const knownSeconds = data.shortFormDaily.reduce((sum, day) => sum + day.knownDurationWatchSeconds, 0);
   const zh = t.htmlLang === 'zh-Hant';
   const day = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short', ...(iso.slice(0, 4) === data.generatedAt.slice(0, 4) ? {} : { year: 'numeric' as const }) }).format(new Date(`${iso}T00:00:00Z`));
-  const chapter = (eyebrow: string, figure: string, title: string, copy: string, picture = '', kind = '') => `<section class="section yt-recap-chapter${kind ? ` is-${kind}` : ''}">${picture}<div class="yt-recap-figure"><div class="eyebrow">${html(eyebrow)}</div><strong>${html(figure)}</strong></div><div class="yt-recap-copy"><h2>${html(title)}</h2><p>${html(copy)}</p></div></section>`;
+  const chapter = (eyebrow: string, figure: string, copy: string, picture = '', kind = '') => `<section class="section yt-recap-chapter${kind ? ` is-${kind}` : ''}">${picture}<div class="yt-recap-figure"><h2 class="eyebrow">${html(eyebrow)}</h2><strong>${html(figure)}</strong></div><div class="yt-recap-copy"><p>${html(copy)}</p></div></section>`;
   const shortShare = knownSeconds ? shortSeconds / knownSeconds * 100 : 0;
   // "0%" reads as "none" even when there was some.
-  const shortLabel = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'under 1%') : `${Math.round(shortShare)}%`;
   const shortFigure = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'Under 1%') : `${Math.round(shortShare)}%`;
+  // What changed inside the period: each topic's share in the first and the
+  // second half, from the classified time the topic trend already uses.
+  const halves = [data.topicTrend.slice(0, Math.floor(data.topicTrend.length / 2)), data.topicTrend.slice(Math.floor(data.topicTrend.length / 2))]
+    .map((frames) => {
+      const seconds = new Map<string, number>();
+      for (const frame of frames) for (const topic of frame.topics) seconds.set(topic.slug, (seconds.get(topic.slug) ?? 0) + topic.estimatedWatchSeconds);
+      return { seconds, total: [...seconds.values()].reduce((sum, value) => sum + value, 0) };
+    });
+  const topicNames = new Map(buildTopicTrendModel(data.topicTrend, t).topics.map((topic) => [topic.slug, topic.name]));
+  const moves = halves[0]!.total > 3600 && halves[1]!.total > 3600 ? [...topicNames].filter(([slug]) => slug !== 'unknown' && slug !== 'other').map(([slug, name]) => {
+    const before = (halves[0]!.seconds.get(slug) ?? 0) / halves[0]!.total, after = (halves[1]!.seconds.get(slug) ?? 0) / halves[1]!.total;
+    return { name, before, after, delta: after - before };
+  }).sort((a, b) => b.delta - a.delta) : [];
+  const riser = moves[0] && moves[0].delta >= 0.01 ? moves[0] : undefined;
+  const faller = moves.at(-1) && moves.at(-1)!.delta <= -0.01 ? moves.at(-1) : undefined;
+  const pct = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
+  const moveCopy = (move: typeof moves[number]) => zh ? `從前半段的 ${pct(move.before)} 到後半段的 ${pct(move.after)}。` : `From ${pct(move.before)} in the first half to ${pct(move.after)} in the second.`;
+  const total = hours(data.stats.estimatedWatchSeconds);
   const chapters = [
-    chapter(t.heroHoursUnit, hours(data.stats.estimatedWatchSeconds), t.recapTotalTitle,
-      t.recapTotalCopy(hours(data.stats.estimatedWatchSeconds), data.stats.watchEvents, activeDays.length), '', 'lead'),
-    topVideo ? chapter(t.topVideos, zh ? `${topVideo.watches} 次` : `${topVideo.watches}×`, t.recapVideoTitle,
-      t.recapVideoCopy(topVideo.title, hours(topVideo.estimatedWatchSeconds), topVideo.watches),
+    chapter(zh ? '這段期間，你看了' : 'In this period you watched', total,
+      zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead'),
+    topVideo ? chapter(t.recapVideoTitle, topVideo.title, zh ? `回來看了 ${topVideo.watches} 次，共 ${hours(topVideo.estimatedWatchSeconds)}。` : `You came back ${topVideo.watches} times, ${hours(topVideo.estimatedWatchSeconds)} in total.`,
       topVideo.thumbnailUrl ? `<img class="yt-recap-thumb" src="${html(topVideo.thumbnailUrl)}" alt="" loading="lazy" width="320" height="180">` : '', 'video') : '',
-    topChannel ? chapter(t.topChannels, topChannel.name, t.recapChannelTitle,
-      t.recapChannelCopy(topChannel.name, hours(topChannel.estimatedWatchSeconds), topChannel.watches),
+    topChannel ? chapter(t.recapChannelTitle, topChannel.name, zh ? `${topChannel.watches} 次，共 ${hours(topChannel.estimatedWatchSeconds)}。` : `${topChannel.watches} watches, ${hours(topChannel.estimatedWatchSeconds)} in total.`,
       `<div class="yt-recap-avatar">${channelAvatar(topChannel)}</div>`, 'channel') : '',
-    peakDay ? chapter(t.colDay, day(peakDay.day), t.recapPeakTitle, t.recapPeakCopy(day(peakDay.day), hours(peakDay.estimatedWatchSeconds))) : '',
-    peakHour ? chapter(t.rhythm, t.hourRange(peakHour.hour), t.recapRhythmTitle,
-      t.recapRhythmCopy(t.hourRange(peakHour.hour), hours(peakHour.estimatedWatchSeconds))) : '',
-    knownSeconds ? chapter(t.shortForm, shortFigure, t.recapShortTitle,
-      t.recapShortCopy(0, hours(shortSeconds), hours(knownSeconds)).replace(/ ?0%/, zh && shortLabel.startsWith('不') ? shortLabel : ` ${shortLabel}`)) : '',
+    riser ? chapter(zh ? '越看越多' : 'Growing on you', riser.name, moveCopy(riser), '', 'half') : '',
+    faller ? chapter(zh ? '慢慢放下' : 'Fading out', faller.name, moveCopy(faller), '', 'half') : '',
+    peakDay ? chapter(t.recapPeakTitle, day(peakDay.day), zh ? `一天看了 ${hours(peakDay.estimatedWatchSeconds)}。` : `${hours(peakDay.estimatedWatchSeconds)} in a single day.`) : '',
+    peakHour ? chapter(t.recapRhythmTitle, t.hourRange(peakHour.hour), zh ? `這個時段累積 ${hours(peakHour.estimatedWatchSeconds)}。` : `${hours(peakHour.estimatedWatchSeconds)} in this hour.`) : '',
+    knownSeconds ? chapter(zh ? '短影音占比' : 'Short-form share', shortFigure, zh ? `約 ${hours(shortSeconds)}，以片長 3 分鐘內推估。` : `About ${hours(shortSeconds)}, estimated from videos up to 3 minutes.`) : '',
   ].join('');
-  return `<section class="yt-recap-intro"><h2>${t.recapTitle}</h2><p>${t.recapSub(t.ranges[data.range])}</p></section><div class="yt-recap-grid">${chapters}</div>`;
+  // The card is drawn in this browser from the figures above; nothing is sent.
+  const card = JSON.stringify({ range: t.ranges[data.range], total, title: t.recapTitle, file: `urtube-recap-${data.range}.png`,
+    lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [zh ? '越看越多' : 'Growing on you', riser?.name], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
+  const download = `<div class="yt-recap-save"><button type="button" class="btn" data-recap-card hidden>${zh ? '下載回顧圖卡' : 'Download recap card'}</button><p data-recap-note hidden>${zh ? '圖卡在你的瀏覽器產生，不會上傳，也不會公開。' : 'The card is made in your browser. It is not uploaded or published.'}</p><script>(()=>{
+    const root=document.currentScript.parentElement,button=root.querySelector('button'),data=${card};
+    if(!HTMLCanvasElement.prototype.toBlob)return;
+    button.hidden=false;root.querySelector('[data-recap-note]').hidden=false;
+    button.addEventListener('click',()=>{
+      const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;const c=canvas.getContext('2d'),font=getComputedStyle(document.body).fontFamily;
+      const fit=(text,size,weight,max)=>{do{c.font=weight+' '+size+'px '+font;size-=2}while(size>24&&c.measureText(text).width>max);while(c.measureText(text).width>max)text=text.slice(0,-2)+'…';return text};
+      c.fillStyle='#0d0d0c';c.fillRect(0,0,1080,1350);c.fillStyle='#d03b3b';c.fillRect(0,0,1080,560);
+      c.fillStyle='#fff';c.fillText(fit(data.title+' · '+data.range,40,600,920),80,130);c.fillText(fit(data.total,220,750,920),72,420);
+      data.lines.forEach(([label,value],index)=>{const y=670+index*160;c.fillStyle='#b8b5ad';c.fillText(fit(label,30,500,920),80,y);c.fillStyle='#f4f2ee';c.fillText(fit(value,52,700,920),80,y+66)});
+      c.fillStyle='#8a877f';c.fillText(fit('urtube',30,600,400),80,1310);
+      canvas.toBlob(blob=>{const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=data.file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)});
+    });
+  })();</script></div>`;
+  return `<section class="yt-recap-intro"><h2>${t.recapTitle}</h2><p>${t.recapSub(t.ranges[data.range])}</p>${download}</section><div class="yt-recap-grid">${chapters}</div>`;
 }
 
 export type YoutubeDashboardPageKind = 'overview' | 'insights' | 'history' | 'recap';
@@ -849,6 +895,7 @@ export interface YoutubeDashboardOptions {
   insightsHtml?: string;
   // What changed lately; shown with interests rather than channel labels.
   shiftsHtml?: string;
+  topShift?: { name: string; delta: number };
   // Watched-video channel size / view-count distributions for this range.
   popularity?: YoutubePopularity;
   // Current v3 interests coexist with range-based channel and topic analysis.
@@ -886,16 +933,34 @@ export function youtubeDashboardPage(
   const heroHours = data.stats.estimatedWatchSeconds === null ? null : Math.round(data.stats.estimatedWatchSeconds / 3600);
   const zh = lang === 'zh';
   const byTime = [...data.topChannels].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
-  const topicLead = data.stats.topicCoverage >= PERSONAL_TAXONOMY_TRUSTED_COVERAGE
-    ? [...data.topics].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0] : undefined;
   const localizedTopicName = (slug: string, fallback: string) => {
     const definition = PERSONAL_TOPICS.find((topic) => topic.slug === slug);
     return definition ? zh ? definition.nameZh : definition.name : fallback;
   };
-  const leadChannel = byTime ? `<strong>${byTime.channelId ? `<a href="/channel/${html(byTime.channelId)}">${html(byTime.name)}</a>` : html(byTime.name)}</strong>` : '';
-  const lead = !byTime ? '' : zh
-    ? `看最久的頻道是 ${leadChannel}${topicLead ? `，主題以<strong>${html(localizedTopicName(topicLead.slug, topicLead.name))}</strong>最多` : ''}。`
-    : `${leadChannel} got the most time${topicLead ? `, and <strong>${html(localizedTopicName(topicLead.slug, topicLead.name))}</strong> was the leading topic` : ''}.`;
+  const topicTotal = data.topics.reduce((sum, topic) => sum + topic.estimatedWatchSeconds, 0);
+  const topicLead = data.stats.topicCoverage >= PERSONAL_TAXONOMY_TRUSTED_COVERAGE && topicTotal > 0
+    ? [...data.topics].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0] : undefined;
+  const hoursReliable = data.rhythmCoverage.exactWatches > data.rhythmCoverage.dateOnlyWatches;
+  const peakHour = hoursReliable ? [...data.hourly].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0] : undefined;
+  // Three answers before any chart; each opens the evidence behind it.
+  const highlight = (href: string, label: string, figure: string, note: string, picture = '') =>
+    `<a class="yt-highlight" href="${html(href)}">${picture}<span><small>${label}</small><strong>${html(figure)}</strong><span>${html(note)}</span></span></a>`;
+  const insightsHref = `${profilePath}/insights?range=${data.range}&sort=${sort}`;
+  const topicHighlight = topicLead ? highlight(`${insightsHref}#interests`, zh ? '最多的主題' : 'Leading topic', localizedTopicName(topicLead.slug, topicLead.name),
+    zh ? `占已分類時間 ${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}%` : `${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}% of classified time`) : '';
+  const hourHighlight = peakHour?.estimatedWatchSeconds ? highlight(`${insightsHref}#when`, zh ? '最常看的時段' : 'Favorite hour', t.hourRange(peakHour.hour),
+    zh ? `這個時段共 ${hours(peakHour.estimatedWatchSeconds)}` : `${hours(peakHour.estimatedWatchSeconds)} in this hour`) : '';
+  const highlights = [
+    byTime ? highlight(byTime.channelId ? `/channel/${byTime.channelId}` : `${insightsHref}#sources`, zh ? '看最久的頻道' : 'Most watched channel', byTime.name,
+      `${hours(byTime.estimatedWatchSeconds)} · ${t.plays(byTime.watches)}`, channelAvatar(byTime)) : '',
+    topicHighlight, hourHighlight,
+  ].join('');
+  const shift = options.topShift;
+  const insightHighlights = [
+    hourHighlight, topicHighlight,
+    shift ? highlight(`${insightsHref}#interests`, zh ? '最近變化最大' : 'Biggest recent change', shift.name,
+      zh ? `占比${shift.delta > 0 ? '增加' : '減少'} ${Math.abs(shift.delta * 100).toFixed(1)} 個百分點` : `${shift.delta > 0 ? 'Up' : 'Down'} ${Math.abs(shift.delta * 100).toFixed(1)} points`) : '',
+  ].join('');
   const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);
   const trendName = zh ? { day: '每日', week: '每週', month: '每月' }[trendUnit] : trendUnit;
   const trendMax = Math.max(1, ...trend.map((bar) => bar.estimatedWatchSeconds));
@@ -905,7 +970,6 @@ export function youtubeDashboardPage(
     <div class="yt-hero-figure">
       <strong>${heroHours === null ? '—' : new Intl.NumberFormat('en').format(heroHours)}<em>${t.heroHoursUnit}</em></strong>
       <span>${t.heroSub(t.ranges[data.range])}${(options.statsProvisional ?? Boolean(options.processingHtml)) ? `<span class="yt-provisional">${t.provisional}</span>` : ''}</span>
-      ${lead ? `<p class="yt-hero-lead">${lead}</p>` : ''}
     </div>
     <div class="yt-hero-side">${heroTrend}<div class="yt-hero-stats">
       <div class="yt-stat"><strong>${compact(data.stats.watchEvents)}</strong><span>${t.statWatchEvents}</span></div>
@@ -913,6 +977,7 @@ export function youtubeDashboardPage(
       <div class="yt-stat"><strong>${compact(data.stats.uniqueChannels)}</strong><span>${t.statChannels}</span></div>
       <div class="yt-stat"><strong>${hours(data.stats.actualWatchedSeconds)}</strong><span>${t.statMeasured}</span></div>
     </div></div>
+    ${highlights ? `<div class="yt-highlights">${highlights}</div>` : ''}
     <details class="yt-hero-foot"><summary>${zh ? '觀看時間如何估算' : 'How watch time is estimated'}</summary><p>${t.heroFoot}</p></details>
   </section>`;
   const channels = [...data.topChannels].sort((a, b) =>
@@ -949,17 +1014,17 @@ export function youtubeDashboardPage(
       <span class="yt-top-video-nums"><strong>${hours(video.estimatedWatchSeconds)}</strong><span>${t.plays(video.watches)}</span></span>
     </a>`).join('')}</div></section>` : '';
   const bucketOrder = ['< 1 min', '1-5 min', '5-20 min', '20-60 min', '60+ min', 'Unknown'];
-  const orderedBuckets = [...data.lengthBuckets]
-    .sort((a, b) => bucketOrder.indexOf(a.label) - bucketOrder.indexOf(b.label));
-  const maxLength = Math.max(1, ...data.lengthBuckets.map((bucket) => bucket.videos));
+  const lengthTotal = Math.max(1, data.lengthBuckets.reduce((sum, bucket) => sum + bucket.videos, 0));
+  // A missing bucket is a finding too, so the known lengths always appear.
+  const orderedBuckets = bucketOrder.map((label) => data.lengthBuckets.find((bucket) => bucket.label === label) ?? { label, videos: 0 })
+    .filter((bucket) => bucket.videos > 0 || bucket.label !== 'Unknown');
   const distribution = `<section class="section"><div class="section-head"><h2>${t.lengthMix}</h2><span>${t.uniqueVideos}</span></div><div class="yt-mix">${orderedBuckets.map((bucket) =>
-    `<div class="yt-mix-row"><span>${html(t.buckets[bucket.label] ?? bucket.label)}</span><div class="yt-mix-track"><i style="background:${LENGTH_RAMP[bucket.label] ?? '#55534e'};width:${Math.round(bucket.videos / maxLength * 100)}%"></i></div><span>${bucket.videos}</span></div>`
+    `<div class="yt-mix-row"><span>${html(t.buckets[bucket.label] ?? bucket.label)}</span><div class="yt-mix-track">${bucket.videos ? `<i style="background:${LENGTH_RAMP[bucket.label] ?? '#55534e'};width:${(bucket.videos / lengthTotal * 100).toFixed(1)}%"></i>` : ''}</div><span>${Math.round(bucket.videos / lengthTotal * 100)}% · ${bucket.videos}</span></div>`
   ).join('')}</div></section>`;
   const visibleKeywords = data.keywords.filter(keyword => isVisibleKeyword(keyword.term));
   const maxKeywordScore = Math.max(0.001, ...visibleKeywords.map((item) => item.score));
   const trustedTopics = data.stats.topicCoverage >= PERSONAL_TAXONOMY_TRUSTED_COVERAGE;
   const topicsByTime = [...data.topics].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds || b.watches - a.watches);
-  const maxTopic = Math.max(1, ...topicsByTime.map((topic) => topic.estimatedWatchSeconds));
   // Show useful coverage without exposing classification quality gates.
   const topicCoverage = lang === 'zh'
     ? `已分類 ${Math.round(data.stats.topicCoverage * 100)}%`
@@ -968,9 +1033,9 @@ export function youtubeDashboardPage(
     ? '主題資料尚未齊全，暫時無法顯示排名。'
     : 'Topic data is not yet complete enough to show rankings.';
   const stableTopics = `<section class="section yt-stable-topics"><div class="section-head"><h2>${t.topics}</h2><span>${topicCoverage}</span></div>
-    <div class="yt-topic-list">${trustedTopics && data.topics.length ? topicsByTime.map((topic) =>
-      `<div class="yt-topic"><strong>${html(localizedTopicName(topic.slug, topic.name))}</strong><span class="yt-topic-track" aria-hidden="true"><i style="width:${Math.max(1, Math.round(topic.estimatedWatchSeconds / maxTopic * 100))}%"></i></span><span>${t.topicMeta(topic.watches, hours(topic.estimatedWatchSeconds))}</span></div>`
-    ).join('') : `<span class="muted">${topicPending}</span>`}</div></section>`;
+    <div class="yt-topic-list">${trustedTopics && data.topics.length ? topicsByTime.slice(0, 5).map((topic) =>
+      `<div class="yt-topic"><strong>${html(localizedTopicName(topic.slug, topic.name))}</strong><span class="yt-topic-track" aria-hidden="true"><i style="width:${(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100).toFixed(1)}%"></i></span><span>${Math.round(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100)}% · ${hours(topic.estimatedWatchSeconds)}</span></div>`
+    ).join('') : `<span class="muted">${topicPending}</span>`}</div><a class="yt-more-link" href="${html(insightsHref)}#interests">${zh ? '在洞察看所有主題與變化' : 'See every topic and how it changes'} →</a></section>`;
   const keywords = `<section class="section"><div class="section-head"><h2>${t.keywords}</h2><span>${t.keywordsSub(data.keywordCoverage.sampledVideos, data.keywordCoverage.eligibleVideos)}</span></div>
     <div class="yt-keywords">${visibleKeywords.length ? visibleKeywords.map((keyword, index) => {
       // Size follows the visible keywords’ scores. The tooltip shows video and channel counts.
@@ -1010,7 +1075,7 @@ export function youtubeDashboardPage(
   const sortScript = `<script>(()=>{const states=${sortState};const links=[...document.querySelectorAll('[data-youtube-sort]')];const lists=[...document.querySelectorAll('[data-youtube-sort-list]')];const scope=document.querySelector('[data-youtube-sort-scope]');const apply=(sort,write)=>{if(!states[sort])return;for(const list of lists){const items=[...list.children].sort((a,b)=>Number(b.dataset[sort])-Number(a.dataset[sort])||Number(b.dataset[sort==='watches'?'duration':'watches'])-Number(a.dataset[sort==='watches'?'duration':'watches']));items.forEach((item,index)=>{list.append(item);item.hidden=false;const rank=item.querySelector('.yt-channel-rank');if(rank)rank.textContent=String(index+1)});if(list.dataset.youtubeSortList==='channels'){const shown=items.slice(0,12);const max=Math.max(1,...shown.map(item=>Number(item.dataset[sort])));shown.forEach(item=>{const bar=item.querySelector('.yt-channel-track i');if(bar)bar.style.width=Math.max(1,Math.round(Number(item.dataset[sort])/max*100))+'%'})}}for(const link of links){if(link.dataset.youtubeSort===sort)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current')}if(scope)scope.textContent=states[sort].scope;document.title=states[sort].title;if(write){const url=new URL(location.href);url.searchParams.set('sort',sort);history.pushState({youtubeSort:sort},'',url);dispatchEvent(new Event('urtube:query-updated'))}};for(const link of links)link.addEventListener('click',event=>{if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();apply(link.dataset.youtubeSort,true)});addEventListener('urtube:sort',event=>apply(event.detail,false),{signal:window.urtubePageController.signal});})();</script>`;
   const intro = `<style>${dashboardStyles}${topicTrendStyles}${processingStyles}${v3ProcessingStyles}${popularShelfStyles}${popularityStyles}${dashboardFlatStyles}
     .yt-friendship,.yt-friendship form{align-items:center;display:flex;flex-wrap:wrap;gap:10px}.yt-friendship{margin:0}.yt-profile-copy{flex:1}.yt-profile-title-row{display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px}.yt-profile-title-row h1{margin:0}.yt-profile-actions{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.yt-friendship form{margin:0}.yt-friendship button{border:1px solid var(--line-strong);border-radius:999px;cursor:pointer;font:inherit;font-size:14px;font-weight:700;min-height:44px;padding:10px 20px}.yt-friendship .mt-want{background:var(--accent);border-color:var(--accent);color:#fff}.yt-friendship .mt-secondary{background:var(--raised);color:var(--ink-2)}.yt-friendship .mt-state{color:var(--muted);font-size:13px}
-  </style><section class="yt-profile">
+  </style><section class="yt-profile${page === 'overview' ? '' : ' is-sub'}">
     <img class="yt-avatar" src="${html(`/avatar${options.profilePath}`)}" alt="" width="64" height="64">
     <div class="yt-profile-copy">
     <h1>${html(ownerName)}</h1>
@@ -1022,14 +1087,10 @@ export function youtubeDashboardPage(
   // idle charts would only bury it.
   const nothingYet = data.stats.watchEvents === 0 && data.range === 'all';
   const setup = options.setupHtml ?? '';
-  const interests = options.v3Html ? `<details class="yt-more-interests"><summary>${zh ? '九類興趣的代表詞' : 'Words behind each interest'}</summary>${options.v3Html}</details>` : '';
   const overview = page !== 'overview' ? '' : setup || nothingYet
     ? setup || `<section class="yt-private-note section"><h2>${zh ? '這裡還沒有觀看紀錄' : 'No watch history here yet'}</h2><p>${zh ? '匯入紀錄後，總覽會出現在這裡。' : 'The overview appears once history is imported.'}</p></section>`
     : hero + channelList + topVideos + recentSection(data, t, lang, showRecent,
-      `${profilePath}/history?range=${data.range}&sort=${sort}`) + `<div class="yt-topics-pair">${stableTopics}${keywords}</div>`
-    + `<div class="yt-overview-dynamics">${channelChase(data, t)}${topicDynamics(data, t)}</div>`
-    + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
-    + interests + sortScript + popularShelfScript;
+      `${profilePath}/history?range=${data.range}&sort=${sort}`) + stableTopics + sortScript + popularShelfScript;
   const evolution = page === 'insights' && options.viewerOwns ? `
     <section class="yt-evolution-entry" data-evolution-entry>
       <div><h2>${zh ? '興趣演化史' : 'Interest history'} <span class="yt-lock">${zh ? '只有你能查看' : 'Only you can see this'}</span></h2>
@@ -1041,19 +1102,20 @@ export function youtubeDashboardPage(
     </section>` : '';
   // Insights answers three questions; the bar stays in reach so nobody has to
   // scroll through one long page to find theirs.
+  const secondary = (title: string, body: string) => body ? `<details class="yt-secondary"><summary>${title}</summary>${body}</details>` : '';
   const chapters: { id: string; title: string; question: string; body: string }[] = page !== 'insights' ? [] : [
     { id: 'when', title: zh ? '時間' : 'Time', question: zh ? '什麼時候看、看多久' : 'When you watch, and for how long',
-      body: rhythmSection(data, t, options.viewerOwns) + shortFormSection(data, t, options.shortFormVariant) + distribution },
+      body: rhythmSection(data, t, options.viewerOwns) + shortFormSection(data, t, options.shortFormVariant) + secondary(t.lengthMix, distribution) },
     { id: 'interests', title: zh ? '興趣' : 'Interests', question: zh ? '在看什麼、最近怎麼變' : 'What you watch, and what is changing',
       body: (options.shiftsHtml ?? '') + topicDynamics(data, t)
         + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
-        + (options.v3Html ?? '') + keywords },
+        + (options.v3Html ?? '') + secondary(t.keywords, keywords) + evolution },
     { id: 'sources', title: zh ? '頻道' : 'Channels', question: zh ? '看了哪些類型、多大的頻道' : 'What kind of channels, and how big',
-      body: (options.insightsHtml ?? '') + (options.popularity ? popularitySection(options.popularity, lang) : '') },
+      body: channelChase(data, t) + (options.insightsHtml ?? '') + (options.popularity ? secondary(zh ? '頻道規模與影片熱門程度' : 'Channel size and video popularity', popularitySection(options.popularity, lang)) : '') },
   ].filter((chapter) => chapter.body);
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
-    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav>${evolution}`
+    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav>${insightHighlights ? `<div class="yt-highlights">${insightHighlights}</div>` : ''}`
       + chapters.map((chapter) => `<div class="yt-chapter" id="${chapter.id}"><header class="yt-chapter-head"><h2>${chapter.title}</h2><p>${chapter.question}</p></header>${chapter.body}</div>`).join('');
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t);
@@ -1062,6 +1124,6 @@ export function youtubeDashboardPage(
   const content = (bare ? '' : options.processingHtml ?? '') + (page === 'overview' ? overview + (bare ? options.processingHtml ?? '' : '')
     : page === 'insights' ? insights
       : page === 'history' ? history : recap);
-  return shell(`${ownerName} · YouTube · ${scope}`, intro + `<div class="yt-view-bar">${pageNav}${bare ? '' : rangeNav}</div>` + `<div class="yt-dashboard-content">${content}</div>`,
+  return shell(`${ownerName} · YouTube · ${scope}`, intro + `${viewBar(pageNav, bare ? '' : rangeNav, data.range, lang)}` + `<div class="yt-dashboard-content">${content}</div>`,
     options.nav ?? [], '', lang, basePath);
 }

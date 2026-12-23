@@ -35,24 +35,27 @@ test('overview routes load stable topics and both races with scoped topic frames
     assert.equal(all.status, 200);
     const $ = load(await all.text());
     assert.equal($('.yt-stable-topics h2').text(), '常看的主題');
-    assert.equal($('.yt-keywords').length, 1);
-    assert.match($('.yt-keywords').text(), /astronomy/);
     assert.match($('.yt-stable-topics').text(), /Fixture topic/);
-    assert.equal($('.yt-overview-dynamics [data-rank-race]').length, 2);
+    // Overview answers first; the charts behind it are one link away.
+    assert.equal($('[data-rank-race],.yt-keywords').length, 0);
+    assert.match($('.yt-stable-topics .yt-more-link').attr('href')!, /\/overview-fixture\/insights\?range=all&sort=duration#interests$/);
+    assert.ok($('.yt-highlight').length >= 2);
+    const detail = load(await (await app.request('/overview-fixture/insights?range=all&lang=zh')).text());
     for (const kind of ['channels', 'topics']) {
-      const root = $(`[data-rank-race="${kind}"]`);
+      const root = detail(`[data-rank-race="${kind}"]`);
       assert.equal(root.find('[data-chase-play]').length, 1);
       assert.equal(root.find('[data-chase-range]').length, 1);
       assert.ok(JSON.parse(root.find('[data-chase-data]').text()).frames.length > 1);
     }
-    assert.equal($('.yt-topic-details').attr('open'), undefined);
-    const recent = load(await (await app.request('/overview-fixture?range=7d&lang=zh')).text());
+    assert.equal(detail('.yt-topic-details').attr('open'), undefined);
+    const recent = load(await (await app.request('/overview-fixture/insights?range=7d&lang=zh')).text());
     const frames = JSON.parse(recent('[data-rank-race="topics"] [data-chase-data]').text()).frames;
     assert.ok(frames.length <= 9);
     assert.ok(frames.every((frame: { period: string }) => /^\d{4}-\d{2}-\d{2}$/.test(frame.period)));
     const insights = load(youtubeDashboardPage('Fixture', repository.youtubeDashboard('all'), 'duration', { page: 'insights', lang: 'zh' }));
     assert.equal(insights('[data-rank-race="topics"]').length, 1);
-    assert.equal(insights('[data-rank-race="channels"],.yt-stable-topics').length, 0);
+    assert.equal(insights('[data-rank-race="channels"]').length, 1);
+    assert.equal(insights('.yt-stable-topics').length, 0);
     assert.equal(insights('.yt-topic-details').length, 1);
     assert.equal(insights('.yt-keywords').length, 1);
     assert.match(insights('.yt-keywords').text(), /astronomy/);

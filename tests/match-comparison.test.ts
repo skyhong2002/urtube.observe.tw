@@ -284,7 +284,7 @@ test('the compare page is a stats.fm style side-by-side that unlocks on mutual c
     assert.match(unlockedHtml, /<strong>2<\/strong><span>Distinct channels<\/span><strong>2<\/strong>/);
     // Common channels with each person's rank: A is #1 for Alice, #2 for Bob.
     assert.match(unlockedHtml, /2 in common with Bob/);
-    assert.match(unlockedHtml, /<b>#1<\/b><small>3×<\/small><\/span><div class="mt-row-main">(?:(?!<\/div>).)*Channel A(?:(?!<\/div>).)*<\/div><span class="mt-rank"[^>]*><b>#2<\/b><small>1×<\/small>/);
+    assert.match(unlockedHtml, /Channel A(?:(?!mt-row").)*?mt-cell-a(?:(?!mt-row").)*?<b>3×<\/b><small>#1<\/small>(?:(?!mt-row").)*?mt-cell-b(?:(?!mt-row").)*?<b>1×<\/b><small>#2<\/small>/);
     // Common videos: AAAAAAAAAA1 is #1 for Alice and #3 for Bob; BBBBBBBBBB1 #2 / #1.
     assert.match(unlockedHtml, /Video AAAAAAAAAA1/);
     assert.match(unlockedHtml, /Video BBBBBBBBBB1/);

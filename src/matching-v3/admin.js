@@ -32,14 +32,18 @@ function row(body, cells) {
   body.append(tr);
 }
 const needsAttention = user => user.job?.state === 'failed' || (user.job?.state === 'queued' && Boolean(user.job?.error));
+// What may need a person first, finished work last.
+const order = user => needsAttention(user) ? 0 : { running: 1, queued: 2 }[user.job?.state] ?? (user.job?.state === 'done' ? 4 : 3);
 const REFRESH_INTERVAL = 30000, MAX_RETRY_INTERVAL = 120000;
 let data, busy = false, timer, retryInterval = REFRESH_INTERVAL;
 function renderUsers() {
   const genres = JSON.parse(document.querySelector('main').dataset.genres);
   const open = new Set([...$('users').querySelectorAll('details[open]')].map(detail => detail.dataset.account));
   const query = $('search').value.toLowerCase();
-  const users = data.users.filter(u => u.handle.toLowerCase().includes(query))
-    .sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)));
+  const filter = $('state-filter')?.value || '';
+  const users = data.users.filter(u => u.handle.toLowerCase().includes(query)
+      && (!filter || (filter === 'attention' ? needsAttention(u) : filter === 'none' ? !u.job : u.job?.state === filter)))
+    .sort((a, b) => order(a) - order(b));
   $('users').replaceChildren();
   $('no-users').hidden = users.length > 0;
   for (const user of users) {
@@ -50,9 +54,10 @@ function renderUsers() {
     if (p?.total) { const meter = node('progress'); meter.setAttribute('aria-label', phase.textContent); meter.max = p.total; meter.value = p.processed; phase.append(meter); }
     const profile = node('div', user.usable ? t('已有可用類別', 'Usable interests') : t('尚無可用類別', 'No usable interests'), user.usable ? 'good' : 'warn');
     if (user.profile) {
-      profile.append(node('small', `${number(user.profile.processedVideos)} / ${number(user.profile.totalVideos)} ${t('部影片', 'videos')} · ${user.currentVersion ? t('目前版本', 'current version') : t('舊版本', 'old version')}`));
-      const detail = node('details'); detail.dataset.account = user.handle; detail.open = open.has(user.handle);
-      detail.append(node('summary', t('查看九類狀態', 'All nine interests')));
+      const detail = node('details');
+      (job?.state === 'done' ? detail : profile).append(node('small', `${number(user.profile.processedVideos)} / ${number(user.profile.totalVideos)} ${t('部影片', 'videos')} · ${user.currentVersion ? t('目前版本', 'current version') : t('舊版本', 'old version')}`));
+      detail.dataset.account = user.handle; detail.open = open.has(user.handle);
+      detail.prepend(node('summary', t('查看九類狀態', 'All nine interests')));
       for (const genre of data.genres) {
         const value = user.profile.genres[genre];
         const status = value?.status === 'partial' ? t('部分資料可用', 'Partial data') : labels[value?.status] || t('尚未建立', 'Unavailable');
@@ -60,7 +65,8 @@ function renderUsers() {
         detail.append(node('small', `${genres[genre] || genre} · ${status} · ${value?.clusterCount ?? 0} ${t('個群集', 'clusters')} · ${genre === 'channel type' ? t('影片類型辨識率', 'Type recognition') : t('群集涵蓋標籤權重', 'Tag weight coverage')} ${coverage}`));
       }
       detail.append(node('small', t('有群集且覆蓋率達 50% 為可用。未達門檻仍可提供暫定分數。覆蓋率不代表所有影片皆已成功分類。','Clusters with at least 50% coverage are usable. Lower coverage can still yield provisional scores. Coverage does not mean all videos were classified.')));
-      profile.append(detail, node('small', `${t('建立於', 'Built')} ${date(user.profile.builtAt)}`));
+      detail.append(node('small', `${t('建立於', 'Built')} ${date(user.profile.builtAt)}`));
+      profile.append(detail);
     }
     const error = node('div', `${job?.attempts || 0} ${t('次失敗', 'failures')}`);
     if (job?.error) error.append(node('small', job.error));
@@ -78,11 +84,13 @@ function render() {
   $('cards').replaceChildren();
   const fresh = data.heartbeat && data.now - data.heartbeat < 60000;
   const attention = data.users.filter(needsAttention).length;
+  const failedCalls = data.recent.filter(row => row.status === 'failed').reduce((sum, row) => sum + row.calls, 0);
   $('attention').textContent = [
     fresh ? t('背景工作正常', 'Worker responding') : t('尚無近期心跳，請檢查服務', 'No recent heartbeat. Check the worker.'),
     t(`${attention} 個帳號失敗或等待重試`, `${attention} accounts failed or awaiting retry`),
-  ].join(' · ');
-  $('attention').className = fresh && !attention ? 'good' : 'warn';
+    failedCalls ? t(`近 5 分鐘 ${failedCalls} 次操作失敗，見下方最近操作`, `${failedCalls} failed operations in 5 minutes, see recent operations`) : '',
+  ].filter(Boolean).join(' · ');
+  $('attention').className = fresh && !attention && !failedCalls ? 'good' : 'warn';
   for (const [label, value, note] of [
     [t('尚待完成工作', 'Pending jobs'), data.users.filter(u => u.job?.state !== 'done').length, t('含未排程、等待、處理中與失敗','Unscheduled, queued, running and failed')],
     [t('有可用類別的輪廓', 'Usable profiles'), data.users.filter(u => u.usable).length, t(`共 ${data.users.length} 個使用者`, `${data.users.length} accounts total`)],

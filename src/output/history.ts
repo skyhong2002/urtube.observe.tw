@@ -1,7 +1,7 @@
 import { YOUTUBE_RANGES } from '../youtube/types.js';
 import type { YoutubeHistoryEntry, YoutubeHistoryFilters, YoutubeHistoryPage } from '../youtube/history.js';
 import { messages, type Lang } from './i18n.js';
-import { html, rangeLabel, shell, type ShellNavItem } from './pages.js';
+import { html, rangeLabel, shell, viewBar, type ShellNavItem } from './pages.js';
 import { youtubeImportControl } from './youtube.js';
 
 const copy = {
@@ -102,14 +102,23 @@ export function historyPage(options: HistoryPageOptions): string {
       <time class="hs-when" datetime="${html(entry.precision === 'day' ? day : entry.watchedAt)}">${entry.precision === 'day' ? h.dateOnly : html(time.format(new Date(entry.watchedAt)))}</time>`;
     return `<li>${url ? `<a class="hs-row" href="${html(url)}" rel="noreferrer">${content}</a>` : `<div class="hs-row">${content}</div>`}</li>`;
   }).join('')}</ul></section>`).join('');
+  // The advice follows what was actually asked for.
+  const zh = lang === 'zh';
+  const narrowed = Boolean(filters.q || dates || filters.range !== 'all');
+  const advice = !narrowed ? (zh ? '匯入 YouTube 紀錄後，看過的影片會依日期列在這裡。' : 'Once your YouTube history is imported, every watch is listed here by date.')
+    : filters.range !== 'all' || dates ? (filters.q ? (zh ? '試試其他關鍵字，或改搜尋全部時間。' : 'Try another keyword, or search all time.') : (zh ? '換一段期間，或查看全部時間。' : 'Pick another period, or see all time.'))
+      : (zh ? '已經搜尋全部時間。試試較短的關鍵字，或只輸入頻道名稱。' : 'All time was searched. Try a shorter keyword or just the channel name.');
+  const emptyState = `<section class="hs-empty"><h3>${filters.q || dates ? h.empty : narrowed ? (zh ? '這段期間沒有觀看紀錄' : 'No watches in this period') : zh ? '還沒有觀看紀錄' : 'No watches yet'}</h3><p>${advice}</p><div class="btn-row">${
+    !narrowed ? (viewerOwns ? `<a class="btn btn-primary" href="/onboarding">${zh ? '匯入觀看紀錄' : 'Import history'}</a>` : '')
+      : `${filters.range !== 'all' || dates ? `<a class="btn btn-primary" href="${html(historyHref(path, { ...filters, range: 'all', from: '', to: '' }, lang))}">${zh ? '改搜尋全部時間' : 'Search all time'}</a>` : ''}${filters.q || dates ? `<a class="btn" href="${reset}">${h.reset}</a>` : ''}`}</div></section>`;
   const pageNav = `<nav class="yt-page-nav" aria-label="${html(lang === 'zh' ? '個人頁面' : 'YouTube profile')}">${[
     ['', t.navOverview], ['/insights', t.navInsights], ['/history', t.navHistory], ['/recap', t.navRecap],
   ].map(([suffix, label]) => `<a href="${html(profilePath + suffix)}?range=${filters.range}&amp;lang=${lang}"${suffix === '/history' ? ' aria-current="page"' : ''}>${html(label)}</a>`).join('')}</nav>`;
   const rangeNav = `<nav class="yt-range" aria-label="${lang === 'zh' ? '觀看期間' : 'Time range'}">${YOUTUBE_RANGES.map(range =>
     `<a href="${html(historyHref(path, { ...filters, range, from: '', to: '' }, lang))}"${!dates && range === filters.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`
   ).join('')}</nav>`;
-  const body = `<style>${styles}</style><section class="yt-profile hs-profile"><img class="yt-avatar" src="${html(`/avatar${profilePath}`)}" width="64" height="64" alt=""><div class="yt-profile-copy"><h1>${html(ownerName)}</h1>${profileHtml}</div>${viewerOwns ? `<div class="yt-profile-actions">${youtubeImportControl(lang)}</div>` : ''}</section>
-    <div class="yt-view-bar">${pageNav}${rangeNav}</div><section class="hs-intro"><div class="hs-heading"><h2>${t.historyTitle}</h2><span class="hs-private">${viewerOwns ? (lang === 'zh' ? '只有你看得到' : 'Only you can see this') : h.private}</span></div><p>${h.description}</p></section>
+  const body = `<style>${styles}</style><section class="yt-profile is-sub hs-profile"><img class="yt-avatar" src="${html(`/avatar${profilePath}`)}" width="64" height="64" alt=""><div class="yt-profile-copy"><h1>${html(ownerName)}</h1>${profileHtml}</div>${viewerOwns ? `<div class="yt-profile-actions">${youtubeImportControl(lang)}</div>` : ''}</section>
+    ${viewBar(pageNav, rangeNav, dates ? h.custom : filters.range, lang)}<section class="hs-intro"><div class="hs-heading"><h2>${t.historyTitle}</h2><span class="hs-private">${viewerOwns ? (lang === 'zh' ? '只有你看得到' : 'Only you can see this') : h.private}</span></div><p>${h.description}</p></section>
     <form class="hs-form" action="${html(path)}" method="get" role="search" aria-label="${h.apply}">
       <input type="hidden" name="range" value="${filters.range}"><input type="hidden" name="lang" value="${lang}">
       ${error ? `<p class="hs-alert" id="history-error" role="alert">${h.errors[error]}</p>` : ''}
@@ -119,8 +128,8 @@ export function historyPage(options: HistoryPageOptions): string {
       <label for="history-from">${h.from}<input type="date" id="history-from" name="from" value="${html(filters.from)}"${invalid('dates')}></label>
       <label for="history-to">${h.to}<input type="date" id="history-to" name="to" value="${html(filters.to)}"${invalid('dates')}></label>
       </div></details><p class="hs-hint" id="history-hint">${h.hint}</p>
-    </form><div class="hs-summary"><p>${html(scope)} · ${h.pageCount(result.entries.length)}</p><a class="hs-reset" href="${reset}">${h.reset}</a></div>
-    ${error ? '' : rows || `<section class="hs-empty"><h3>${h.empty}</h3><p>${h.emptyHelp}</p></section>`}
+    </form><div class="hs-summary"><p>${html(scope)} · ${h.pageCount(result.entries.length)}</p>${filters.q || dates ? `<a class="hs-reset" href="${reset}">${h.reset}</a>` : ''}</div>
+    ${error ? '' : rows || emptyState}
     <nav class="hs-pages" aria-label="${h.pagination}">${result.newerCursor ? `<a rel="prev" href="${href({ cursor: result.newerCursor, direction: 'newer' })}">← ${h.newer}</a>` : ''}${result.olderCursor ? `<a rel="next" href="${href({ cursor: result.olderCursor, direction: 'older' })}">${h.older} →</a>` : ''}${options.hasCursor || error === 'cursor' ? `<a href="${href()}">${h.first}</a>` : ''}</nav>
     ${result.entries.some(entry => entry.precision === 'day') ? `<p class="hs-precision">${h.precision}</p>` : ''}`;
   return shell(`${ownerName} · ${t.historyTitle}`, body, options.nav, '', lang, path);

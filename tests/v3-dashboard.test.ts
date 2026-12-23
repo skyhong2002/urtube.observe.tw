@@ -37,19 +37,21 @@ function fixture() {
 test('owner dashboard keeps v3 interests alongside range-based analysis without exposing invalid legacy topics', async () => {
   const f = fixture();
   try {
-    const response = await f.app.request('/v3-dashboard?lang=zh', { headers: f.headers });
+    const response = await f.app.request('/v3-dashboard/insights?lang=zh', { headers: f.headers });
     assert.equal(response.status, 200);
     const $ = load(await response.text());
     assert.equal($('[data-v3-interests] .yt-v3-genre').length, 9);
     assert.equal($('[data-processing-monitor]').length, 1);
     assert.match($('[data-v3-interests]').text(), /興趣分析|2,000/);
     assert.match($('[data-v3-interests]').text(), /不隨上方日期範圍切換/);
-    assert.equal($('.yt-stable-topics').length, 1);
     assert.equal($('.yt-topic-details').length, 1);
-    assert.ok($('.yt-stat').length > 0);
     assert.equal($('[data-rank-race="channels"]').length, 1);
     assert.doesNotMatch($.text(), /Legacy classification|120 分鐘/);
     assert.match($('.yt-v3-cloud').text(), /representative-source-tag/);
+    const overview = load(await (await f.app.request('/v3-dashboard?lang=zh', { headers: f.headers })).text());
+    assert.equal(overview('.yt-stable-topics').length, 1);
+    assert.ok(overview('.yt-stat').length > 0);
+    assert.doesNotMatch(overview.text(), /Legacy classification/);
     assert.equal(f.repository.youtubeTopics()[0]?.name, 'Legacy classification');
   } finally { f.registry.close(); }
 });
@@ -57,7 +59,7 @@ test('owner dashboard keeps v3 interests alongside range-based analysis without 
 test('public v3 interests respect selected genres, opt-out, profile visibility and version freshness', async () => {
   const f = fixture();
   try {
-    let $ = load(await (await f.app.request('/v3-dashboard?lang=en')).text());
+    let $ = load(await (await f.app.request('/v3-dashboard/insights?lang=en')).text());
     assert.equal($('[data-v3-interests] .yt-v3-genre').length, 1);
     assert.equal($('[data-processing-monitor]').length, 0, 'visitor cannot load owner monitoring');
     assert.equal($('[data-v3-interests] .yt-v3-genre strong').text(), 'Music');
@@ -66,11 +68,11 @@ test('public v3 interests respect selected genres, opt-out, profile visibility a
     f.store.schedule(f.user.id, 'changed', 'old-v3-version');
     const job = f.store.claim()!;
     f.store.finish(job, { ...f.profile, version: 'old-v3-version' });
-    $ = load(await (await f.app.request('/v3-dashboard')).text());
+    $ = load(await (await f.app.request('/v3-dashboard/insights')).text());
     assert.equal($('[data-v3-interests] .yt-v3-genre').length, 0);
     assert.match($('[data-v3-interests]').text(), /Waiting for interest analysis/);
     f.registry.setMatchingOptIn(f.user.handle, false);
-    $ = load(await (await f.app.request('/v3-dashboard')).text());
+    $ = load(await (await f.app.request('/v3-dashboard/insights')).text());
     assert.equal($('[data-v3-interests]').length, 0);
     f.registry.setDashboardPublic(f.user.handle, false);
     assert.equal((await f.app.request('/v3-dashboard')).status, 404);
