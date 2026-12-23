@@ -499,6 +499,7 @@ export const rhythmClockStyles = `
   .yt-rhythm-quality-blocking{margin-bottom:0}.yt-rhythm-quality-blocking strong{font-size:16px}.yt-rhythm-quality-blocking p{font-size:14px}.yt-rhythm-quality-blocking .btn{margin-top:14px}
 
   .yt-metric-toggle{background:var(--raised);border:1px solid var(--line);border-radius:999px;display:flex;padding:2px}
+  .yt-metric-toggle[hidden]{display:none}
   .yt-metric-toggle button{background:transparent;border:0;border-radius:999px;color:var(--muted);cursor:pointer;font:inherit;font-size:12px;font-weight:700;min-height:44px;padding:6px 12px}
   .yt-metric-toggle button[aria-pressed=true]{background:var(--ink);color:#111}
 `;

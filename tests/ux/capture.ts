@@ -64,6 +64,8 @@ async function capture({ scenario, view }: Job): Promise<void> {
       await scenario.act?.(page);
     } catch (error) { errors.push(`capture: ${error instanceof Error ? error.message.split('\n')[0] : error}`); }
     if (status !== (scenario.status ?? 200)) errors.push(`status ${status}`);
+    // Pictures are published: replace the operator's contact address.
+    await page.evaluate(() => { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); for (let node = walk.nextNode(); node; node = walk.nextNode()) if (/[\w.]+@skyhong\.tw/.test(node.textContent ?? '')) node.textContent = node.textContent!.replace(/[\w.]+@skyhong\.tw/g, 'contact@example.com'); });
     await page.screenshot({ path: `${out}/${scenario.id}.${view}.fold.png` });
     // Bring lazy pictures in before the full-page capture.
     await page.evaluate(async () => { for (const image of document.images) image.loading = 'eager'; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); });
@@ -73,7 +75,7 @@ async function capture({ scenario, view }: Job): Promise<void> {
     const size = await page.evaluate(screenWidth => ({ width: innerWidth, height: document.documentElement.scrollHeight, overflow: Math.max(0, document.documentElement.scrollWidth - screenWidth) }), screenWidth);
     // The fixed bar belongs at the end of a full-page picture, not in its
     // middle. (Resizing to the full height exceeds the browser's surface limit.)
-    await page.addStyleTag({ content: 'body{position:relative}.site-tabs{position:absolute!important}' });
+    await page.addStyleTag({ content: 'body{position:relative}.site-tabs{position:absolute!important}.skip-link:not(:focus){display:none!important}' });
     await page.screenshot({ path: `${out}/${scenario.id}.${view}.full.png`, fullPage: true });
     manifest.push({ id: scenario.id, area: scenario.area, label: scenario.label, view, path: scenario.path, status, ...size, errors, external: [...external] });
     if (errors.length || size.overflow || external.size) console.log(scenario.id, view, { errors, overflow: size.overflow, external: [...external] });

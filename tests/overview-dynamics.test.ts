@@ -34,7 +34,7 @@ test('overview routes load stable topics and both races with scoped topic frames
     const all = await app.request('/overview-fixture?range=all&sort=duration&lang=zh');
     assert.equal(all.status, 200);
     const $ = load(await all.text());
-    assert.equal($('.yt-stable-topics h2').text(), '穩定主題');
+    assert.equal($('.yt-stable-topics h2').text(), '常看的主題');
     assert.equal($('.yt-keywords').length, 1);
     assert.match($('.yt-keywords').text(), /astronomy/);
     assert.match($('.yt-stable-topics').text(), /Fixture topic/);

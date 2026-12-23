@@ -1492,12 +1492,14 @@ test('popup leads with one relevant action for setup, ready, running and reconne
   fake.data.historyImportStatus = { state: 'running', mode: 'deep', events: 380, currentEvents: 40 };
   await popup.render();
   assert.match(popup.text('#state'), /420 watch records/);
-  assert.deepEqual(primary(), ['#sync']);
+  // Cancelling stays available but is never the highlighted action.
+  assert.deepEqual(primary(), []);
+  assert.equal(popup.element('#sync').hidden || popup.element('#history').hidden, false);
   assert.equal(popup.text('#sync'), 'Cancel sync');
   assert.equal(popup.text('#history'), 'Cancel scan');
   fake.data.lifelogSyncStatus = { state: 'complete' };
   await popup.render();
-  assert.deepEqual(primary(), ['#history']);
+  assert.deepEqual(primary(), []);
   assert.match(popup.text('#state'), /420 records scanned/);
 
   fake.data.historyImportStatus = {};

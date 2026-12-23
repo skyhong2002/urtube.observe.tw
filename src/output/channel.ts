@@ -104,6 +104,7 @@ const styles = `
   .ch-months{align-items:flex-end;display:flex;gap:4px;height:100px;margin-top:6px;overflow-x:auto}.ch-month{background:var(--accent);border-radius:3px 3px 1px 1px;flex:1;max-width:56px;min-width:6px;outline:none}.ch-month:hover,.ch-month:focus{background:#e66767}.ch-month-labels{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-top:4px}.ch-empty{color:var(--muted);font-size:12px;margin:0}
   .ch-lead{border-left:3px solid var(--accent);color:var(--ink-2);font-size:16px;margin:18px 0 26px;padding:4px 0 4px 14px}.ch-lead strong{color:var(--ink)}.ch-lead a{display:inline-block;font-size:14px;margin-left:6px;padding-block:3px}
   .ch-join{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding:16px 18px}.ch-join p{color:var(--ink-2);margin:0}
+  .ch-one-month{color:var(--ink-2);margin:4px 0}.ch-one-month strong{color:var(--ink)}
   .ch-none{margin:44px 0 60px;max-width:560px}.ch-none h2{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}.ch-none p{color:var(--ink-2);margin:0 0 20px}
   .ch-personal{scroll-margin-top:16px;border-top:1px solid var(--line);margin-top:24px;padding-top:2px}
   @media(max-width:1000px){.ch-row{flex-basis:152px;min-width:0}.ch-rows{gap:12px}}
@@ -181,13 +182,14 @@ function monthlySection(detail: YoutubeChannelDetail, t: Messages, sort: Channel
   const max = Math.max(1, ...monthly.map(value));
   const bars = monthly.map((entry) =>
     `<div class="ch-month" style="height:${value(entry) ? Math.max(3, Math.round(value(entry) / max * 100)) : 1}%" data-tip="${html(entry.month)}" data-tip-label="${html(`${hours(entry.estimatedWatchSeconds)} · ${t.matchesTimes(entry.watches)}`)}"></div>`).join('');
-  // The bars are pictures of this table; it carries every value for keyboard
+  // One month alone would be a full-height bar that compares with nothing,
+  // so it is written out instead. The bars are pictures of this table; it carries every value for keyboard
   // and screen-reader users.
   const rows = monthly.filter((entry) => entry.watches > 0).map((entry) =>
     `<tr><td>${html(entry.month)}</td><td>${hours(entry.estimatedWatchSeconds)}</td><td>${count(entry.watches)}</td></tr>`).join('');
   const first = detail.monthly[0]!.month;
   const last = detail.monthly[detail.monthly.length - 1]!.month;
-  return `<section class="section"><div class="section-head"><h2>${sort === 'watches' ? t.channelMonthlyWatches : t.channelMonthly}</h2><span>${html(t.ranges[detail.range] ?? detail.range)}</span></div><div class="ch-months" aria-hidden="true">${bars}</div><div class="ch-month-labels"><span>${html(first)}</span><span>${html(last)}</span></div><details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${t.colMonth}</th><th>${html(t.channelStatHours)}</th><th>${html(t.channelStatWatches)}</th></tr></thead><tbody>${rows}</tbody></table></details></section>`;
+  return `<section class="section"><div class="section-head"><h2>${sort === 'watches' ? t.channelMonthlyWatches : t.channelMonthly}</h2><span>${html(t.ranges[detail.range] ?? detail.range)}</span></div>${monthly.length > 1 ? `<div class="ch-months" aria-hidden="true">${bars}</div><div class="ch-month-labels"><span>${html(first)}</span><span>${html(last)}</span></div>` : `<p class="ch-one-month">${html(first)} · <strong>${hours(monthly[0]!.estimatedWatchSeconds)}</strong> · ${html(t.matchesTimes(monthly[0]!.watches))}</p>`}<details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${t.colMonth}</th><th>${html(t.channelStatHours)}</th><th>${html(t.channelStatWatches)}</th></tr></thead><tbody>${rows}</tbody></table></details></section>`;
 }
 
 export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, lang: Lang = 'en'): string {
@@ -296,7 +298,7 @@ export function channelDirectoryPage(viewer: ChannelPageViewer, data: ChannelDir
   const nothing = `<section class="ch-none"><h2>${zh ? `找不到「${html(data.query)}」這個頻道` : `No channels found for “${html(data.query)}”`}</h2><p>${zh ? '檢查一下名稱，或把期間放寬。只會搜尋這段期間有人看過的頻道。' : 'Check the name or widen the period. Only channels watched in this period can be found.'}</p>
     <div class="btn-row">${data.range === 'all' ? '' : `<a class="btn btn-primary" href="${html(url('all', data.sort))}">${zh ? '改搜尋全部時間' : 'Search all time'}</a>`}<a class="btn" href="/channel/?range=${data.range}&amp;sort=${data.sort}&amp;lang=${lang}">${zh ? '清除搜尋' : 'Clear search'}</a></div></section>`;
   const community = data.community === null
-    ? `<section class="section"><div class="section-head"><h2>${t.channelPopular}</h2></div><div class="ch-join"><p>${t.channelJoinForCommunity}</p><a class="btn" href="/account#settings-privacy">${lang === 'zh' ? '前往設定好友探索' : 'Open discovery settings'}</a></div></section>`
+    ? `<section class="section"><div class="section-head"><h2>${t.channelPopular}</h2></div><div class="ch-join"><p>${zh ? '開啟好友探索後，這裡會列出成員之間最多人看的頻道。' : 'Turn on friend discovery to see the channels members watch most.'}</p><a class="btn" href="/account#settings-privacy">${lang === 'zh' ? '前往設定好友探索' : 'Open discovery settings'}</a></div></section>`
     : section(t.channelPopular, data.community);
   const body = `<style>${styles}</style><div class="ch-page ch-directory"><div class="ch-directory-head"><div><h1>${t.channelDirectory}</h1><p class="ch-intro">${t.channelDirectoryIntro}</p></div>
     <form class="ch-search" action="/channel/" method="get"><input type="hidden" name="range" value="${data.range}"><input type="hidden" name="sort" value="${data.sort}"><input type="hidden" name="lang" value="${lang}"><input type="search" name="q" value="${html(data.query)}" maxlength="100" placeholder="${html(t.channelSearch)}" aria-label="${html(t.channelSearch)}"><button type="submit">${t.channelSearchButton}</button></form>

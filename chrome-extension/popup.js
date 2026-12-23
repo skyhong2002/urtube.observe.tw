@@ -95,8 +95,9 @@ async function render() {
   sync.hidden = !configured;
   historyButton.hidden = !configured;
   // Preserve both independent cancel actions when a history scan and sync overlap.
-  historyButton.classList.toggle('secondary', needsConnection || lifelogRunning || !running);
-  sync.classList.toggle('secondary', needsConnection || (!lifelogRunning && running));
+  // Red invites a press, so it never sits on Cancel.
+  historyButton.classList.toggle('secondary', true);
+  sync.classList.toggle('secondary', needsConnection || busy);
   document.querySelector('#details').hidden = !configured;
   document.querySelector('#scan-help').hidden = !configured || busy;
   const state = document.querySelector('#state');

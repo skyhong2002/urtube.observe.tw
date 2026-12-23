@@ -426,7 +426,8 @@ const guidedStyles = `
   .go-methods article .btn{margin-top:auto}.go-methods .go-help{font-size:13px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
-  @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
+  /* The extension needs a computer, so on phones Takeout is the main action. */
+  @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-methods article .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-methods .go-takeout .btn{background:var(--accent);border-color:var(--accent);color:#fff}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
 `;
 
 function guidedScanMessage(status: GuidedScanStatus, lang: Lang): string {
@@ -517,7 +518,7 @@ export function guidedOnboardingPage(
 // dataset attributes + events — the same bridge pattern dashboard.js uses.
 export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
   const t = messages(lang);
-  const body = `<style>${formStyles}</style><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.esTitle}</h1>
+  const body = `<style>${formStyles}</style><section class="ob-intro"><h1>${t.esTitle}</h1>
     <p>${t.esPara(html(user.googleEmail ?? user.handle))}</p></section>
     <div class="ob-card" data-urtube-provision>
       <div id="es-waiting">

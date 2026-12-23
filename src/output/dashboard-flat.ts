@@ -18,7 +18,7 @@ export const dashboardFlatStyles = `
 .yt-dashboard-content .yt-short-compare-card{padding:8px 0}
 .yt-dashboard-content .yt-v3-interests .yt-v3-genre{padding:10px 8px}
 .yt-dashboard-content .yt-v3-interests[data-tag-clouds] .yt-v3-genre{padding:10px 8px}
-.yt-dashboard-content .yt-v3-cloud{min-height:110px;margin:10px 0;gap:8px 12px}
+.yt-dashboard-content .yt-v3-interests[data-tag-clouds] .yt-v3-cloud{gap:2px 12px;justify-content:flex-start;margin:4px 0 14px;min-height:0}
 .yt-dashboard-content .yt-v3-scope{margin:6px 0}
 .yt-dashboard-content :is(.yt-rhythm-quality,.yt-v3-processing,.yt-processing){padding:10px 0;margin-bottom:12px}
 .yt-dashboard-content :is(.yt-channel-row,.yt-top-video):hover{background:transparent}

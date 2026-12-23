@@ -19,6 +19,7 @@ const crystalStyles = `
   .cx-sim strong{display:block;font-size:34px;font-weight:750;letter-spacing:-.03em}
   .cx-sim span{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
   .cx-columns{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+  .cx-none{margin-top:18px}.cx-more>summary{color:var(--ink-2);font-size:14px}
   .cx-columns>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
   .cx-list{border-top:1px solid var(--line)}
   .cx-row{align-items:center;border-bottom:1px solid var(--line);display:grid;font-size:13px;gap:10px;grid-template-columns:minmax(0,1fr) auto;padding:8px 2px}
@@ -55,11 +56,13 @@ export function shiftsSection(crystal: YoutubeCrystalShiftSection & Pick<Youtube
   const volume = crystal.volumeChange === null
     ? ''
     : t.changedVolume(`${crystal.volumeChange >= 0 ? '+' : ''}${Math.round(crystal.volumeChange * 100)}%`, crystal.windowDays);
-  const rows = crystal.shifts.slice(0, 12).map((shift) => shiftRow(shift, t)).join('');
+  const zh = lang === 'zh';
+  const all = crystal.shifts.slice(0, 12).map((shift) => shiftRow(shift, t));
+  const rows = `<div class="cx-shifts">${all.slice(0, 6).join('')}</div>${all.length > 6 ? `<details class="cx-more"><summary>${zh ? `再看 ${all.length - 6} 項變化` : `${all.length - 6} more changes`}</summary><div class="cx-shifts">${all.slice(6).join('')}</div></details>` : ''}`;
   return `<style>${crystalStyles}</style>
     <section class="section"><div class="section-head"><h2>${t.whatChanged}</h2>
-    <span>${t.changedSub(crystal.windowDays)}${volume} · <a class="cx-json" href="/u/${html(crystal.handle)}/crystal.json">crystal.json</a></span></div>
-    ${rows ? `<div class="cx-shifts">${rows}</div>` : `<p class="muted">${t.noShifts}</p>`}</section>`;
+    <span>${t.changedSub(crystal.windowDays)}${volume} · <a class="cx-json" href="/u/${html(crystal.handle)}/crystal.json">${zh ? '下載資料' : 'Download data'}</a></span></div>
+    ${all.length ? rows : `<p class="muted">${t.noShifts}</p>`}</section>`;
 }
 
 export function comparePage(
@@ -69,12 +72,16 @@ export function comparePage(
   nav: ShellNavItem[] = primaryNav(lang, { exampleHref: requesterPath }),
 ): string {
   const t = messages(lang);
+  const empty: string[] = [];
   const list = (
     title: string,
     rows: Array<{ name: string; aShare?: number; bShare?: number; share?: number; kind?: string }>,
     render: (row: any) => string,
-  ) => `<div><div class="section-head"><h2>${html(title)}</h2></div>
-    <div class="cx-list">${rows.length ? rows.map(render).join('') : `<div class="cx-row"><em>${t.nothingHere}</em></div>`}</div></div>`;
+  ) => {
+    // One line names every empty list; empty boxes say nothing.
+    if (!rows.length) { empty.push(title); return ''; }
+    return `<div><div class="section-head"><h2>${html(title)}</h2></div><div class="cx-list">${rows.map(render).join('')}</div></div>`;
+  };
   const sharedRow = (row: { name: string; aShare: number; bShare: number }) =>
     `<div class="cx-row"><span>${html(row.name)}</span><em>${sharePct(row.aShare)} · ${sharePct(row.bShare)}</em></div>`;
   const onlyRow = (row: { name: string; kind: string; share: number }) =>
@@ -90,8 +97,14 @@ export function comparePage(
   const readiness = notReady
     ? `<div class="cx-ready">${html(t.matchingNeedsMoreData(notReady))}</div>`
     : '';
+  const columns = `<div class="cx-columns">
+      ${list(t.sharedChannels, comparison.sharedChannels, sharedRow)}
+      ${list(t.sharedTopics, comparison.sharedTopics, sharedRow)}
+      ${list(t.onlyList(comparison.a.displayName), comparison.onlyA, onlyRow)}
+      ${list(t.onlyList(comparison.b.displayName), comparison.onlyB, onlyRow)}
+    </div>${empty.length ? `<p class="muted cx-none">${lang === 'zh' ? '沒有資料：' : 'Nothing in: '}${empty.map(html).join(lang === 'zh' ? '、' : ', ')}</p>` : ''}`;
   const body = `<style>${crystalStyles}</style>
-    <section class="cx-intro"><div class="eyebrow">${t.crystalCompare}</div>
+    <section class="cx-intro">
     <h1>${html(comparison.a.displayName)} × ${html(comparison.b.displayName)}<em class="h1-scope">${t.crystalCompare}</em></h1>
     <p>${t.comparePara}</p></section>
     ${readiness}
@@ -99,12 +112,7 @@ export function comparePage(
       <div><strong>${strength(comparison.channelSimilarity)}</strong><span>${t.channelSimilarity}</span></div>
       <div>${topicSimilarity}</div>
     </div>
-    <div class="cx-columns">
-      ${list(t.sharedChannels, comparison.sharedChannels, sharedRow)}
-      ${list(t.sharedTopics, comparison.sharedTopics, sharedRow)}
-      ${list(t.onlyList(comparison.a.displayName), comparison.onlyA, onlyRow)}
-      ${list(t.onlyList(comparison.b.displayName), comparison.onlyB, onlyRow)}
-    </div>`;
+    ${columns}`;
   return shell(
     `${comparison.a.displayName} × ${comparison.b.displayName} · ${t.crystalCompare}`,
     body,

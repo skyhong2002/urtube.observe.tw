@@ -84,7 +84,7 @@ const matchesStyles = `
   .mt-side img{display:block;margin:6px auto;border-radius:50%;height:clamp(56px,10vw,82px);object-fit:cover;width:clamp(56px,10vw,82px)}
   .mt-side h2{overflow-wrap:anywhere;font-size:clamp(16px,2vw,22px);line-height:1.3;margin:0 0 8px}
   .mt-overlap{grid-column:1/-1;border-top:1px solid var(--line-strong);margin-top:4px;padding:12px 4px 0;overflow-wrap:anywhere}
-  .mt-overlap h1{font-size:16px;margin:0}.mt-overlap p{text-wrap:balance;font-size:14px;margin:3px 0;color:var(--ink-2)}
+  .mt-overlap h1{font-size:16px;margin:0}.mt-overlap p,.mt-overlap .mt-consent-note{text-wrap:balance;font-size:14px;margin:3px auto;color:var(--ink-2)}
   .mt-interests{text-align:center;font-size:13px;color:var(--ink-2)}.mt-interests>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0}
   .mt-interests strong{display:block;margin-bottom:8px;overflow-wrap:anywhere}.mt-interests .mt-pills{justify-content:center;overflow-wrap:anywhere}
   .mt-vs-center{padding-top:32px}
@@ -423,6 +423,16 @@ export function matchingCandidatePage(
     }
     return listSection(...args);
   };
+  // Rows of zeros would read as a verdict on the other person. Say that the
+  // data is missing and keep one's own figures one tap away.
+  const otherHasNothing = Boolean(comparison.stats?.length) && comparison.stats!.every(row => row.b === 0);
+  const personal = [
+    statsSection(comparison, t),
+    clockSection(comparison, names, t, lang),
+    weekdaySection(comparison, t),
+    comparison.firstWatch ? edgeSection(t.matchesFirstWatch, comparison.firstWatch, names, t) : '',
+    comparison.lastWatch ? edgeSection(t.matchesLastWatch, comparison.lastWatch, names, t) : '',
+  ].join('');
   const sections = [
     sharedList(t.matchesCommonTopics, topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
     sharedList(t.matchesCommonChannels, comparison.channels.state === 'unlocked' ? t.matchesInCommon(comparison.channels.total, card.displayName) : '', comparison.channels, channelRow(names, t), t),
@@ -430,11 +440,7 @@ export function matchingCandidatePage(
     sharedList(t.matchesCommonVideos, comparison.videos.state === 'unlocked' ? t.matchesInCommon(comparison.videos.total, card.displayName) : '', comparison.videos, videoRow(names, t), t),
     !noSharedItems && emptyLists.length ? `<p class="mt-consent-note">${lang === 'zh' ? '這段期間沒有' : 'None in this range · '}${emptyLists.join(lang === 'zh' ? '、' : ', ')}${lang === 'zh' ? '。試試其他時間範圍。' : '. Try another range.'}</p>` : '',
     interests,
-    statsSection(comparison, t),
-    clockSection(comparison, names, t, lang),
-    weekdaySection(comparison, t),
-    comparison.firstWatch ? edgeSection(t.matchesFirstWatch, comparison.firstWatch, names, t) : '',
-    comparison.lastWatch ? edgeSection(t.matchesLastWatch, comparison.lastWatch, names, t) : '',
+    otherHasNothing ? `<section class="mt-panel mt-no-data"><h2>${zh ? `${html(card.displayName)} 這段期間還沒有紀錄` : `${html(card.displayName)} has no history in this period`}</h2><p>${zh ? '對方匯入紀錄後，這裡會自動出現比較。也可以先換一段期間看看。' : 'The comparison appears here once they import their history. You can also try another period.'}</p></section><details class="mt-solo"><summary>${zh ? '先看我的統計' : 'See my figures'}</summary>${personal}</details>` : personal,
     `<section class="mt-panel"><h2>${t.matchesPercentBreakdown}</h2><div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`,
   ].join('');
   const metricToggle = `<div class="mt-metric-bar"><div class="seg" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div><p class="mt-gate">${t.matchesBlendNote}</p></div>`;
@@ -446,9 +452,9 @@ export function matchingCandidatePage(
 
 const comparisonStyles = `
   .mt-profile-link{display:block;color:inherit;text-decoration:none}.mt-profile-link:hover h2{color:var(--ink)}
-  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;margin-inline:auto;text-align:center;width:fit-content}.mt-profile .mt-panel-head{justify-content:center;text-align:center}.mt-profile .mt-panel>h2,.mt-profile .mt-panel>p,.mt-profile .mt-privacy,.mt-profile .mt-more summary,.mt-profile .mt-edge{text-align:center}.mt-profile .mt-row-main{justify-content:center;text-align:center}.mt-profile .mt-metrics{margin-inline:auto;max-width:560px}.mt-range{display:flex;flex-wrap:wrap;justify-content:center;margin:16px auto 6px;width:fit-content}.mt-profile-back,.mt-row-main a{display:inline-block;min-height:24px;max-width:100%;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;margin-inline:auto;text-align:center;width:fit-content}.mt-profile .mt-panel-head{justify-content:center;text-align:center}.mt-profile .mt-panel>h2,.mt-profile .mt-panel>p,.mt-profile .mt-privacy,.mt-profile .mt-more summary,.mt-profile .mt-edge{text-align:center}.mt-profile .mt-row-main{justify-content:flex-start;text-align:left}.mt-solo{margin-top:16px}.mt-solo>summary{color:var(--ink-2);font-size:14px;margin:auto;width:fit-content}.mt-no-data{text-align:center}.mt-no-data p{color:var(--ink-2);margin:0 auto;max-width:480px}.mt-profile .mt-metrics{margin-inline:auto;max-width:560px}.mt-range{display:flex;flex-wrap:wrap;justify-content:center;margin:16px auto 6px;width:fit-content}.mt-profile-back,.mt-row-main a{display:inline-block;min-height:24px;max-width:100%;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
   .mt-metric-bar{align-items:center;display:flex;flex-direction:column;gap:8px;margin:6px 0 16px;text-align:center}.mt-metric-bar .seg{margin:0}.mt-metric-bar .mt-gate{max-width:560px}[data-metric-panel][hidden]{display:none}
-  .mt-consent-note{color:var(--muted);font-size:12px;margin:9px auto 14px;max-width:620px;text-align:center}
+  .mt-profile>.mt-consent-note{color:var(--muted);font-size:13px;margin:9px auto 14px;max-width:620px;text-align:center}
   .mt-panel-head{align-items:center;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin-bottom:14px}.mt-panel-head h2{margin:0}.mt-panel-head span{color:var(--muted);font-size:12px}.mt-panel-title{display:flex;flex-direction:column;gap:2px}
   .mt-gate{color:var(--muted);font-size:12px;line-height:1.6;margin:0}.mt-gate-locked{background:var(--raised);border-radius:10px;padding:12px 14px}
   .mt-stats{display:grid;gap:2px}.mt-stat-row{align-items:center;border-bottom:1px solid var(--line);display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding:9px 0}.mt-stat-row:last-child{border-bottom:0}.mt-stat-row strong{font-size:17px;font-variant-numeric:tabular-nums;font-weight:750;letter-spacing:-.02em}.mt-stat-row strong:last-child{text-align:right}.mt-stat-row span{color:var(--muted);font-size:12px;text-align:center}
@@ -500,11 +506,11 @@ export function matchesPage(
     const { batch } = state;
     const returnTo = batch.page > 1 ? `/matches?page=${batch.page}` : '/matches';
     content = `<div class="mt-grid">${batch.cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>
-      <nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
+      ${batch.hasPrevious || batch.hasNext ? `<nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
         ${batch.hasPrevious ? `<a href="/matches?page=${batch.page - 1}">${t.matchesPrevious}</a>` : ''}
         <span class="mt-page">${t.matchesPage(batch.page)}</span>
         ${batch.hasNext ? `<a href="/matches?page=${batch.page + 1}">${t.matchesNext}</a>` : ''}
-      </nav>`;
+      </nav>` : ''}`;
   }
   content += cohortSection(recommendations, lang);
   if (workspace) content = matchingWorkspace(content, workspace.invitations, workspace.admin, lang);
