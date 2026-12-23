@@ -34,7 +34,7 @@ export const formStyles = `
   .ob-check{align-items:center;color:var(--ink-2);display:flex;font-size:13px;gap:8px;margin-top:6px;min-height:44px}
   .ob-check input,.ob-switch input{accent-color:var(--ink);width:18px;height:18px;flex-shrink:0}
   .ob-form button{min-height:44px}.ob-form button:disabled{cursor:not-allowed;color:var(--ink-2)}
-  .ob-error{background:rgba(208,59,59,.12);border:1px solid rgba(208,59,59,.4);border-radius:10px;color:var(--accent-text);font-size:13px;margin-bottom:14px;padding:10px 12px}
+  .ob-error{background:rgba(250,178,25,.08);border:1px solid rgba(250,178,25,.4);border-radius:10px;color:#f5c95e;font-size:13px;margin-bottom:14px;padding:10px 12px}
   .ob-token{background:var(--raised);border:1px solid var(--line);border-radius:8px;display:block;font-family:ui-monospace,monospace;font-size:12px;margin:6px 0 14px;overflow-wrap:anywhere;padding:10px 12px;user-select:all}
   .ob-warn{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.35);border-radius:10px;color:#f5c95e;font-size:13px;margin:14px 0;padding:10px 12px}
   .ob-steps{color:var(--ink-2);font-size:14px;line-height:1.7;padding-left:20px}
@@ -148,7 +148,7 @@ export function signupCompletePage(
   invalid?: 'handle' | 'displayName',
 ): string {
   const t = messages(lang);
-  const claim = Boolean(pending.claimHandle);
+  const claim = Boolean(pending.claimHandle?.trim());
   const feedback = error ? `<div class="ob-error" role="alert" tabindex="-1" id="signup-error">${html(error)}</div>` : '';
   const mark = (field: string) => invalid === field ? ' aria-invalid="true" aria-errormessage="signup-error" autofocus' : '';
   const body = `<style>${formStyles}</style><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupCompleteTitle}</h1>
@@ -190,7 +190,7 @@ export function signupCompletePage(
           const body = await response.json();
           if (input.value.trim().toLowerCase() !== handle) return;
           hint.textContent = body.available ? free : taken;
-          hint.style.color = body.available ? '#7ecf9d' : 'var(--accent-text)';
+          hint.style.color = body.available ? '#7ecf9d' : '#f5c95e';
         } catch { /* advisory only */ }
       };
       const invalid = document.querySelector('form[action="/signup"] [aria-invalid=true]');
@@ -414,7 +414,7 @@ const guidedStyles = `
   .go-card .btn-row{margin-top:14px}.go-note{background:var(--raised);border-radius:10px;color:var(--ink-2);font-size:14px;margin:0 0 18px;padding:14px}.go-note.warn{color:#f5c95e}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
-  .go-methods article .btn{margin-top:auto}.go-card .go-help{font-size:13px;margin:14px 0}
+  .go-methods article .btn{margin-top:auto}.go-methods .go-help{font-size:13px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
   @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
@@ -458,11 +458,11 @@ export function guidedOnboardingPage(
         <a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a>
       </article>
       <article class="go-takeout"><h3>Google Takeout</h3>
-        <p>${zh ? '可先用手機申請匯出。收到通知後，在電腦用同一個帳號登入，匯入原始 ZIP。' : 'Request an export on your phone. When Google emails you, sign in on a computer with the same account to upload the ZIP.'}</p>
+        <p><a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a></p>
+        <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
       </article>
     </div>
-    <p class="go-help">${zh ? '在' : 'In'} <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout ↗</a>${zh ? ' 只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。' : ', select only YouTube history in HTML format and choose ZIP.'}</p>
     <details><summary>${zh ? '如何安裝 Chrome 擴充功能' : 'How to install the Chrome extension'}</summary>
       <p>${t.onboardingDesktopOnly}</p>${extensionInstallInstructions(lang)}
     </details>`;
