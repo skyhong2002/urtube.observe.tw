@@ -63,7 +63,7 @@ const styles = `
   :root{color-scheme:dark;
     --bg:#0d0d0c;--surface:#141412;--raised:#1d1d1b;--line:#262624;--line-strong:#3a3a36;
     --ink:#f4f2ee;--ink-2:#b8b5ad;--muted:#8a877f;
-    --accent:#d03b3b;--accent-text:#ff8a8a;--blue:#3987e5;--blue-text:#7fb2ef;--good:#0ca30c;
+    --accent:#d03b3b;--accent-text:#c6bcff;--data:#9b8df3;--data-hover:#b6abfa;--peer:#e6a35c;--peer-text:#f0b67f;--blue:#3987e5;--blue-text:#7fb2ef;--good:#0ca30c;
     --radius:14px;--shadow:0 1px 0 rgba(255,255,255,.03) inset,0 18px 40px -30px rgba(0,0,0,.9)}
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}

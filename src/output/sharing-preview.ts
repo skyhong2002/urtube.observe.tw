@@ -21,10 +21,10 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     const current = matching === user.matchingOptIn && publicPage === user.dashboardPublic;
     const profile = zh ? '姓名、頭像、個人簡介、總覽與洞察' : 'Name, avatar, bio, Overview and Insights';
     const hidden = zh ? '看不到你的個人頁面' : 'Cannot view your profile';
-    const member = publicPage ? `${profile}${zh ? '，並可查看合拍分析' : ', and can start a Blend'}`
+    const member = publicPage ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}`
       : matching ? (zh ? '探索名單中的姓名、頭像、合拍度與共同興趣；可送好友邀請。頻道頁會顯示觀看排行及合計統計。'
         : 'Name, avatar, compatibility and shared interests in discovery; can send friend requests. Channel pages include viewing rankings and combined statistics.') : hidden;
-    const friend = publicPage || matching ? `${profile}${zh ? '，並可查看合拍分析' : ', and can start a Blend'}` : hidden;
+    const friend = publicPage || matching ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}` : hidden;
     return `<div data-sharing-variant="${key}"${current ? '' : ' hidden'}>
       <p><strong>${matching || publicPage ? `${html(user.displayName)} · @${html(user.handle)}` : zh ? '你的檔案保持私人' : 'Your archive stays private'}</strong></p>
       <dl class="sp-audiences">

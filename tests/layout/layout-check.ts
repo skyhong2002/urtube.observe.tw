@@ -78,7 +78,7 @@ const fresh = stats(new Date(NOW - 5 * 60_000).toISOString());
 const delayed = stats(new Date(NOW - 2 * 3600_000).toISOString());
 
 const PUBLIC_KINDS = ['home', 'home-signed-in', 'home-delayed', 'signup', 'privacy', '404'] as const;
-const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'evolution', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
+const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'insights-interests', 'insights-sources', 'evolution', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
 type PageKind = typeof PUBLIC_KINDS[number] | typeof SIGNED_IN_KINDS[number] | 'regression-long-label' | 'regression-small-button' | 'regression-hidden-details';
 interface Rendered { kind: PageKind; lang: Lang; status: number; body: string }
 
@@ -261,6 +261,8 @@ function signedInFixture(registry: UserRegistry, v3Version: string): Record<type
     dashboard: { path: `/${member.handle}`, cookie: memberCookie },
     'dashboard-unavailable': { path: `/${waiting.handle}`, cookie: session(registry.userByHandle(waiting.handle)!) },
     insights: { path: `/${member.handle}/insights`, cookie: memberCookie },
+    'insights-interests': { path: `/${member.handle}/insights`, cookie: memberCookie },
+    'insights-sources': { path: `/${member.handle}/insights`, cookie: memberCookie },
     evolution: { path: `/${member.handle}/insights/evolution`, cookie: memberCookie },
     history: { path: `/${member.handle}/history`, cookie: memberCookie },
     recap: { path: `/${member.handle}/recap`, cookie: memberCookie },
@@ -603,7 +605,10 @@ describe('page layout in a real browser', () => {
       return route.abort();
     });
     const page = await context.newPage();
-    await page.goto(ORIGIN + path, { waitUntil: 'load' });
+    // Insights shows one chapter at a time; each is measured as its own page.
+    const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
+    await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
+    if (chapter) assert.equal(await page.locator('[data-chapter]:visible').getAttribute('data-chapter'), chapter);
     // Measure collapsed content too: open every <details> first.
     await page.evaluate(() => new Promise<void>(resolve => {
       for (const details of document.querySelectorAll('details')) details.open = true;
@@ -699,6 +704,7 @@ describe('page layout in a real browser', () => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(ORIGIN + base + '?lang=zh');
+      await page.locator('.yt-chapters a[href="#interests"]').tap();
       await page.locator('[data-evolution-entry] a').last().tap();
       await page.locator('select[name=topic]').selectOption('music');
       await page.locator('.ev-filter button').tap();

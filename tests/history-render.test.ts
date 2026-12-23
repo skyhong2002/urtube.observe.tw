@@ -55,3 +55,14 @@ test('changing filters resets pagination while page links preserve the complete 
   assert.equal($('.yt-range [aria-current]').length, 0, 'custom dates must not label an unrelated preset as selected');
   assert.equal(form.find('[name=q]').attr('value'), 'music', 'empty results remain searchable');
 });
+
+test('a single month is named and links to its neighbours, across years and with the search kept', () => {
+  const page = (from: string, to: string) => load(historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: false, nav: [], lang: 'en',
+    result: { entries: [], filters: { range: 'all', q: 'music', from, to }, olderCursor: null, newerCursor: null } }));
+  const $ = page('2024-01-01', '2024-01-31');
+  assert.equal($('[data-month-jump] input').attr('value'), '2024-01');
+  const [before, after] = $('.hs-jump a').toArray().map(link => new URL($(link).attr('href')!, 'http://localhost').searchParams);
+  assert.deepEqual([before!.get('from'), before!.get('to'), before!.get('q')], ['2023-12-01', '2023-12-31', 'music']);
+  assert.deepEqual([after!.get('from'), after!.get('to')], ['2024-02-01', '2024-02-29'], 'leap years end on the 29th');
+  assert.equal(page('2024-01-02', '2024-01-31')('.hs-jump a').length, 0, 'other ranges are not presented as a month');
+});

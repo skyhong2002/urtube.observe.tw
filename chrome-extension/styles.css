@@ -78,3 +78,7 @@ dl { padding: 8px 0; margin: 14px 0 10px; border-block: 1px solid var(--line); }
 dl div { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; align-items: baseline; }
 dt { flex-shrink: 0; font-size: 13px; }
 dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The server address matters only to people running their own copy. */
+#advanced { margin-top: 16px; }
+#advanced summary { align-content: center; cursor: pointer; font-size: 14px; min-height: 44px; }

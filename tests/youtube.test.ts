@@ -405,8 +405,9 @@ test('dashboard ranks individual videos and tracks short-form time using known d
     assert.match(insightsPage, /data-rhythm-panel="watches"/);
     assert.match(insightsPage, /data-rhythm-panel="estimatedWatchSeconds"/);
     assert.match(insightsPage, /data-rhythm-metric="watches"/);
-    assert.match(insightsPage, /\.yt-rhythm-clocks\{display:grid;gap:34px;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);max-width:none\}/);
-    assert.match(insightsPage, /toggle\.hidden=wide\.matches/);
+    // One clock at every width; its conclusion follows the chosen measure.
+    assert.match(insightsPage, /data-rhythm-finding="watches">/);
+    assert.match(insightsPage, /data-rhythm-finding="estimatedWatchSeconds" hidden>/);
     assert.match(insightsPage, /觀看時間趨勢/);
     assert.match(insightsPage, /yt-short-segment/);
     assert.match(insightsPage, /yt-regular-segment/);

@@ -2,7 +2,7 @@ import type { GuidedOnboardingState, GuidedScanStatus } from '../onboarding-flow
 import { DEFAULT_HANDLE, type User } from '../users.js';
 import type { YoutubeImportResult } from '../youtube/types.js';
 import type { YoutubeProcessingStatus } from '../youtube/processing.js';
-import { messages, type Lang } from './i18n.js';
+import { messages, type Lang , WEB_STORE_URL } from './i18n.js';
 import { html, primaryNav, shell } from './pages.js';
 import { processingVisibilitySetting } from './processing-visibility.js';
 import { v3ProcessingNotice, v3ProcessingStyles } from './v3-processing.js';
@@ -62,7 +62,8 @@ const googleButton = (label: string) => `
 // Keep the store connection path prominent; manual installation remains available as advanced help.
 function extensionInstallInstructions(lang: Lang): string {
   const t = messages(lang);
-  return `<ol class="ob-steps"><li>${t.onboardingInstallSteps[0]}</li></ol><details><summary>${lang === 'zh' ? '手動安裝說明' : 'Manual installation'}</summary><p>${t.onboardingInstallSteps[1]}</p></details>`;
+  const zh = lang === 'zh';
+  return `<ol class="ob-steps"><li>${t.onboardingInstallSteps[0]}</li><li>${zh ? '安裝好後回到這一頁' : 'Return to this page once it is installed'}</li><li>${zh ? '按「連接擴充功能」，第一次同步就會開始' : 'Choose Connect extension, and the first sync starts'}</li></ol><details><summary>${lang === 'zh' ? '手動安裝說明' : 'Manual installation'}</summary><p>${t.onboardingInstallSteps[1]}</p></details>`;
 }
 
 const signupStartStyles = `
@@ -442,11 +443,11 @@ const guidedStyles = `
   .go-live progress{accent-color:var(--ink);display:block;height:8px;width:100%}.go-live p{font-size:16px;margin:10px 0 16px}.go-live strong{color:var(--ink);font-variant-numeric:tabular-nums}.go-saved{list-style:none;margin:0 0 18px;padding:0}.go-saved li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}.go-saved strong{flex:0 0 96px}.go-saved span{color:var(--ink-2)}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
-  .go-methods article .btn{margin-top:auto}.go-methods .go-help{font-size:13px;margin-top:0}
+  .go-methods article .btn{margin-top:auto}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:13px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
   /* The extension needs a computer, so on phones Takeout is the main action. */
-  @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-methods article .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-methods .go-takeout .btn{background:var(--accent);border-color:var(--accent);color:#fff}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
+  @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-methods article .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-methods .go-takeout .go-request{background:var(--accent);border-color:var(--accent);color:#fff}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
 `;
 
 function guidedScanMessage(status: GuidedScanStatus, lang: Lang): string {
@@ -480,14 +481,15 @@ export function guidedOnboardingPage(
     const zh = lang === 'zh';
     const history = state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out' || state.scanStatus === 'empty';
     const fix = history ? `<a class="btn btn-primary" href="https://www.youtube.com/feed/history" target="_blank" rel="noopener noreferrer">${zh ? '開啟 YouTube 觀看紀錄' : 'Open YouTube History'}</a>` : '';
-    const refresh = `<a class="btn${scan && !history ? ' btn-primary' : ''}" href="/onboarding">${t.onboardingRefresh}</a>`;
+    const retry = state.scanStatus === 'retry';
+    const refresh = `<a class="btn" href="/onboarding">${t.onboardingRefresh}</a>`;
     const methods = `<div class="go-methods">
       <article><h3>${zh ? '電腦版 Chrome' : 'Desktop Chrome'}</h3>
         <p>${t.onboardingSetupPara}</p>
         <a class="btn btn-primary" href="/extension-setup">${t.onboardingSetupCta}</a>
       </article>
       <article class="go-takeout"><h3>Google Takeout</h3>
-        <p><a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a></p>
+        <a class="btn go-request" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a>
         <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
       </article>
@@ -502,7 +504,7 @@ export function guidedOnboardingPage(
         <p>${state.scan?.videos ? (zh ? `已收到 <strong>${state.scan.videos.toLocaleString('zh-TW')}</strong> 部影片的進度` : `Progress for <strong>${state.scan.videos.toLocaleString('en')}</strong> videos received`) : (zh ? '等待擴充功能送出第一批紀錄' : 'Waiting for the first records from the extension')}${state.scan ? (zh ? ` · ${clock(state.scan.startedAt)} 開始` : ` · started ${clock(state.scan.startedAt)}`) : ''}</p></div>` : '';
     content = scan
       ? `${progressNote}<div class="go-note${running ? '' : ' warn'}" role="status">${scan}${running ? `<br>${zh ? '這個頁面每 15 秒自動更新，筆數以擴充功能視窗為準。' : 'This page refreshes every 15 seconds; the extension popup shows the live count.'}` : ''}</div>
-          <div class="btn-row">${fix}${running ? refresh.replace(' btn-primary', '') : refresh}</div>
+          ${retry ? `<ol class="ob-steps"><li>${zh ? '在電腦版 Chrome 點工具列上的 urtube 圖示' : 'In desktop Chrome, click the urtube icon in the toolbar'}</li><li>${zh ? '視窗會寫出中斷原因；按「立即同步」從中斷處繼續' : 'The popup states why it stopped. Choose Sync now to continue from there'}</li><li>${zh ? '找不到圖示或要求重新連接時，用下方按鈕連接' : 'No icon, or asked to reconnect? Use the button below'}</li></ol>` : ''}<div class="btn-row">${retry ? `<a class="btn btn-primary" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>` : fix}${refresh}</div>
           <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
       : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
          <p>${zh ? '兩種方式都可以用。匯入不會公開你的紀錄。' : 'You can use both methods. Importing keeps your history private.'}</p>
@@ -553,7 +555,7 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       <div id="es-waiting">
         <p>${t.esWaiting}</p>
         ${extensionInstallInstructions(lang)}
-        <a class="btn" href="/extension-setup">${t.onboardingRefresh}</a>
+        <div class="btn-row"><a class="btn btn-primary" href="${WEB_STORE_URL}" target="_blank" rel="noopener noreferrer">${lang === 'zh' ? '到 Chrome 商店安裝 ↗' : 'Install from the Chrome Web Store ↗'}</a><a class="btn" href="/extension-setup">${lang === 'zh' ? '我裝好了，重新檢查' : 'Installed, check again'}</a></div>
         <p><a href="/account#account-takeout">${t.matchesClockImport}</a></p>
       </div>
       <div id="es-ready" hidden>

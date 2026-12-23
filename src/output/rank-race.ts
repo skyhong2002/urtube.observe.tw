@@ -30,7 +30,7 @@ export function rankRaceSection(race: RankRace): string {
     return `<div class="yt-chase-row" data-chase-index="${index}" style="transform:translateY(${rank * RACE_ROW_PITCH}px)">
     ${channel.thumbnailUrl ? `<img src="${html(channel.thumbnailUrl)}" alt="" loading="lazy">` : `<span class="yt-channel-avatar" aria-hidden="true">${html([...channel.name][0] ?? '?')}</span>`}
     <div class="yt-chase-copy"><div class="yt-chase-label"><strong>${html(channel.name)}</strong></div>
-      <div class="yt-chase-track"><i style="--share:${(score / max).toFixed(4)};--race-color:${html(channel.color ?? 'var(--accent)')}"></i></div></div>
+      <div class="yt-chase-track"><i style="--share:${(score / max).toFixed(4)};--race-color:${html(channel.color ?? 'var(--data)')}"></i></div></div>
     <span class="yt-chase-value">${formatValue(score)}</span>
   </div>`;
   }).join('');

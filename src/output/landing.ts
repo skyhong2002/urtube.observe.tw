@@ -91,13 +91,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
       channel: { label: '合成範例：頻道頁示意', subscribers: '≈ 25,000 位訂閱者', stats: [['3', '觀看成員'], ['64', '觀看次數'], ['15.4h', '估計時數']], list: '成員最常看的影片', videos: [['一段旋律，三種編曲 Vol. 4', '3.2h · 13 次'], ['一段旋律，三種編曲 Vol. 3', '3.1h · 13 次'], ['一段旋律，三種編曲 Vol. 2', '3.1h · 13 次']] },
       matching: { label: '合成範例：配對頁示意', you: '你', them: '對方', score: '合拍度', stats: [['觀看次數', '380', '325'], ['估計時數', '92', '78']], list: '共同頻道', listHours: '時數：Alex · Mia', tags: ['音樂', '學習'] },
     },
-    useKicker: '可以怎麼用',
-    useTitle: '看懂自己，也找到共同點。',
-    uses: [
-      ['回顧', '最近，又迷上了什麼？', '從觀看時間、常看頻道與興趣主題，回顧注意力去了哪裡。'],
-      ['探索', '大家都在看哪個頻道？', '依觀看時間與次數探索公開成員的熱門頻道，發現新的創作者。'],
-      ['連結', '原來，我們都喜歡。', '開啟好友探索後，從共同主題認識彼此；隨時可以關閉。'],
-    ],
     startKicker: '開始建立',
     startTitle: '讓看過的日常，有個屬於你的地方。',
     faqTitle: '常見問題',
@@ -167,13 +160,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
       channel: { label: 'Synthetic sample: channel page preview', subscribers: '≈ 25,000 subscribers', stats: [['3', 'members'], ['64', 'views'], ['15.4h', 'est. hours']], list: 'Members’ most-watched videos', videos: [['One melody, three arrangements Vol. 4', '3.2h · 13 views'], ['One melody, three arrangements Vol. 3', '3.1h · 13 views'], ['One melody, three arrangements Vol. 2', '3.1h · 13 views']] },
       matching: { label: 'Synthetic sample: matching page preview', you: 'You', them: 'Them', score: 'match', stats: [['Views', '380', '325'], ['Est. hours', '92', '78']], list: 'Shared channels', listHours: 'Hours: Alex · Mia', tags: ['Music', 'Learning'] },
     },
-    useKicker: 'What you can do',
-    useTitle: 'Understand yourself. Find common ground.',
-    uses: [
-      ['Revisit', 'What are you into lately?', 'Viewing time, favorite channels and interest topics show where your attention went.'],
-      ['Explore', 'Which creators are people watching?', 'Browse public members’ popular channels by time and views and discover new creators.'],
-      ['Connect', 'Something we both love.', 'Turn on friend discovery to meet people through shared topics. Turn it off anytime.'],
-    ],
     startKicker: 'Get started',
     startTitle: 'Give your watch history a home.',
     faqTitle: 'Questions',
@@ -256,15 +242,15 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   .lp-sample-head{align-items:baseline;display:flex;justify-content:space-between}.lp-sample-head strong{font-size:17px}.lp-sample-head span{color:var(--muted);font-size:12px}
   .lp-sample-stats{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin:12px 0 4px}.lp-sample-stats div{background:var(--raised);border-radius:10px;display:flex;flex-direction:column-reverse;padding:10px}.lp-sample-stats dd{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}.lp-sample-stats dt{color:var(--ink-2);font-size:12px}.lp-sample-stats div:first-child dd{color:var(--accent-text)}
   .lp p.lp-sample-label{color:var(--muted);font-size:12px;font-weight:700;margin:12px 0 6px}
-  .lp-sample-channels{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-sample-channels li{align-items:center;display:flex;font-size:14px;gap:10px}.lp-sample-channels i{border-radius:50%;color:#fff;display:grid;flex:0 0 28px;font-size:13px;font-style:normal;font-weight:700;height:28px;place-items:center}.lp-sample-channels span{flex:1;min-width:0}.lp-sample-channels s{background:#a93c3c;border-radius:3px;display:block;height:4px;margin-top:4px;text-decoration:none}.lp-sample-channels b{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
-  .lp p.lp-sample-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.lp-sample-tags span{background:#2a1919;border:1px solid #6d4141;border-radius:999px;color:#ffaaaa;font-size:13px;padding:3px 10px}
+  .lp-sample-channels{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-sample-channels li{align-items:center;display:flex;font-size:14px;gap:10px}.lp-sample-channels i{border-radius:50%;color:#fff;display:grid;flex:0 0 28px;font-size:13px;font-style:normal;font-weight:700;height:28px;place-items:center}.lp-sample-channels span{flex:1;min-width:0}.lp-sample-channels s{background:var(--data);border-radius:3px;display:block;height:4px;margin-top:4px;text-decoration:none}.lp-sample-channels b{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
+  .lp p.lp-sample-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.lp-sample-tags span{background:#211d36;border:1px solid #574e88;border-radius:999px;color:var(--accent-text);font-size:13px;padding:3px 10px}
   .lp-sample-chart{display:grid;gap:6px;grid-template-columns:auto 1fr}.lp-sample-scale{color:var(--muted);font-size:12px;line-height:1;min-width:26px;position:relative;text-align:right}.lp-sample-scale span{position:absolute;right:0;transform:translateY(50%)}.lp-sample-scale span:last-child{transform:none}
-  .lp-sample-bars{align-items:end;background:linear-gradient(var(--line-strong),var(--line-strong)) 0 16.67%/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 58.33%/100% 1px no-repeat;display:grid;gap:5px;grid-template-columns:repeat(12,1fr);height:64px}.lp-sample-bars i{background:linear-gradient(180deg,#e05a5a,#8f2d2d);border-radius:3px 3px 0 0;display:block}
+  .lp-sample-bars{align-items:end;background:linear-gradient(var(--line-strong),var(--line-strong)) 0 16.67%/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 58.33%/100% 1px no-repeat;display:grid;gap:5px;grid-template-columns:repeat(12,1fr);height:64px}.lp-sample-bars i{background:linear-gradient(180deg,var(--data),#5b4da8);border-radius:3px 3px 0 0;display:block}
   .lp p.lp-sample-axis{border-top:1px solid var(--line-strong);color:var(--muted);display:flex;font-size:12px;justify-content:space-between;line-height:1.4;margin:0 0 0 32px;padding-top:3px}
   .lp p.lp-mock-list-head{display:flex;gap:10px;justify-content:space-between}.lp-mock-list-head span+span{font-weight:600}
   .lp-mock-head{align-items:center;display:flex;gap:12px}.lp-mock-head i,.lp-mock-pair i{border-radius:50%;color:#fff;display:grid;flex:0 0 44px;font-size:18px;font-style:normal;font-weight:700;height:44px;place-items:center;width:44px}.lp-mock-head strong{display:block;font-size:18px}.lp-mock-head span{color:var(--muted);font-size:13px}
   .lp-mock-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-mock-list li{align-items:baseline;border-bottom:1px solid var(--line);display:flex;font-size:14px;gap:10px;justify-content:space-between;padding-bottom:8px}.lp-mock-list b{color:var(--ink-2);flex:0 0 auto;font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
-  .lp-mock-pair{align-items:center;display:grid;gap:8px;grid-template-columns:1fr auto 1fr;text-align:center}.lp-mock-pair>div{display:grid;justify-items:center;gap:2px}.lp-mock-pair strong{font-size:16px}.lp-mock-pair>div span{color:var(--muted);font-size:12px}.lp p.lp-mock-score{background:var(--accent);border-radius:50%;color:#fff;display:grid;height:72px;margin:0;place-content:center;text-align:center;width:72px}.lp-mock-score b{font-size:20px}.lp-mock-score span{color:#fff;font-size:12px}
+  .lp-mock-pair{align-items:center;display:grid;gap:8px;grid-template-columns:1fr auto 1fr;text-align:center}.lp-mock-pair>div{display:grid;justify-items:center;gap:2px}.lp-mock-pair strong{font-size:16px}.lp-mock-pair>div span{color:var(--muted);font-size:12px}.lp p.lp-mock-score{background:linear-gradient(135deg,#7a4bb0,#4a3d92);border-radius:50%;color:#fff;display:grid;height:72px;margin:0;place-content:center;text-align:center;width:72px}.lp-mock-score b{font-size:20px}.lp-mock-score span{color:#fff;font-size:12px}
   .lp-mock-compare{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0 2px;width:100%}.lp-mock-compare td,.lp-mock-compare th{border-bottom:1px solid var(--line);padding:8px 0}.lp-mock-compare td{font-size:16px;font-weight:700}.lp-mock-compare td:last-child{text-align:right}.lp-mock-compare th{color:var(--ink-2);font-size:12px;font-weight:600;text-align:center}
   .lp-mock .lp-sample-tags{margin-top:12px}
   .lp-channel-note{font-size:14px;margin:14px 0 10px}.lp-channel-note a{align-items:center;display:inline-flex;font-weight:600;min-height:44px}
@@ -277,7 +263,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   .lp-empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:12px;padding:24px}
   .lp-gallery-grid{display:grid;gap:28px;grid-template-columns:1fr 1fr;margin-top:28px}.lp-gallery-window{display:flex;flex-direction:column;margin:0;min-width:0}.lp-gallery-window .lp-device{flex:1}
   .lp-gallery-window figcaption{align-items:flex-start;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:14px}.lp-gallery-window figcaption>div{flex:1 1 260px}.lp-gallery-window figcaption strong{display:block;font-size:17px}.lp-gallery-window figcaption span{color:var(--ink-2);display:block;font-size:14px;margin-top:4px}.lp-gallery-window figcaption a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}
-  .lp-use-cases{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:26px 0 0;padding:0}.lp-use-cases li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}.lp-use-cases .lp-kicker{color:var(--accent-text)}.lp-use-cases h3{font-size:19px;line-height:1.4;margin-top:8px}.lp-use-cases p{font-size:14px;margin:8px 0 0}
   .lp-start-grid{display:grid;gap:48px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.lp-start .lp-actions{margin-top:22px}
   .lp-faq h3{font-size:17px}.lp-faq details{border-bottom:1px solid var(--line)}.lp-faq details:first-of-type{border-top:1px solid var(--line);margin-top:10px}.lp-faq summary{align-items:center;cursor:pointer;display:flex;font-size:15px;font-weight:600;gap:12px;justify-content:space-between;min-height:52px;padding:8px 0}.lp-faq summary::after{color:var(--muted);content:"+";font-size:20px;font-weight:400}.lp-faq details[open] summary::after{content:"−"}.lp-faq details p{font-size:14px;margin:0 0 14px}.lp-faq .lp-privacy-link{display:inline-flex;align-items:center;font-size:14px;margin-top:10px;min-height:44px}
   .lp-links{display:flex;flex-wrap:wrap;font-size:14px;gap:4px 24px;margin-top:40px}.lp-links a{align-items:center;display:inline-flex;min-height:44px}
@@ -290,9 +275,8 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     .lp-hero-shot .lp-sample-channels li:nth-child(n+4),.lp .lp-hero-shot p.lp-sample-topics,.lp .lp-hero-shot p.lp-sample-tags,.lp-mock-list li:nth-child(n+3){display:none}.lp-sample-bars{height:52px}
     .lp-steps{gap:8px;grid-template-columns:1fr;margin-top:24px}.lp-steps li{gap:12px;padding:12px 14px}.lp-steps li::before{flex-basis:28px;height:28px}
     .lp-section{margin-top:36px;padding-top:32px}
-    .lp-gallery-grid,.lp-use-cases{grid-template-columns:1fr}.lp-gallery-grid{gap:24px;margin-top:20px}.lp-gallery-window figcaption{margin-top:10px}
-    .lp-use-cases{gap:10px;margin-top:20px}.lp-use-cases li{padding:16px}.lp-use-cases h3{font-size:17px;margin-top:6px}.lp-use-cases p{margin-top:6px}
-    .lp-links{margin-top:28px}
+    .lp-gallery-grid{grid-template-columns:1fr}.lp-gallery-grid{gap:24px;margin-top:20px}.lp-gallery-window figcaption{margin-top:10px}
+      .lp-links{margin-top:28px}
     /* The header scrolls away on phones instead of covering a sixth of the
        screen; in-page links then need no room for it. */
     .lp [id]{scroll-margin-top:16px}
@@ -315,7 +299,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     const [href, linkText, aria] = signedIn ? [realHref, realText, realAria] : ['/signup', ...copy.tourSignIn[file]];
     return `<figure class="lp-gallery-window"><div class="lp-device">${deviceBar(`${copy.sampleBadge} · ${title} / urtube`)}${mocks[file]}</div><figcaption><div><strong>${title}</strong><span>${description}</span><a href="${href}" aria-label="${aria}">${linkText}</a></div></figcaption></figure>`;
   }).join('')}</div></section>
-  <section class="lp-section lp-story" id="your-story" aria-labelledby="lp-use-title"><div class="lp-kicker">${copy.useKicker}</div><h2 id="lp-use-title">${copy.useTitle}</h2><ul class="lp-use-cases">${copy.uses.map(([kicker, title, text], index) => `<li><span class="lp-kicker">0${index + 1} / ${kicker}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ul></section>
   <section class="lp-section lp-start" id="features" aria-labelledby="lp-start-title"><div class="lp-start-grid"><div><div class="lp-kicker">${copy.startKicker}</div><h2 id="lp-start-title">${copy.startTitle}</h2><div class="lp-actions">${action}</div>${closedNote}<p class="lp-reassure">${copy.reassure}</p></div>
   <div class="lp-faq"><h3>${copy.faqTitle}</h3>${copy.faq.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}<a class="lp-privacy-link" href="/privacy">${copy.privacy}</a></div></div></section>
   ${contributorSection(stats.profiles ?? [], lang)}

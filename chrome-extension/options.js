@@ -58,6 +58,8 @@ const fields = [
 ];
 function markField([field, selector, message]) {
   document.querySelector(selector).textContent = message;
+  const advanced = field.closest?.('details');
+  if (advanced) advanced.open = true;
   field.ariaInvalid = 'true';
   field.focus();
 }

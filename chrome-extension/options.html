@@ -16,9 +16,6 @@
       </div>
     </header>
     <form id="settings">
-      <label for="endpoint" data-i18n="endpointLabel">Server URL</label>
-      <input id="endpoint" name="endpoint" type="url" required aria-describedby="endpoint-error">
-      <span id="endpoint-error" class="error" role="alert"></span>
       <label for="token" data-i18n="tokenLabel">Connection code</label>
       <input id="token" name="token" type="password" minlength="32" autocomplete="off" required aria-describedby="token-error">
       <span id="token-error" class="error" role="alert"></span>
@@ -35,6 +32,11 @@
         <span data-i18n="dailySyncToggle">Sync account history daily</span>
       </label>
       <p class="hint" data-i18n="dailySyncToggleHelp">Once a day, reads your YouTube watch and search history from your Google account. Separate from watch-time recording; Sync now in the popup still works when this is off.</p>
+      <details id="advanced"><summary data-i18n="advanced">Advanced connection settings</summary>
+      <label for="endpoint" data-i18n="endpointLabel">Server URL</label>
+      <input id="endpoint" name="endpoint" type="url" required aria-describedby="endpoint-error">
+      <span id="endpoint-error" class="error" role="alert"></span>
+      </details>
       <div class="actions">
         <button type="submit" data-i18n="save">Save</button>
         <button id="test" type="button" class="secondary" data-i18n="test">Test connection</button>

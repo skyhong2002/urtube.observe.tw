@@ -82,7 +82,8 @@ const urtubeT = urtubeZh ? {
 // Static zh overrides: keys match data-i18n attributes in popup/options HTML.
 if (urtubeZh) {
   const staticZh = {
-    popupTitle: 'YouTube 擷取',
+    popupTitle: 'urtube · YouTube 擷取',
+    advanced: '進階連線設定',
     checking: '檢查狀態中…',
     pending: '待送出',
     recording: '觀看時間',

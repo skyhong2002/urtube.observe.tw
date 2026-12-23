@@ -8,13 +8,15 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
   const search = zh ? '搜尋主題' : 'Search topics';
   return `<style>
 .mv-workspace [hidden],.mv-editor .hidden{display:none!important}
-.mv-switch,.mv-topics,.mv-detail .detail-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.mv-switch,.mv-detail .detail-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .mv-switch .seg{margin:0}.mv-switch .seg button{gap:7px}.mv-switch #interests{margin-left:auto}
 #mv-count:not(:empty){border-radius:100px;padding:1px 7px;background:#f5c95e;color:#191407;font-variant-numeric:tabular-nums}
-.mv-sidebar{margin:0 0 16px}.mv-topics{margin-top:10px}.mv-topics #topics{display:contents}
+.mv-sidebar{margin:0 0 16px}.mv-switch #interests{background:none;border-color:transparent;color:var(--ink-2);text-decoration:underline;text-underline-offset:4px}
+.mv-topics{margin-top:10px}.mv-topics>summary{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;cursor:pointer;display:inline-flex;gap:8px;list-style:none;min-height:44px;padding:8px 16px;font-size:14px;color:var(--ink-2)}.mv-topics>summary::-webkit-details-marker{display:none}.mv-topics>summary b{color:var(--ink)}.mv-topics>summary::after{border:solid currentColor;border-width:0 2px 2px 0;content:"";height:6px;margin-top:-3px;transform:rotate(45deg);width:6px}
+.mv-topics>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:12px}.mv-topics #topics{display:contents}
 .mv-workspace .btn{padding:7px 14px;font-size:13px;overflow-wrap:anywhere}
 .mv-topics button[aria-current=true]{background:var(--ink);color:var(--bg)}
-.mv-topics summary{font-size:13px;color:var(--ink-2)}.mv-topics details[open]{flex:1 1 180px}
+.mv-topics #search{flex:1 1 180px}
 .mv-workspace input,.mv-editor input[type=text]{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;min-height:44px;padding:9px 12px;width:100%}
 .mv-detail .detail-top{justify-content:space-between}.mv-detail h2{font-size:21px;margin:0}
 .mv-detail .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mv-detail .chip{background:var(--raised);border-radius:999px;font-size:12px;padding:5px 12px}
@@ -31,7 +33,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
 .mv-editor #selection-count{margin:0 auto 0 0;font-size:13px}.mv-editor .small{font-size:14px;overflow-wrap:anywhere}.mv-editor .choices small{grid-column:1/-1;font-size:12px}
 @media(max-width:600px){
 .mv-editor{margin:auto 0 0;border-radius:16px 16px 0 0;width:100%;max-width:none}.mv-editor-body{padding:16px 14px 4px}.mv-editor .choices{font-size:14px}
-.mv-switch .seg button,.mv-workspace .btn{font-size:13px;padding-inline:10px}.mv-topics{margin-top:6px;gap:6px}.mv-sidebar{margin-bottom:10px}
+.mv-switch .seg button,.mv-workspace .btn{font-size:13px;padding-inline:10px}.mv-sidebar{margin-bottom:10px}
 .mv-switch .seg{flex:1}.mv-switch .seg button{flex:1 1 auto;padding-inline:6px}
 }
 </style>
@@ -39,12 +41,12 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
   <div class="mv-sidebar">
     <div class="mv-switch">
       <div class="seg"><button id="mv-all" aria-current="true">${zh ? '所有成員' : 'Members'}</button><button id="mv-invites" aria-current="false">${zh ? '好友邀請' : 'Requests'} <span id="mv-count">${count || ''}</span></button></div>
-      <button class="btn" id="interests" disabled>${zh ? '選擇興趣' : 'Interests'}</button>
+      <button class="btn" id="interests" disabled>${zh ? '我的配對興趣' : 'My interests'}</button>
     </div>
-    <div id="topic-tools" class="mv-topics" hidden>
-      <div id="topics"></div><button class="btn" id="add">＋ ${zh ? '新增主題' : 'New topic'}</button>
-      <details><summary>${search}</summary><input id="search" type="search" placeholder="${search}" aria-label="${search}"></details>
-    </div>
+    <details id="topic-tools" class="mv-topics" hidden>
+      <summary>${zh ? '比較範圍' : 'Compare by'} <b id="topic-current">${zh ? '所有配對興趣' : 'All my interests'}</b></summary>
+      <div><button class="btn" id="topic-all">${zh ? '所有配對興趣' : 'All my interests'}</button><div id="topics"></div><button class="btn" id="add">＋ ${zh ? '新增主題' : 'New topic'}</button><input id="search" type="search" placeholder="${search}" aria-label="${search}" hidden></div>
+    </details>
     <p id="message" role="alert"></p>
   </div>
   <div class="mv-detail">
@@ -58,7 +60,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
   <div class="mv-editor-body">
     <h2 id="editor-title"></h2>
     <label id="name-label">${zh ? '主題名稱' : 'Topic name'}<input type="text" id="topic-name" maxlength="60" autocomplete="off"></label>
-    <p id="consent" class="muted small hidden">${zh ? '儲存後，其他參與者可依這些興趣找到你。' : 'Saving lets other participants find you through these interests.'}</p>
+    <p id="consent" class="muted small hidden">${zh ? '這些興趣決定合拍度怎麼算，其他參與者也能依它們找到你。' : 'These interests decide how matches are scored, and let other participants find you.'}</p>
     <div class="choices" id="choices"></div>
     <p id="selection-impact" class="small" role="status"></p><p id="form-error" role="alert" tabindex="-1" class="error"></p>
   </div>

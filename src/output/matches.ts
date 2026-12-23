@@ -47,7 +47,8 @@ const matchesStyles = `
   .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
   .mt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) minmax(295px,auto);align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
+  .mt-group{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 12px;margin:26px 0 10px}.mt-group:first-child{margin-top:4px}.mt-group h2{font-size:17px;margin:0}.mt-group span{color:var(--ink-2);font-size:13px}
+  .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) 340px;align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
   .mt-person-link{min-height:44px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
   .mt-avatar{background:var(--raised);border-radius:50%;flex:none;height:48px;object-fit:cover;width:48px}
   .mt-person-link:hover h2{text-decoration:underline}.mt-card .mt-person h2{font-size:16px;margin:0;line-height:1.3}
@@ -155,8 +156,10 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   const blendQuery = card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
   const compact = compactFriendship || Boolean(card.topicMatch);
   const tools = compact ? directoryFriendship(card, lang, returnTo) : '';
+  // Without a score the comparison still shows viewing side by side; say so.
+  const pending = Boolean(card.topicMatch) && score.percentage === null;
   const blend = card.targetPublic || card.relationship.status === 'connected'
-    ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${html(t.memberProfileBlend)}</a>` : '';
+    ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${pending ? lang === 'zh' ? '先比較觀看紀錄' : 'Compare viewing' : html(t.memberProfileBlend)}</a>` : '';
   const actions = compact ? blend : friendshipActions(card, viewerHandle, t, returnTo, false) + blend;
   // The invitation list supplies a topic/channel comparison, independently of the directory's interest score.
   const invitation = !compact && card.relationship.status === 'incoming';
@@ -171,7 +174,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   return `<article class="mt-card"${tools ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${score.percentage ?? -1}"` : ''}>
     <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent"${score.percentage === null ? ' data-empty' : ''}>${score.label}${score.percentage === null ? '' : `<small>${fit}</small>`}</div>${scoreNote}</div></a></div>
     <div class="mt-clues">${clue}${card.disclosure.channel ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
-    <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div>${!blend && compact ? `<span class="mt-blend-note">${lang === 'zh' ? '成為好友後可看合拍分析' : 'Blend opens once you are friends'}</span>` : ''}</div>
+    <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div>${!blend && compact && !pending ? `<span class="mt-blend-note">${lang === 'zh' ? '成為好友後可看合拍分析' : 'Comparison opens once you are friends'}</span>` : ''}</div>
   </article>`;
 }
 
@@ -394,7 +397,9 @@ export function matchingCandidatePage(
     `<a href="${basePath}?range=${range}${card.topicMatch?.selected ? html('&genre=' + card.topicMatch.selected.map(genre => encodeURIComponent(genre)).join('&genre=')) : ''}"${range === comparison.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`).join('')}</nav>`;
   const zh = lang === 'zh';
   // Show only the bounded topic preview and channels already unlocked for this range.
-  const sharedTopics = comparison.topics.items.slice(0, 2).map(item => topicName(item.name, lang));
+  const best = [...card.topicMatch?.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!).slice(0, 2);
+  // Name the interests the score is built from; categories are the fallback.
+  const sharedTopics = best.length ? best.map(detail => genreLabels(lang)[detail.genre]) : comparison.topics.items.slice(0, 2).map(item => topicName(item.name, lang));
   const sharedChannels = comparison.channels.state === 'unlocked'
     ? comparison.channels.items.slice(0, 2).map(item => item.name) : [];
   const noSharedItems = [comparison.topics, comparison.channels, comparison.shortsChannels, comparison.videos]
@@ -423,7 +428,7 @@ export function matchingCandidatePage(
 
   const topicsSubtitle = comparison.topics.state === 'locked'
     ? t.matchesLockedTopics
-    : t.matchesInCommon(comparison.topics.total, card.displayName);
+    : `${t.matchesInCommon(comparison.topics.total, card.displayName)} · ${zh ? '依 YouTube 的影片分類，和上方的配對興趣是兩種分法' : 'YouTube’s own video categories, a different grouping from the matching interests above'}`;
   const emptyLists: string[] = [];
   const sharedList = <T extends CommonItemMeasures>(...args: Parameters<typeof listSection<T>>) => {
     const [title, , list] = args;
@@ -452,7 +457,7 @@ export function matchingCandidatePage(
     interests,
     otherHasNothing ? `<section class="mt-panel mt-no-data"><h2>${zh ? `${html(card.displayName)} 這段期間還沒有紀錄` : `${html(card.displayName)} has no history in this period`}</h2><p>${zh ? '對方匯入紀錄後，這裡會自動出現比較。也可以先換一段期間看看。' : 'The comparison appears here once they import their history. You can also try another period.'}</p></section><details class="mt-solo"><summary>${zh ? '先看我的統計' : 'See my figures'}</summary>${personal}</details>` : personal,
   ].join('');
-  const why = `<section class="mt-panel mt-why"><h2>${score.percentage === null ? t.matchesPercentBreakdown : zh ? `為什麼是 ${score.label}` : `Why ${score.label}`}</h2>${card.topicMatch ? `<p>${zh ? '依兩人整體興趣計算，不受下方期間影響。' : 'Based on both people’s overall interests, whatever the period below.'}</p>` : ''}<div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`;
+  const why = `<section class="mt-panel mt-why"><h2>${score.percentage === null ? t.matchesPercentBreakdown : zh ? `為什麼是 ${score.label}` : `Why ${score.label}`}</h2>${card.topicMatch ? `<p>${zh ? '分數比較的是你們都開放的「配對興趣」，也就是你在配對頁選的那幾類。不受下方期間影響。' : 'The score compares the matching interests you both share, the ones chosen on the Matches page. The period below does not change it.'}</p>` : ''}<div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`;
   const metricToggle = `<div class="mt-metric-bar"><div class="seg" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div><p class="mt-gate">${t.matchesBlendNote}</p></div>`;
   const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}<div class="mt-profile-actions">${card.relationship.status === 'connected' ? `<details><summary>${t.matchesConnectedStatus}</summary>${actions}</details>` : actions}</div>${why}<div class="mt-legend"><span class="mt-key-a">${html(viewerName)}</span><span class="mt-key-b">${html(card.displayName)}</span></div>${ranges}${metricToggle}${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
   return shell(`${card.displayName} · ${t.navMatches}`, body, primaryNav(lang, {
@@ -472,9 +477,9 @@ export const comparisonStyles = `
   .mt-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0 4px}.mt-row-main{padding-right:14px}
   /* The label has its own column, so no bar is squeezed and one scale holds. */
   .mt-cell{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 92px;min-width:0}.mt-cell i{border-radius:4px;display:block;grid-row:1;height:14px;min-width:2px}.mt-cell>span{grid-row:1;font-variant-numeric:tabular-nums;white-space:nowrap}.mt-cell b{font-size:13px}.mt-cell small{color:var(--muted);font-size:12px;margin-left:5px}
-  .mt-cell-a{grid-template-columns:92px minmax(0,1fr)}.mt-cell-a i{background:var(--accent);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--blue);grid-column:1}.mt-cell-b>span{grid-column:2}
-  .mt-legend{display:flex;gap:22px;justify-content:center;margin:22px 0 0}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--accent)}.mt-key-b::before{background:var(--blue)}
-  .mt-clocks>:nth-child(2) .yt-rhythm-sector{fill:var(--blue)}.mt-why>p{margin-top:-6px}
+  .mt-cell-a{grid-template-columns:92px minmax(0,1fr)}.mt-cell-a i{background:var(--data);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--peer);grid-column:1}.mt-cell-b>span{grid-column:2}
+  .mt-legend{display:flex;gap:22px;justify-content:center;margin:22px 0 0}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--data)}.mt-key-b::before{background:var(--blue)}
+  .mt-clocks>:nth-child(2) .yt-rhythm-sector{fill:var(--peer)}.mt-why>p{margin-top:-6px}
   .mt-rank{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;line-height:1.2}.mt-rank b{color:var(--ink);font-size:14px}.mt-rank small{color:var(--muted);font-size:12px}.mt-row>.mt-rank:last-child{align-items:flex-end;text-align:right}
   .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--ink)}.mt-row-main small{color:var(--muted);display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
   .mt-row-main img,.mt-row-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;flex:0 0 36px;font-size:13px;font-weight:700;height:36px;object-fit:cover;place-items:center;width:36px}
@@ -485,7 +490,7 @@ export const comparisonStyles = `
   .mt-clocks{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.mt-clocks .yt-rhythm-clock svg{max-width:300px}.mt-clock-empty{align-items:center;color:var(--muted);display:flex;flex-direction:column;font-size:12px;justify-content:center;min-height:120px;text-align:center}.mt-clock-empty span{color:var(--ink-2);font-weight:700}.mt-clock-empty[hidden]{display:none}
   .mt-week-sub{color:var(--muted);font-size:12px;margin:-8px 0 14px;text-align:center}.mt-week-note{margin:14px auto 0;max-width:620px}
   .mt-week{display:grid;gap:4px}.mt-week-row{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.mt-week-row>span{color:var(--muted);font-size:12px;text-align:center}
-  .mt-bar{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 48px;min-width:0;outline-offset:2px}.mt-bar :is(i,b){grid-row:1}.mt-bar i{background:var(--accent);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{grid-template-columns:48px minmax(0,1fr)}.mt-bar-a i{grid-column:2;justify-self:end}.mt-bar-a b{grid-column:1;text-align:right}.mt-bar-b i{background:var(--blue)}
+  .mt-bar{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 48px;min-width:0;outline-offset:2px}.mt-bar :is(i,b){grid-row:1}.mt-bar i{background:var(--data);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{grid-template-columns:48px minmax(0,1fr)}.mt-bar-a i{grid-column:2;justify-self:end}.mt-bar-a b{grid-column:1;text-align:right}.mt-bar-b i{background:var(--peer)}
   .mt-edges{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-edge{background:var(--raised);border-radius:10px;padding:12px 14px}.mt-edge strong{display:block;font-size:13px;margin:4px 0 2px}.mt-edge small{color:var(--muted);font-size:12px}
   @media(max-width:620px){.mt-cell{gap:6px;grid-template-columns:minmax(0,1fr) 84px}.mt-cell-a{grid-template-columns:84px minmax(0,1fr)}.mt-cell small{margin-left:4px}.mt-row{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:9px 0}.mt-row-main{grid-column:1/-1;padding:0}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
 `;
@@ -521,7 +526,21 @@ export function matchesPage(
   } else {
     const { batch } = state;
     const returnTo = batch.page > 1 ? `/matches?page=${batch.page}` : '/matches';
-    content = `<div class="mt-grid">${batch.cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>
+    const zh = lang === 'zh';
+    // One ranked list, cut where its meaning changes. Order inside a group is
+    // the server's ranking; only waiting requests move to the top.
+    const kind = (card: ActionableMatchingCandidateCard) => card.relationship.status === 'incoming' ? 'waiting'
+      : matchScore(card, lang).percentage === null ? 'pending' : card.topicMatch?.provisional ? 'provisional' : 'scored';
+    const groups = ([
+      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', zh ? '他們想加你為好友' : 'They asked to be your friend'],
+      ['scored', zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
+      ['provisional', zh ? '暫定分數' : 'Provisional scores', zh ? '興趣資料還在整理，分數可能變動' : 'Interest data is still being prepared, so scores may change'],
+      ['pending', zh ? '還沒有分數' : 'No score yet', zh ? '有結果後會自動出現' : 'Scores appear on their own once ready'],
+    ] as const).map(([id, title, note]) => {
+      const cards = batch.cards.filter((card) => kind(card) === id);
+      return cards.length ? `<header class="mt-group"><h2>${title}</h2><span>${note}</span></header><div class="mt-grid" data-match-group="${id}">${cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>` : '';
+    }).join('');
+    content = `${groups}
       ${batch.hasPrevious || batch.hasNext ? `<nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
         ${batch.hasPrevious ? `<a href="/matches?page=${batch.page - 1}">${t.matchesPrevious}</a>` : ''}
         <span class="mt-page">${t.matchesPage(batch.page)}</span>

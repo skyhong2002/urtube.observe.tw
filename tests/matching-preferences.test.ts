@@ -149,14 +149,14 @@ test('privacy page explains optional matching and withdrawal in both languages',
   try {
     const english = await (await app.request('/privacy')).text();
     assert.match(english, /New accounts start with friend discovery and public profiles off/);
-    assert.match(english, /Friends can view your Overview, Insights and Blend/);
+    assert.match(english, /Friends can view your Overview, Insights and your comparison/);
     assert.match(english, /Turning it off removes requests and friendships/);
     assert.match(english, /A public profile stays public until you change its sharing setting/);
     assert.match(english, /History and Recap require your signed-in account or private access key/);
     assert.match(english, /Your sign-in email and search terms are not provided to other members/);
     const chinese = await (await app.request('/privacy?lang=zh')).text();
     assert.match(chinese, /新帳號預設關閉好友探索/);
-    assert.match(chinese, /好友可查看你的總覽、洞察與 Blend/);
+    assert.match(chinese, /好友可查看你的總覽、洞察與合拍分析/);
     assert.match(chinese, /關閉好友探索會撤銷邀請與好友關係/);
     assert.match(chinese, /已公開的頁面仍會保持公開/);
     assert.match(chinese, /觀看紀錄與回顧需要登入本人帳號或持有私人存取金鑰/);

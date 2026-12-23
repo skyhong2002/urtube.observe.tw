@@ -27,7 +27,7 @@ const CAMP_INK: Record<string, string> = {
   white: '#111',
   red: '#fff',
 };
-const CONTENT_COLOR = '#d03b3b';
+const CONTENT_COLOR = 'var(--data)';
 
 const tagLeanStyles = `
   .tl-hero{display:block;margin-top:18px;padding:26px 28px}
@@ -41,8 +41,7 @@ const tagLeanStyles = `
   .tl-stack i{border-radius:4px;display:block;height:100%;min-width:3px;position:relative}
   .tl-stack i b{color:var(--camp-ink,#fff);font-size:12px;font-weight:700;left:8px;line-height:26px;overflow:hidden;position:absolute;white-space:nowrap}
 
-  .tl-rows{display:grid;gap:11px;margin-top:6px}
-  .tl-row{align-items:center;display:grid;gap:10px;grid-template-columns:112px minmax(0,1fr) 128px}
+  .tl-row{align-items:baseline;display:grid;gap:6px 10px;grid-template-columns:minmax(0,1fr) auto}.tl-row-track{grid-column:1/-1}
   .tl-row-label{align-items:center;display:flex;font-size:12.5px;font-weight:650;gap:7px}
   .tl-row-track{background:var(--raised);border-radius:999px;height:9px}
   .tl-row-track i{border-radius:999px 4px 4px 999px;display:block;height:100%;min-width:2px}
@@ -50,8 +49,7 @@ const tagLeanStyles = `
   .tl-row-value strong{color:var(--ink);font-weight:650}
 
   .tl-groups{display:grid;gap:20px;grid-template-columns:1fr;margin-top:20px}
-  .tl-group h3{align-items:center;display:flex;font-size:12px;gap:7px;letter-spacing:.02em;margin:0 0 9px}
-  .tl-group h3 .tl-group-meta{color:var(--muted);font-size:12px;font-weight:600;margin-left:auto;text-align:right}
+  .tl-group-meta{color:var(--muted);font-size:12px;margin:8px 0 2px}
   .tl-channel{align-items:center;border-radius:8px;display:grid;gap:8px;grid-template-columns:24px minmax(0,1fr) 46px;padding:4px 4px 4px 0}
   .tl-channel img,.tl-channel-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;font-size:12px;font-weight:700;height:24px;object-fit:cover;place-items:center;width:24px}
   .tl-channel-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -60,7 +58,7 @@ const tagLeanStyles = `
   .tl-channel-hours{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
   .tl-empty{color:var(--muted);font-size:12px}
   .tl-coverage-bar{background:var(--line-strong);border-radius:4px;display:flex;height:18px;overflow:hidden}
-  .tl-coverage-bar span{background:var(--accent);display:block;height:100%}
+  .tl-coverage-bar span{background:var(--data);display:block;height:100%}
   .tl-coverage-labels{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
   .tl-coverage-help{color:var(--ink-2);font-size:13px;max-width:72ch}
   .tl-coverage-details{border-top:1px solid var(--line);margin-top:20px;padding-top:12px}
@@ -82,10 +80,9 @@ const tagLeanStyles = `
     .tl-hero{align-items:center;display:grid;gap:22px 42px;grid-template-columns:minmax(270px,.78fr) minmax(0,1.22fr)}
     .tl-hero-lead{min-width:0}.tl-hero-title{margin-bottom:18px}
     .tl-hero-stats{border-left:1px solid var(--line);border-top:0;margin-top:0;padding:4px 0 4px 34px}
-    .tl-rows{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .tl-groups{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   }
-  @media(max-width:820px){.tl-row{grid-template-columns:88px minmax(0,1fr) 118px}}
+
 `;
 
 function channelAvatar(channel: { name: string; thumbnailUrl: string }): string {
@@ -157,27 +154,21 @@ function axisSection(
   const rows = groups.map((group) => {
     const share = pct(group.estimatedWatchSeconds, denominator);
     const tip = `${hours(group.estimatedWatchSeconds)} · ${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}`;
-    return `<div class="tl-row" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${tip}`)}">
+    return `<div class="tl-group"><div class="tl-row" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${tip}`)}">
       <span class="tl-row-label"><span class="tl-dot" style="background:${colorOf(group.key)}"></span>${html(t.tagGroups[group.key])}</span>
-      <div class="tl-row-track">${group.estimatedWatchSeconds > 0 ? `<i style="background:${colorOf(group.key)};width:${Math.max(0.5, share).toFixed(1)}%"></i>` : ''}</div>
       <span class="tl-row-value"><strong>${pctLabel(share)}</strong> · ${hours(group.estimatedWatchSeconds)}</span>
-    </div>`;
-  }).join('');
-  // The rows above already say 0%; only groups with channels get a list.
-  const columns = groups.filter((group) => group.topChannels.length).map((group) => `<div class="tl-group">
-    <h3><span class="tl-dot" style="background:${colorOf(group.key)}"></span>${html(t.tagGroups[group.key])}<span class="tl-group-meta">${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}</span></h3>
-    ${group.topChannels.length ? group.topChannels.map((channel) => `<div class="tl-channel">
+      <div class="tl-row-track">${group.estimatedWatchSeconds > 0 ? `<i style="background:${colorOf(group.key)};width:${Math.max(0.5, share).toFixed(1)}%"></i>` : ''}</div>
+    </div>${group.topChannels.length ? `<div class="tl-group-meta">${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}</div>` : ''}${group.topChannels.map((channel) => `<div class="tl-channel">
       ${channelAvatar(channel)}
       <span class="tl-channel-name">${channel.channelId ? `<a href="/channel/${html(channel.channelId)}">${html(channel.name)}</a>` : html(channel.name)}</span>
       <span class="tl-channel-hours">${hours(channel.estimatedWatchSeconds)}</span>
-    </div>`).join('') : `<span class="tl-empty">${t.nothingHere}</span>`}
-  </div>`).join('');
+    </div>`).join('')}</div>`;
+  }).join('');
   const tableRows = groups.map((group) =>
     `<tr><td>${html(t.tagGroups[group.key])}</td><td>${pctLabel(pct(group.estimatedWatchSeconds, denominator))}</td><td>${hours(group.estimatedWatchSeconds)}</td><td>${group.watches}</td><td>${group.watchedChannels}</td></tr>`
   ).join('');
   return `<section class="section"><div class="section-head"><h2>${heading}</h2><span>${sub}</span></div>
-    ${stackedBar}${rows ? `<div class="tl-rows">${rows}</div>` : ''}
-    <div class="tl-groups">${columns}</div>
+    ${stackedBar}<div class="tl-groups">${rows}</div>
     <details class="viz-table"><summary>${t.tableView}</summary><table>
       <thead><tr><th>${t.colGroup}</th><th>${t.colShare}</th><th>${t.colEstTime}</th><th>${t.colVideos}</th><th>${t.colChannels}</th></tr></thead>
       <tbody>${tableRows}</tbody></table></details>
@@ -263,8 +254,8 @@ export function tagLeanSection(
     (key) => CAMP_COLORS[key], t, stackedBar,
   );
   const politics = options.owner
-    ? `${politicalAxis}<p class="tl-visibility">${lang === 'zh' ? '公開個人頁面或加為好友後，對方也看得到這一段。可以到' : 'People can see this section when your profile is public or you are friends. Change that in '}<a href="/account#settings-privacy">${lang === 'zh' ? '隱私與分享' : 'Privacy and sharing'}</a>${lang === 'zh' ? '調整。' : '.'}</p>`
-    : `<details class="tl-political"><summary>${t.tagLeanPolitics}</summary>${politicalAxis}</details>`;
+    ? `<details class="yt-secondary tl-political"><summary>${t.tagLeanPolitics}</summary>${politicalAxis}<p class="tl-visibility">${lang === 'zh' ? '公開個人頁面或加為好友後，對方也看得到這一段。可以到' : 'People can see this section when your profile is public or you are friends. Change that in '}<a href="/account#settings-privacy">${lang === 'zh' ? '隱私與分享' : 'Privacy and sharing'}</a>${lang === 'zh' ? '調整。' : '.'}</p></details>`
+    : `<details class="yt-secondary tl-political"><summary>${t.tagLeanPolitics}</summary>${politicalAxis}</details>`;
   const content = axisSection(
     t.tagLeanContent, t.tagLeanContentSub, data.content, data.totals.estimatedWatchSeconds,
     () => CONTENT_COLOR, t,
@@ -279,7 +270,7 @@ export function tagLeanSection(
     html(provenance.sourceUpdatedAt),
   )} · <a href="${html(provenance.policyUrl)}">${t.tagLeanPolicyLink}</a> · <a href="${html(provenance.reportUrl)}">${t.tagLeanReportLink}</a></p>
     <p class="tl-foot">${t.tagLeanCaveat}</p>`;
-  return `<style>${tagLeanStyles}</style>${hero}${content}${politics}${coverage}${reference ? referenceSection(reference, t) : ''}${foot}`;
+  return `<style>${tagLeanStyles}</style>${hero}<details class="yt-secondary"><summary>${t.tagLeanContent}</summary>${content}</details>${politics}${coverage}${reference ? referenceSection(reference, t) : ''}${foot}`;
 }
 
 export function tagLeanPage(ownerName: string, data: TagLeanData, options: TagLeanPageOptions): string {

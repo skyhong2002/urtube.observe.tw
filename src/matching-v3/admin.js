@@ -44,10 +44,18 @@ function renderUsers() {
   const query = $('search').value.toLowerCase();
   const filter = $('state-filter')?.value || '';
   const users = data.users.filter(u => u.handle.toLowerCase().includes(query)
-      && (!filter || (filter === 'attention' ? needsAttention(u) : filter === 'none' ? !u.job : u.job?.state === filter)))
+      && (!filter || (filter === 'active' ? ['running', 'queued', 'failed'].includes(u.job?.state) || Boolean(query) : filter === 'attention' ? needsAttention(u) : filter === 'none' ? !u.job : u.job?.state === filter)))
     .sort((a, b) => order(a) - order(b));
   $('users').replaceChildren();
-  $('no-users').hidden = users.length > 0;
+  // Idle accounts are counted, not listed; searching still finds them.
+  const idle = filter === 'active' && !query ? data.users.length - users.length : 0;
+  $('folded').hidden = !idle;
+  if (idle) {
+    const done = data.users.filter(u => u.job?.state === 'done').length, all = node('button', t('列出所有帳號', 'List all accounts'));
+    all.addEventListener('click', () => { $('state-filter').value = ''; renderUsers(); $('state-filter').focus(); });
+    $('folded').replaceChildren(node('span', t(`另有 ${done} 個工作完成、${idle - done} 個尚未排程。`, `${done} finished and ${idle - done} unscheduled accounts are not listed. `)), all);
+  }
+  $('no-users').hidden = users.length > 0 || idle > 0;
   for (const user of users) {
     const job = user.job, p = job?.progress;
     const phase = node('div', p ? `${labels[p.phase] || p.phase} · ${number(p.processed)} / ${number(p.total)}`
@@ -93,9 +101,14 @@ function render() {
   $('attention').textContent = [
     fresh ? t('背景工作正常', 'Worker responding') : t('尚無近期心跳，請檢查服務', 'No recent heartbeat. Check the worker.'),
     t(`${attention} 個帳號失敗或等待重試`, `${attention} accounts failed or awaiting retry`),
-    failedCalls ? t(`近 5 分鐘 ${failedCalls} 次操作失敗，見下方最近操作`, `${failedCalls} failed operations in 5 minutes, see recent operations`) : '',
   ].filter(Boolean).join(' · ');
-  $('attention').className = fresh && !attention && !failedCalls ? 'good' : 'warn';
+  $('attention').className = fresh && !attention ? 'good' : 'warn';
+  $('failures').hidden = !failedCalls;
+  if (failedCalls) {
+    const latest = data.operations.find(event => event.status === 'failed');
+    const link = node('a', t('查看該筆操作', 'See the operation')); link.href = latest ? '#failed-operation' : '#recent';
+    $('failures').replaceChildren(node('span', t(`近 5 分鐘 ${failedCalls} 次操作失敗`, `${failedCalls} failed operations in 5 minutes`) + (latest ? ` · ${labels[latest.kind] || latest.kind}${latest.error ? ` · ${latest.error}` : ''} ` : ' ')), link);
+  }
   for (const [label, value, note] of [
     [t('尚待完成工作', 'Pending jobs'), data.users.filter(u => u.job?.state !== 'done').length, t('含未排程、等待、處理中與失敗','Unscheduled, queued, running and failed')],
     [t('有可用類別的輪廓', 'Usable profiles'), data.users.filter(u => u.usable).length, t(`共 ${data.users.length} 個使用者`, `${data.users.length} accounts total`)],
@@ -118,6 +131,8 @@ function render() {
   }
   renderUsers(); $('events').replaceChildren();
   for (const event of data.operations) row($('events'), [date(event.started_at), labels[event.kind] || event.kind, `${number(event.valid_items ?? (event.status === 'success' ? event.items : 0))} / ${number(event.items)}`, event.status === 'running' && data.now - event.started_at > 180000 ? t('中斷／逾時','Interrupted / timed out') : (labels[event.status] || event.status) + (event.error ? ` · ${event.error}` : ''), event.finished_at ? `${((event.finished_at - event.started_at) / 1000).toFixed(1)} ${t('秒', 's')}` : '–', tokenText(event), timingText(event), rateText(event)]);
+  const failed = data.operations.findIndex(event => event.status === 'failed');
+  if (failed >= 0) { $('events').rows[failed].id = 'failed-operation'; $('events').rows[failed].classList.add('failed'); }
 }
 function timingText(event) {
   const u = event.usage_json ? JSON.parse(event.usage_json) : null;

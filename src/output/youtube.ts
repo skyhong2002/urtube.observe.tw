@@ -164,14 +164,15 @@ function finding(text: string): string {
   return text ? `<p class="yt-finding">${text}</p>` : '';
 }
 
-function rhythmFinding(data: YoutubeDashboardData, t: Messages): string {
-  const peak = [...data.hourly].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds || b.watches - a.watches)[0];
-  const total = data.hourly.reduce((sum, entry) => sum + entry.estimatedWatchSeconds, 0);
+function rhythmFinding(data: YoutubeDashboardData, t: Messages, metric: 'watches' | 'estimatedWatchSeconds'): string {
+  const peak = [...data.hourly].sort((a, b) => b[metric] - a[metric] || a.hour - b.hour)[0];
+  const total = data.hourly.reduce((sum, entry) => sum + entry[metric], 0);
   if (!peak || !total) return '';
-  const night = data.hourly.filter((entry) => entry.hour >= 18).reduce((sum, entry) => sum + entry.estimatedWatchSeconds, 0) / total;
+  const night = data.hourly.filter((entry) => entry.hour >= 18).reduce((sum, entry) => sum + entry[metric], 0) / total;
+  const byTime = metric === 'estimatedWatchSeconds';
   return t.htmlLang === 'zh-Hant'
-    ? `<strong>${t.hourRange(peak.hour)}</strong> 看得最久，晚上六點後占 ${Math.round(night * 100)}%。`
-    : `Most time goes to <strong>${t.hourRange(peak.hour)}</strong>; ${Math.round(night * 100)}% is after 6 pm.`;
+    ? `<strong>${t.hourRange(peak.hour)}</strong> ${byTime ? '看得最久' : '最常打開影片'}，晚上六點後占 ${Math.round(night * 100)}%。`
+    : `${byTime ? 'Most time goes to' : 'You start the most videos at'} <strong>${t.hourRange(peak.hour)}</strong>; ${Math.round(night * 100)}% is after 6 pm.`;
 }
 
 function rhythmSection(data: YoutubeDashboardData, t: Messages, owner = false): string {
@@ -205,12 +206,12 @@ function rhythmSection(data: YoutubeDashboardData, t: Messages, owner = false): 
       <button type="button" data-rhythm-metric="watches" aria-pressed="true">${t.rhythmWatches}</button>
       <button type="button" data-rhythm-metric="estimatedWatchSeconds" aria-pressed="false">${t.rhythmTime}</button>
     </div></div>
-    ${finding(rhythmFinding(data, t))}${quality}
+    ${(['watches', 'estimatedWatchSeconds'] as const).map((metric) => `<div data-rhythm-finding="${metric}"${metric === 'watches' ? '' : ' hidden'}>${finding(rhythmFinding(data, t, metric))}</div>`).join('')}${quality}
     <div class="yt-rhythm-clocks">${rhythmClock(data.hourly, 'watches', t.rhythmWatches, t)}${rhythmClock(data.hourly, 'estimatedWatchSeconds', t.rhythmTime, t)}</div>
     <details class="viz-table"><summary>${t.tableView}</summary><table>
       <thead><tr><th>${t.colHour}</th><th>${t.colVideos}</th><th>${t.colEstTime}</th></tr></thead>
       <tbody>${tableRows}</tbody></table></details>
-    <script>(()=>{const root=document.currentScript?.closest('section');if(!root)return;const toggle=root.querySelector('.yt-metric-toggle');const buttons=[...root.querySelectorAll('[data-rhythm-metric]')];const panels=[...root.querySelectorAll('[data-rhythm-panel]')];const wide=matchMedia('(min-width:900px)');let metric='watches';const apply=(next)=>{metric=next;toggle.hidden=wide.matches;for(const panel of panels)panel.hidden=!wide.matches&&panel.dataset.rhythmPanel!==metric;for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.rhythmMetric===metric))};for(const button of buttons)button.addEventListener('click',()=>apply(button.dataset.rhythmMetric));wide.addEventListener('change',()=>apply(metric),{signal:window.urtubePageController.signal});apply(metric)})();</script>
+    <script>(()=>{const root=document.currentScript?.closest('section');if(!root)return;const toggle=root.querySelector('.yt-metric-toggle');const buttons=[...root.querySelectorAll('[data-rhythm-metric]')];const panels=[...root.querySelectorAll('[data-rhythm-panel]')];const notes=[...root.querySelectorAll('[data-rhythm-finding]')];const apply=(metric)=>{for(const panel of panels)panel.hidden=panel.dataset.rhythmPanel!==metric;for(const note of notes)note.hidden=note.dataset.rhythmFinding!==metric;for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.rhythmMetric===metric))};for(const button of buttons)button.addEventListener('click',()=>apply(button.dataset.rhythmMetric));apply('watches')})();</script>
   </section>`;
 }
 
@@ -498,7 +499,7 @@ export const rhythmClockStyles = `
   .yt-rhythm-clocks{margin:4px auto 8px;max-width:460px}
   .yt-rhythm-clock{margin:0;min-width:0;text-align:center}.yt-rhythm-clock[hidden]{display:none}.yt-rhythm-clock svg{display:block;margin:auto;max-width:420px;overflow:visible;width:100%}
   .yt-rhythm-spokes line{stroke:var(--line-strong);stroke-width:1}.yt-rhythm-spokes .yt-rhythm-major{stroke:var(--muted);stroke-width:1.4}
-  .yt-rhythm-sector{fill:var(--accent);outline:none;transition:fill .15s}.yt-rhythm-sector:hover,.yt-rhythm-sector:focus{fill:#e66767}
+  .yt-rhythm-sector{fill:var(--data);outline:none;transition:fill .15s}.yt-rhythm-sector:hover,.yt-rhythm-sector:focus{fill:var(--data-hover)}
   .yt-rhythm-clock circle{fill:var(--ink)}.yt-rhythm-hours{fill:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.yt-rhythm-hours text{text-anchor:middle}
   .yt-rhythm-clock figcaption{color:var(--ink-2);font-size:12px;font-weight:700;letter-spacing:.08em;margin-top:5px;text-transform:uppercase}
   .yt-rhythm-quality{align-items:flex-start;background:rgba(208,59,59,.08);border:1px solid rgba(230,103,103,.28);border-radius:12px;display:flex;gap:12px;margin:0 0 20px;padding:14px 16px}
@@ -525,9 +526,10 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-figure>span{color:var(--ink-2);display:block;font-size:14px;margin-top:10px}
   .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-dashboard-content>.yt-highlights{margin:0 0 34px}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
   .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
-  .yt-recap-save{margin-top:14px}.yt-recap-save p{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .yt-recap-save:not([hidden]){align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:20px 32px;grid-template-columns:minmax(0,230px) minmax(0,1fr);margin-top:14px;padding:22px}.yt-recap-save canvas{border:1px solid var(--line-strong);border-radius:12px;height:auto;width:100%}.yt-recap-save h2{font-size:22px;margin:0 0 6px}.yt-recap-save p{color:var(--ink-2);font-size:14px;margin:0 0 16px;max-width:460px}@media(max-width:560px){.yt-recap-save:not([hidden]){grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.yt-recap-save canvas{max-width:240px}}
+  .yt-recap-cover{align-items:end;display:flex;gap:3px;height:96px;margin:22px -26px -24px}.yt-recap-cover i{background:#ffffff38;border-radius:3px 3px 0 0;flex:1 1 0;min-width:1px}
   .yt-hero-lead{font-size:17px;line-height:1.55;margin:14px 0 0}.yt-hero-lead strong{display:inline;font-weight:700;letter-spacing:0}.yt-hero-lead a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:3px}
-  .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--accent);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i:hover{background:#ee7d7d}
+  .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--data);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i:hover{background:var(--data-hover)}
   .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:12px;gap:8px;justify-content:space-between;margin-top:6px}
   .yt-hero-stats{display:grid;gap:14px 20px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}.yt-hero-stats .yt-stat span{font-weight:500;letter-spacing:0;text-transform:none}
   .yt-hero-foot{color:var(--muted);font-size:13px;margin-top:10px}
@@ -578,11 +580,11 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-short-stack-compact{height:112px}
   .yt-short-stack-col{background:var(--raised);border-radius:3px 3px 0 0;display:flex;flex:1 1 4px;justify-content:stretch;min-width:2px;overflow:hidden;position:relative}
   .yt-short-stack-col i{align-self:end;background:var(--accent);display:block;min-height:1px;width:100%}
-  .yt-short-stack-legend{display:flex;gap:20px;justify-content:center;margin-top:12px}.yt-short-stack-legend span{align-items:center;color:var(--muted);display:flex;font-size:12px;gap:6px}.yt-short-stack-legend i{background:var(--accent);border-radius:2px;height:10px;width:10px}.yt-short-stack-legend span+span i{background:#55534e;border:0}
+  .yt-short-stack-legend{display:flex;gap:20px;justify-content:center;margin-top:12px}.yt-short-stack-legend span{align-items:center;color:var(--muted);display:flex;font-size:12px;gap:6px}.yt-short-stack-legend i{background:var(--data);border-radius:2px;height:10px;width:10px}.yt-short-stack-legend span+span i{background:#55534e;border:0}
   .yt-short-stack-legend .yt-short-total-key i{background:var(--ink-2);border:0}
 
-  .yt-watch-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-top:10px}.yt-watch-legend span{display:flex;align-items:center;gap:5px}.yt-watch-legend i{width:9px;height:9px;border-radius:2px}.yt-watch-regular{background:#a8a399}.yt-watch-short{background:var(--accent)}.yt-watch-live{background:#4f9fc4}.yt-watch-unknown{background:#66635c}.yt-short-absolute-col>span>i{display:block;width:100%;flex-shrink:0}
-  .yt-short-absolute{align-items:end;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px);display:flex;gap:2px;height:190px;overflow:hidden}.yt-short-absolute-col{align-items:end;display:flex;flex:1 1 0;height:100%;justify-content:center;min-width:0}.yt-short-absolute-col>span{max-width:44px}.yt-short-absolute-col>span{border-radius:3px 3px 0 0;display:flex;flex-direction:column;overflow:hidden;width:100%}.yt-short-absolute-col .yt-short-segment,.yt-short-absolute-col .yt-regular-segment{display:block;width:100%}.yt-short-absolute-col .yt-short-segment{background:var(--accent)}.yt-short-absolute-col .yt-regular-segment{background:#55534e}.yt-short-absolute-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
+  .yt-watch-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-top:10px}.yt-watch-legend span{display:flex;align-items:center;gap:5px}.yt-watch-legend i{width:9px;height:9px;border-radius:2px}.yt-watch-regular{background:var(--data)}.yt-watch-short{background:var(--peer)}.yt-watch-live{background:#4f9fc4}.yt-watch-unknown{background:#66635c}.yt-short-absolute-col>span>i{display:block;width:100%;flex-shrink:0}
+  .yt-short-absolute{align-items:end;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px);display:flex;gap:2px;height:190px;overflow:hidden}.yt-short-absolute-col{align-items:end;display:flex;flex:1 1 0;height:100%;justify-content:center;min-width:0}.yt-short-absolute-col>span{max-width:44px}.yt-short-absolute-col>span{border-radius:3px 3px 0 0;display:flex;flex-direction:column;overflow:hidden;width:100%}.yt-short-absolute-col .yt-short-segment,.yt-short-absolute-col .yt-regular-segment{display:block;width:100%}.yt-short-absolute-col .yt-short-segment{background:var(--data)}.yt-short-absolute-col .yt-regular-segment{background:#55534e}.yt-short-absolute-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
 
   .yt-short-dual-label{align-items:center;color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin:12px 0 5px}.yt-short-dual-label strong{color:var(--ink-2);font-size:12px;font-weight:650;text-transform:uppercase}
   .yt-short-volume{align-items:end;display:flex;gap:2px;height:64px}.yt-short-volume-col{align-items:end;display:flex;flex:1 1 4px;height:100%;min-width:2px}.yt-short-volume-col i{background:var(--ink-2);border-radius:2px 2px 0 0;display:block;opacity:.72;width:100%}
@@ -590,7 +592,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-short-compare-summary{align-items:baseline;display:flex;gap:10px;margin:-4px 0 18px}.yt-short-compare-summary>strong{color:var(--accent-text);font-size:34px;letter-spacing:-.04em}.yt-short-compare-summary small{font-size:14px;margin-left:2px}.yt-short-compare-summary>span{color:var(--muted);font-size:12px}
   .yt-short-compare{display:grid;gap:14px;grid-template-columns:1fr}.yt-short-compare-card{background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:16px}
   .yt-short-compare-head{align-items:start;display:flex;justify-content:space-between}.yt-short-compare-head span strong,.yt-short-compare-head span small{display:block}.yt-short-compare-head span strong{font-size:13px}.yt-short-compare-head span small{color:var(--muted);font-size:12px;margin-top:3px}.yt-short-compare-head>b{font-size:28px;letter-spacing:-.04em}
-  .yt-short-compare-track{background:var(--surface);border-radius:999px;height:12px;margin:16px 0 8px;overflow:hidden}.yt-short-compare-track i{background:var(--accent);border-radius:999px;display:block;height:100%}
+  .yt-short-compare-track{background:var(--surface);border-radius:999px;height:12px;margin:16px 0 8px;overflow:hidden}.yt-short-compare-track i{background:var(--data);border-radius:999px;display:block;height:100%}
   .yt-short-compare-meta{color:var(--muted);display:flex;font-size:12px;justify-content:space-between}
 
   .yt-short-heat-wrap{overflow-x:auto;padding-bottom:5px}.yt-short-heat-head,.yt-short-heat{display:grid;gap:5px;grid-template-columns:52px repeat(12,minmax(42px,1fr));min-width:680px}.yt-short-heat-head{color:var(--muted);font-size:12px;margin-bottom:5px;text-align:center}.yt-short-heat-head>span:first-child{text-align:left}
@@ -647,7 +649,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-recap-grid{display:grid;gap:14px}
   .yt-recap-grid .yt-recap-chapter.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;justify-content:flex-end;margin:0;overflow:hidden;padding:22px}
   .yt-recap-figure>strong{-webkit-box-orient:vertical;-webkit-line-clamp:3;display:-webkit-box;overflow:hidden;font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 8px;overflow-wrap:anywhere;padding-bottom:.14em}.yt-recap-chapter h2.eyebrow{color:var(--ink-2);font-size:14px;font-weight:600;letter-spacing:0;margin:0;text-transform:none}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
-  .yt-recap-grid .yt-recap-chapter.section.is-lead{background:var(--accent);border-color:var(--accent);padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
+  .yt-recap-grid .yt-recap-chapter.section.is-lead{background:radial-gradient(120% 160% at 100% 0,#7a3fa8 0,#5b3ea3 38%,#2c2250 78%);border-color:#6b55b8;padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
   .yt-recap-thumb{display:block;height:210px;margin:-22px -22px 20px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
   .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:34px;height:132px;object-fit:cover;place-items:center;width:132px}
   @media(min-width:900px){
@@ -655,14 +657,14 @@ const dashboardStyles = `${rhythmClockStyles}
     .yt-hero-trend{margin-top:0}
     .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-hero>.yt-highlights{margin-top:14px}.yt-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}
     .yt-topics-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
-    .yt-rhythm-clocks{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
+    .yt-chapter[data-chapter=when]:not([hidden]){align-items:start;display:grid;gap:0 56px;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.yt-chapter[data-chapter=when]>:is(.yt-chapter-head,.yt-secondary),.yt-chapter[data-chapter=when]>.section:nth-of-type(n+3){grid-column:1/-1}
     .yt-rhythm-clock svg{max-width:320px}
     .yt-channels,.yt-top-videos{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-short-compare{grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-mix{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-history-day-rows{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel,.is-half){grid-column:span 3}
-    .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:40px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
+    .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:48px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-cover{height:190px;margin:0 -26px -24px 0}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
   }
   @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:8px;grid-template-columns:32px minmax(0,1fr) auto}.yt-video-copy p{display:none}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
 `;
@@ -806,7 +808,7 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
   const knownSeconds = data.shortFormDaily.reduce((sum, day) => sum + day.knownDurationWatchSeconds, 0);
   const zh = t.htmlLang === 'zh-Hant';
   const day = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'UTC', month: 'long', day: 'numeric', weekday: 'short', ...(iso.slice(0, 4) === data.generatedAt.slice(0, 4) ? {} : { year: 'numeric' as const }) }).format(new Date(`${iso}T00:00:00Z`));
-  const chapter = (eyebrow: string, figure: string, copy: string, picture = '', kind = '') => `<section class="section yt-recap-chapter${kind ? ` is-${kind}` : ''}">${picture}<div class="yt-recap-figure"><h2 class="eyebrow">${html(eyebrow)}</h2><strong>${html(figure)}</strong></div><div class="yt-recap-copy"><p>${html(copy)}</p></div></section>`;
+  const chapter = (eyebrow: string, figure: string, copy: string, picture = '', kind = '', extra = '') => `<section class="section yt-recap-chapter${kind ? ` is-${kind}` : ''}">${picture}<div class="yt-recap-figure"><h2 class="eyebrow">${html(eyebrow)}</h2><strong>${html(figure)}</strong>${extra ? `<p>${html(copy)}</p></div>${extra}` : `</div><div class="yt-recap-copy"><p>${html(copy)}</p></div>`}</section>`;
   const shortShare = knownSeconds ? shortSeconds / knownSeconds * 100 : 0;
   // "0%" reads as "none" even when there was some.
   const shortFigure = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'Under 1%') : `${Math.round(shortShare)}%`;
@@ -828,9 +830,12 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
   const pct = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
   const moveCopy = (move: typeof moves[number]) => zh ? `從前半段的 ${pct(move.before)} 到後半段的 ${pct(move.after)}。` : `From ${pct(move.before)} in the first half to ${pct(move.after)} in the second.`;
   const total = hours(data.stats.estimatedWatchSeconds);
+  const { bars: coverBars } = trendBars(data.daily, t);
+  const coverMax = Math.max(1, ...coverBars.map((bar) => bar.estimatedWatchSeconds));
+  const cover = coverBars.length < 3 ? '' : `<div class="yt-recap-cover" aria-hidden="true">${coverBars.map((bar) => `<i style="height:${Math.max(3, bar.estimatedWatchSeconds / coverMax * 100).toFixed(1)}%"></i>`).join('')}</div>`;
   const chapters = [
     chapter(zh ? '這段期間，你看了' : 'In this period you watched', total,
-      zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead'),
+      zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead', cover),
     topVideo ? chapter(t.recapVideoTitle, topVideo.title, zh ? `回來看了 ${topVideo.watches} 次，共 ${hours(topVideo.estimatedWatchSeconds)}。` : `You came back ${topVideo.watches} times, ${hours(topVideo.estimatedWatchSeconds)} in total.`,
       topVideo.thumbnailUrl ? `<img class="yt-recap-thumb" src="${html(topVideo.thumbnailUrl)}" alt="" loading="lazy" width="320" height="180">` : '', 'video') : '',
     topChannel ? chapter(t.recapChannelTitle, topChannel.name, zh ? `${topChannel.watches} 次，共 ${hours(topChannel.estimatedWatchSeconds)}。` : `${topChannel.watches} watches, ${hours(topChannel.estimatedWatchSeconds)} in total.`,
@@ -842,24 +847,38 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
     knownSeconds ? chapter(zh ? '短影音占比' : 'Short-form share', shortFigure, zh ? `約 ${hours(shortSeconds)}，以片長 3 分鐘內推估。` : `About ${hours(shortSeconds)}, estimated from videos up to 3 minutes.`) : '',
   ].join('');
   // The card is drawn in this browser from the figures above; nothing is sent.
-  const card = JSON.stringify({ range: t.ranges[data.range], total, title: t.recapTitle, file: `urtube-recap-${data.range}.png`,
+  const card = JSON.stringify({ range: t.ranges[data.range], total, title: t.recapTitle, file: `urtube-recap-${data.range}.png`, bars: coverBars.map((bar) => Math.round(bar.estimatedWatchSeconds / coverMax * 100) / 100),
     lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [zh ? '越看越多' : 'Growing on you', riser?.name], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
-  const download = `<div class="yt-recap-save"><button type="button" class="btn" data-recap-card hidden>${zh ? '下載回顧圖卡' : 'Download recap card'}</button><p data-recap-note hidden>${zh ? '圖卡在你的瀏覽器產生，不會上傳，也不會公開。' : 'The card is made in your browser. It is not uploaded or published.'}</p><script>(()=>{
-    const root=document.currentScript.parentElement,button=root.querySelector('button'),data=${card};
-    if(!HTMLCanvasElement.prototype.toBlob)return;
-    button.hidden=false;root.querySelector('[data-recap-note]').hidden=false;
-    button.addEventListener('click',()=>{
-      const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1350;const c=canvas.getContext('2d'),font=getComputedStyle(document.body).fontFamily;
-      const fit=(text,size,weight,max)=>{do{c.font=weight+' '+size+'px '+font;size-=2}while(size>24&&c.measureText(text).width>max);while(c.measureText(text).width>max)text=text.slice(0,-2)+'…';return text};
-      c.fillStyle='#0d0d0c';c.fillRect(0,0,1080,1350);c.fillStyle='#d03b3b';c.fillRect(0,0,1080,560);
-      c.fillStyle='#fff';c.fillText(fit(data.title+' · '+data.range,40,600,920),80,130);c.fillText(fit(data.total,220,750,920),72,420);
-      data.lines.forEach(([label,value],index)=>{const y=670+index*160;c.fillStyle='#b8b5ad';c.fillText(fit(label,30,500,920),80,y);c.fillStyle='#f4f2ee';c.fillText(fit(value,52,700,920),80,y+66)});
-      c.fillStyle='#8a877f';c.fillText(fit('urtube',30,600,400),80,1310);
-      canvas.toBlob(blob=>{const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=data.file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)});
-    });
-  })();</script></div>`;
-  return `<section class="yt-recap-intro"><h2>${t.recapTitle}</h2><p>${t.recapSub(t.ranges[data.range])}</p>${download}</section><div class="yt-recap-grid">${chapters}</div>`;
+  const download = `<section class="yt-recap-save" data-recap-card hidden><canvas width="1080" height="1350" role="img" aria-label="${zh ? '回顧圖卡預覽' : 'Recap card preview'}"></canvas><div><h2>${zh ? '把這段故事帶走' : 'Take this story with you'}</h2><p>${zh ? '圖卡在你的瀏覽器產生，不會上傳，也不會公開。要不要分享由你決定。' : 'The card is made in your browser. It is not uploaded or published; sharing it is up to you.'}</p><button type="button" class="btn btn-primary">${zh ? '下載回顧圖卡' : 'Download recap card'}</button></div><script>(()=>{
+    const root=document.currentScript.parentElement,canvas=root.querySelector('canvas'),data=${card};
+    if(!canvas.toBlob)return;
+    const c=canvas.getContext('2d'),font=getComputedStyle(document.body).fontFamily;
+    const fit=(text,size,weight,max)=>{do{c.font=weight+' '+size+'px '+font;size-=2}while(size>24&&c.measureText(text).width>max);while(c.measureText(text).width>max)text=text.slice(0,-2)+'…';return text};
+    c.fillStyle='#0d0d0c';c.fillRect(0,0,1080,1350);
+    const cover=c.createRadialGradient(1080,0,0,1080,0,1250);cover.addColorStop(0,'#7a3fa8');cover.addColorStop(.4,'#5b3ea3');cover.addColorStop(1,'#2c2250');c.fillStyle=cover;c.fillRect(0,0,1080,600);
+    c.fillStyle='rgba(255,255,255,.22)';const step=1080/data.bars.length;data.bars.forEach((value,index)=>c.fillRect(index*step+2,600-value*190,Math.max(1,step-4),value*190));
+    c.fillStyle='#fff';c.fillText(fit(data.title+' · '+data.range,40,600,920),80,120);c.fillText(fit(data.total,210,750,920),72,350);
+    data.lines.forEach(([label,value],index)=>{const y=700+index*150;c.fillStyle='#b8b5ad';c.fillText(fit(label,30,500,920),80,y);c.fillStyle='#f4f2ee';c.fillText(fit(value,52,700,920),80,y+62)});
+    c.fillStyle='#8a877f';c.fillText(fit('urtube',30,600,400),80,1310);root.hidden=false;
+    root.querySelector('button').addEventListener('click',()=>canvas.toBlob(blob=>{const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=data.file;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}));
+  })();</script></section>`;
+  return `<section class="yt-recap-intro"><h2>${t.recapTitle}</h2><p>${t.recapSub(t.ranges[data.range])}</p></section><div class="yt-recap-grid">${chapters}</div>${download}`;
 }
+
+// Each chapter becomes a tab. Without scripts all three stay on one page and
+// the same links jump between them.
+const chapterScript = `(()=>{const nav=document.currentScript.previousElementSibling,root=nav.parentElement,signal=window.urtubePageController?.signal;
+  const links=[...nav.querySelectorAll('a')],all=()=>[...root.querySelectorAll('[data-chapter]')];
+  const show=(id,move)=>{if(!links.some(link=>link.hash==='#'+id))id=links[0].hash.slice(1);window.urtubeChapter=id;
+    for(const chapter of all())chapter.hidden=chapter.dataset.chapter!==id;
+    for(const link of links)link.hash==='#'+id?link.setAttribute('aria-current','true'):link.removeAttribute('aria-current');
+    if(move&&root.getBoundingClientRect().top<0)root.scrollIntoView();window.dispatchEvent(new Event('resize'))};
+  root.addEventListener('click',event=>{const link=event.target.closest?.('a[href*="#"]');if(!link||event.metaKey||event.ctrlKey||event.shiftKey||link.pathname!==location.pathname||!links.some(item=>item.hash===link.hash))return;
+    event.preventDefault();history.replaceState(history.state,'',link.hash);show(link.hash.slice(1),true)},{signal});
+  addEventListener('hashchange',()=>show(location.hash.slice(1),true),{signal});
+  const start=()=>show(location.hash.slice(1)||window.urtubeChapter||'',false);
+  document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):queueMicrotask(start);
+})();`;
 
 export type YoutubeDashboardPageKind = 'overview' | 'insights' | 'history' | 'recap';
 
@@ -965,7 +984,7 @@ export function youtubeDashboardPage(
   const trendName = zh ? { day: '每日', week: '每週', month: '每月' }[trendUnit] : trendUnit;
   const trendMax = Math.max(1, ...trend.map((bar) => bar.estimatedWatchSeconds));
   const heroTrend = trend.length < 2 ? '' : `<div class="yt-hero-trend"><div class="yt-hero-trend-bars" role="img" aria-label="${html(zh ? `${trendName}觀看時間，最高 ${hours(trendMax)}` : `Watch time per ${trendUnit}, peak ${hours(trendMax)}`)}">${trend.map((bar) => `<i style="height:${Math.max(bar.estimatedWatchSeconds ? 3 : 0, bar.estimatedWatchSeconds / trendMax * 100).toFixed(1)}%" data-tip="${html(bar.label)}" data-tip-label="${hours(bar.estimatedWatchSeconds)}"></i>`).join('')}</div>
-      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label.split(' – ')[0])}</span><span>${zh ? `${trendName}觀看時間` : `watch time per ${trendUnit}`}</span><span>${html(trend.at(-1)!.label.split(' – ').at(-1))}</span></div></div>`;
+      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label.split(' – ')[0])}</span><span>${zh ? `${trendName}觀看時間，最高 ${hours(trendMax)}` : `per ${trendUnit}, peak ${hours(trendMax)}`}</span><span>${html(trend.at(-1)!.label.split(' – ').at(-1))}</span></div></div>`;
   const hero = `<section class="card yt-hero">
     <div class="yt-hero-figure">
       <strong>${heroHours === null ? '—' : new Intl.NumberFormat('en').format(heroHours)}<em>${t.heroHoursUnit}</em></strong>
@@ -1109,14 +1128,14 @@ export function youtubeDashboardPage(
     { id: 'interests', title: zh ? '興趣' : 'Interests', question: zh ? '在看什麼、最近怎麼變' : 'What you watch, and what is changing',
       body: (options.shiftsHtml ?? '') + topicDynamics(data, t)
         + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
-        + (options.v3Html ?? '') + secondary(t.keywords, keywords) + evolution },
+        + evolution + secondary(zh ? '各類興趣的代表詞' : 'Typical terms per interest', options.v3Html ?? '') + secondary(t.keywords, keywords) },
     { id: 'sources', title: zh ? '頻道' : 'Channels', question: zh ? '看了哪些類型、多大的頻道' : 'What kind of channels, and how big',
       body: channelChase(data, t) + (options.insightsHtml ?? '') + (options.popularity ? secondary(zh ? '頻道規模與影片熱門程度' : 'Channel size and video popularity', popularitySection(options.popularity, lang)) : '') },
   ].filter((chapter) => chapter.body);
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
-    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav>${insightHighlights ? `<div class="yt-highlights">${insightHighlights}</div>` : ''}`
-      + chapters.map((chapter) => `<div class="yt-chapter" id="${chapter.id}"><header class="yt-chapter-head"><h2>${chapter.title}</h2><p>${chapter.question}</p></header>${chapter.body}</div>`).join('');
+    : `<nav class="yt-chapters" aria-label="${zh ? '本頁內容' : 'On this page'}">${chapters.map((chapter) => `<a href="#${chapter.id}">${chapter.title}</a>`).join('')}</nav><script>${chapterScript}</script>${insightHighlights ? `<div class="yt-highlights">${insightHighlights}</div>` : ''}`
+      + chapters.map((chapter) => `<div class="yt-chapter" id="${chapter.id}" data-chapter="${chapter.id}"><header class="yt-chapter-head"><h2>${chapter.title}</h2><p>${chapter.question}</p></header>${chapter.body}</div>`).join('');
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t);
   // A private page is not a private default, and friends may still have access.
