@@ -464,7 +464,9 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     return problemPage(c, status, {
       title: zh ? '登入沒有完成' : 'Sign-in did not finish',
       paragraphs: [presentationError(null, langOf(c), 'login'),
-        zh ? '常見原因是登入頁停留太久，或在另一個分頁完成。你的帳號與紀錄都沒有變動。' : 'Usually the Google page was open too long, or was finished in another tab. Nothing in your account changed.'],
+        status === 503
+          ? (zh ? 'Google 登入目前無法使用，通常幾分鐘內會恢復。你的帳號與紀錄都沒有變動。' : 'Google sign-in is unavailable right now and usually returns within minutes. Nothing in your account changed.')
+          : zh ? '常見原因是登入頁停留太久，或在另一個分頁完成。你的帳號與紀錄都沒有變動。' : 'Usually the Google page was open too long, or was finished in another tab. Nothing in your account changed.'],
       actions: [{ label: zh ? '重新登入' : 'Sign in again', href: '/signup', primary: true }, { label: zh ? '回到首頁' : 'Back to home', href: '/' }],
     });
   }
@@ -479,7 +481,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   function profileProblem(c: Context, status: 401 | 403 | 413, reason: string) {
     const zh = langOf(c) === 'zh';
     return problemPage(c, status, {
-      title: zh ? '個人檔案沒有儲存' : 'Your profile was not saved', paragraphs: [reason],
+      title: zh ? '個人檔案沒有儲存' : 'Your profile was not saved',
+      paragraphs: [reason, zh ? '按瀏覽器的「上一頁」可以找回剛才輸入的內容。' : 'Use your browser’s Back button to recover what you typed.'],
       actions: [{ label: status === 401 ? (zh ? '重新登入' : 'Sign in again') : (zh ? '回到編輯頁' : 'Back to editing'), href: status === 401 ? '/signup' : '/account/profile', primary: true }],
     });
   }

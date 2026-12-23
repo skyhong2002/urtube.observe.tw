@@ -50,7 +50,9 @@ function rhythmBars(daily: YoutubeDailySummary[], t: Messages): { bars: RhythmBa
   const spanDays = Math.round((last.getTime() - first.getTime()) / 86400_000) + 1;
   if (spanDays > 200) {
     const months = new Map<string, RhythmBar>();
-    for (let cursor = new Date(first); cursor <= last; cursor.setUTCMonth(cursor.getUTCMonth() + 1)) {
+    // Step from the first of the month: starting on the 23rd used to skip a last
+    // month that ends on the 22nd, and lose its hours from the chart.
+    for (let cursor = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth(), 1)); cursor <= last; cursor.setUTCMonth(cursor.getUTCMonth() + 1)) {
       const key = cursor.toISOString().slice(0, 7);
       months.set(key, {
         key,
@@ -79,6 +81,20 @@ function rhythmBars(daily: YoutubeDailySummary[], t: Messages): { bars: RhythmBa
     });
   }
   return { bars, unit: 'day' };
+}
+
+// The headline chart stays readable on a phone: days up to six weeks, then
+// weeks, then months.
+function trendBars(daily: YoutubeDailySummary[], t: Messages): { bars: RhythmBar[]; unit: 'day' | 'week' | 'month' } {
+  const { bars, unit } = rhythmBars(daily, t);
+  if (unit === 'month' || bars.length <= 45) return { bars, unit };
+  const weeks: RhythmBar[] = [];
+  for (let index = 0; index < bars.length; index += 7) {
+    const slice = bars.slice(index, index + 7);
+    weeks.push({ key: slice[0]!.key, label: slice.length > 1 ? `${slice[0]!.label} – ${slice.at(-1)!.label}` : slice[0]!.label,
+      watches: slice.reduce((sum, bar) => sum + bar.watches, 0), estimatedWatchSeconds: slice.reduce((sum, bar) => sum + bar.estimatedWatchSeconds, 0) });
+  }
+  return { bars: weeks, unit: 'week' };
 }
 
 function polarPoint(angle: number, radius: number): [number, number] {
@@ -158,7 +174,7 @@ function rhythmFinding(data: YoutubeDashboardData, t: Messages): string {
     : `Most time goes to <strong>${t.hourRange(peak.hour)}</strong>; ${Math.round(night * 100)}% is after 6 pm.`;
 }
 
-function rhythmSection(data: YoutubeDashboardData, t: Messages): string {
+function rhythmSection(data: YoutubeDashboardData, t: Messages, owner = false): string {
   const { exactWatches, dateOnlyWatches } = data.rhythmCoverage;
   if (!exactWatches && !dateOnlyWatches) return '';
   // A date-only history row is stored at local noon solely so it has a stable
@@ -171,7 +187,7 @@ function rhythmSection(data: YoutubeDashboardData, t: Messages): string {
       <span>${t.rhythmSub(t.ranges[data.range])}</span></div></div>
       <div class="yt-rhythm-quality yt-rhythm-quality-blocking" role="note">
         <span class="yt-rhythm-quality-mark" aria-hidden="true">!</span><div><strong>${t.rhythmUnavailableTitle}</strong>
-        <p>${t.rhythmUnavailable}</p></div>
+        <p>${t.rhythmUnavailable}</p>${owner ? `<a class="btn" href="/account#account-takeout">${t.htmlLang === 'zh-Hant' ? '匯入 Takeout 補上觀看時間' : 'Add viewing times with Takeout'}</a>` : ''}</div>
       </div></section>`;
   }
   const quality = dateOnlyWatches > 0
@@ -271,7 +287,7 @@ function watchTimeSection(data: YoutubeDashboardData, t: Messages): string {
     : `<strong>${html(top.label)}</strong> was the peak at ${hours(top.estimatedWatchSeconds)}; active ${unit === 'day' ? 'days' : 'months'} average ${hours(average)}.`;
   return `<section class="section yt-watch-time"><div class="section-head"><h2>${t.shortForm}</h2><span>${labels.total} ${hours(total)}</span></div>${finding(summary)}
     <div class="yt-chart-max">${zh ? '最高' : 'Peak'} ${hours(max)}</div>
-    <div class="yt-short-absolute" role="img" aria-label="${html(t.shortForm + ': ' + categories.map((key) => labels[key]).join(', '))}">${columns}</div>
+    <div class="yt-short-absolute"${bars.length > 60 ? ' style="gap:0"' : ''} role="img" aria-label="${html(t.shortForm + ': ' + categories.map((key) => labels[key]).join(', '))}">${columns}</div>
     <div class="yt-short-absolute-axis"><span>${html(bars[0].label)}</span><span>${html(bars.at(-1)!.label)}</span></div>
     <div class="yt-watch-legend">${categories.map((key) => `<span><i class="yt-watch-${key}"></i>${labels[key]}</span>`).join('')}</div>
     <div class="yt-short-method">${labels.method}</div>
@@ -480,7 +496,7 @@ export const rhythmClockStyles = `
   .yt-rhythm-quality{align-items:flex-start;background:rgba(208,59,59,.08);border:1px solid rgba(230,103,103,.28);border-radius:12px;display:flex;gap:12px;margin:0 0 20px;padding:14px 16px}
   .yt-rhythm-quality-mark{align-items:center;background:var(--accent);border-radius:50%;color:#fff;display:flex;flex:0 0 24px;font-size:13px;font-weight:800;height:24px;justify-content:center}
   .yt-rhythm-quality strong{display:block;font-size:13px;margin-bottom:3px}.yt-rhythm-quality p{color:var(--ink-2);font-size:12px;line-height:1.6;margin:0;max-width:820px}
-  .yt-rhythm-quality-blocking{align-items:center;justify-content:center;margin-bottom:0;min-height:260px;padding:32px}.yt-rhythm-quality-blocking>div{max-width:680px}.yt-rhythm-quality-blocking strong{font-size:17px}.yt-rhythm-quality-blocking p{font-size:13px;margin-top:7px}
+  .yt-rhythm-quality-blocking{margin-bottom:0}.yt-rhythm-quality-blocking strong{font-size:16px}.yt-rhythm-quality-blocking p{font-size:14px}.yt-rhythm-quality-blocking .btn{margin-top:14px}
 
   .yt-metric-toggle{background:var(--raised);border:1px solid var(--line);border-radius:999px;display:flex;padding:2px}
   .yt-metric-toggle button{background:transparent;border:0;border-radius:999px;color:var(--muted);cursor:pointer;font:inherit;font-size:12px;font-weight:700;min-height:44px;padding:6px 12px}
@@ -554,7 +570,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-short-stack-legend .yt-short-total-key i{background:var(--ink-2);border:0}
 
   .yt-watch-legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;margin-top:10px}.yt-watch-legend span{display:flex;align-items:center;gap:5px}.yt-watch-legend i{width:9px;height:9px;border-radius:2px}.yt-watch-regular{background:#a8a399}.yt-watch-short{background:var(--accent)}.yt-watch-live{background:#4f9fc4}.yt-watch-unknown{background:#66635c}.yt-short-absolute-col>span>i{display:block;width:100%;flex-shrink:0}
-  .yt-short-absolute{align-items:end;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px);display:flex;gap:2px;height:190px;overflow:hidden}.yt-short-absolute-col{align-items:end;display:flex;flex:1 1 4px;height:100%;justify-content:center;min-width:2px}.yt-short-absolute-col>span{max-width:44px}.yt-short-absolute-col>span{border-radius:3px 3px 0 0;display:flex;flex-direction:column;overflow:hidden;width:100%}.yt-short-absolute-col .yt-short-segment,.yt-short-absolute-col .yt-regular-segment{display:block;width:100%}.yt-short-absolute-col .yt-short-segment{background:var(--accent)}.yt-short-absolute-col .yt-regular-segment{background:#55534e}.yt-short-absolute-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
+  .yt-short-absolute{align-items:end;background:linear-gradient(to bottom,var(--line) 1px,transparent 1px);display:flex;gap:2px;height:190px;overflow:hidden}.yt-short-absolute-col{align-items:end;display:flex;flex:1 1 0;height:100%;justify-content:center;min-width:0}.yt-short-absolute-col>span{max-width:44px}.yt-short-absolute-col>span{border-radius:3px 3px 0 0;display:flex;flex-direction:column;overflow:hidden;width:100%}.yt-short-absolute-col .yt-short-segment,.yt-short-absolute-col .yt-regular-segment{display:block;width:100%}.yt-short-absolute-col .yt-short-segment{background:var(--accent)}.yt-short-absolute-col .yt-regular-segment{background:#55534e}.yt-short-absolute-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
 
   .yt-short-dual-label{align-items:center;color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin:12px 0 5px}.yt-short-dual-label strong{color:var(--ink-2);font-size:12px;font-weight:650;text-transform:uppercase}
   .yt-short-volume{align-items:end;display:flex;gap:2px;height:64px}.yt-short-volume-col{align-items:end;display:flex;flex:1 1 4px;height:100%;min-width:2px}.yt-short-volume-col i{background:var(--ink-2);border-radius:2px 2px 0 0;display:block;opacity:.72;width:100%}
@@ -580,7 +596,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-chase-period{color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
   .yt-chase-rows{overflow:hidden;position:relative}
   .yt-chase-row{align-items:center;display:grid;gap:10px;grid-template-columns:32px minmax(0,1fr) 62px;left:0;position:absolute;right:0;top:0;transition:opacity .45s ease,transform .45s ease}
-  .yt-chase-row img,.yt-chase-row .yt-channel-avatar{flex-basis:32px;height:32px;width:32px}
+  .yt-chase-row img,.yt-chase-row .yt-channel-avatar{border-radius:50%;flex-basis:32px;height:32px;width:32px}
   .yt-chase-copy{min-width:0}
   .yt-chase-label{display:flex;font-size:12px;justify-content:space-between;margin-bottom:4px}
   .yt-chase-label strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -591,7 +607,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-taxonomy{display:block}.yt-taxonomy>section{margin-top:18px}
   .yt-topic-list{display:grid;gap:12px}
   .yt-topic{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:minmax(84px,.8fr) minmax(0,1.6fr) auto}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:#a8a399;border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:104px minmax(0,1fr) 158px}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:#a8a399;border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
   .yt-topics-pair{display:grid;gap:0 48px}
   .yt-topic span{color:var(--muted);font-size:12px}
   .yt-keywords{align-content:center;align-items:center;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;min-height:190px;padding:8px}
@@ -617,16 +633,16 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-private-note h2{font-size:22px;margin:0 0 8px}.yt-private-note p{color:var(--ink-2);margin:0;max-width:560px}
   .yt-recap-intro{margin:26px 0 20px}.yt-recap-intro h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.035em;line-height:1.1;margin:0 0 6px}.yt-recap-intro p{color:var(--ink-2);margin:0}
   .yt-recap-grid{display:grid;gap:14px}
-  .yt-dashboard-content .yt-recap-chapter{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:0;overflow:hidden;padding:22px}
-  .yt-recap-figure>strong{display:block;font-size:clamp(30px,4vw,44px);letter-spacing:-.04em;line-height:1.08;margin:6px 0 14px;overflow-wrap:anywhere}.yt-recap-chapter h2{font-size:16px;margin:0 0 5px}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
-  .yt-dashboard-content .yt-recap-chapter.is-lead{background:var(--accent);border-color:var(--accent)}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(56px,9vw,104px)}
-  .yt-recap-thumb{aspect-ratio:16/9;display:block;height:auto;margin:-22px -22px 18px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
-  .yt-recap-avatar{margin-bottom:16px}.yt-recap-avatar :is(img,span){border-radius:50%;display:grid;font-size:30px;height:96px;object-fit:cover;place-items:center;width:96px;background:var(--raised)}
+  .yt-recap-grid .yt-recap-chapter.section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;justify-content:flex-end;margin:0;overflow:hidden;padding:22px}
+  .yt-recap-figure>strong{display:block;font-size:clamp(28px,3.4vw,40px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 12px;overflow-wrap:anywhere}.yt-recap-chapter h2{font-size:16px;margin:0 0 5px}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
+  .yt-recap-grid .yt-recap-chapter.section.is-lead{background:var(--accent);border-color:var(--accent);padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .eyebrow{display:none}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
+  .yt-recap-thumb{display:block;height:210px;margin:-22px -22px 20px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
+  .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:34px;height:132px;object-fit:cover;place-items:center;width:132px}
   @media(min-width:900px){
     .yt-hero{align-items:end;display:grid;gap:14px 64px;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}
     .yt-hero-trend{margin-top:0}
     .yt-hero-foot{grid-column:1/-1;margin-top:0}
-    .yt-topics-pair{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+    .yt-topics-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
     .yt-rhythm-clocks{display:grid;gap:34px;grid-template-columns:repeat(2,minmax(0,1fr));max-width:none}
     .yt-rhythm-clock svg{max-width:320px}
     .yt-channels,.yt-top-videos{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -634,7 +650,7 @@ const dashboardStyles = `${rhythmClockStyles}
     .yt-mix{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-history-day-rows{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel){grid-column:span 3}
-    .yt-recap-chapter.is-lead{align-items:end;display:grid;gap:40px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
+    .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:40px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
   }
   @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:8px;grid-template-columns:32px minmax(0,1fr) auto}.yt-video-copy p{display:none}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
 `;
@@ -778,6 +794,7 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
   const chapter = (eyebrow: string, figure: string, title: string, copy: string, picture = '', kind = '') => `<section class="section yt-recap-chapter${kind ? ` is-${kind}` : ''}">${picture}<div class="yt-recap-figure"><div class="eyebrow">${html(eyebrow)}</div><strong>${html(figure)}</strong></div><div class="yt-recap-copy"><h2>${html(title)}</h2><p>${html(copy)}</p></div></section>`;
   const shortShare = knownSeconds ? shortSeconds / knownSeconds * 100 : 0;
   // "0%" reads as "none" even when there was some.
+  const shortLabel = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'under 1%') : `${Math.round(shortShare)}%`;
   const shortFigure = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'Under 1%') : `${Math.round(shortShare)}%`;
   const chapters = [
     chapter(t.heroHoursUnit, hours(data.stats.estimatedWatchSeconds), t.recapTotalTitle,
@@ -792,7 +809,7 @@ function recapSection(data: YoutubeDashboardData, t: Messages): string {
     peakHour ? chapter(t.rhythm, t.hourRange(peakHour.hour), t.recapRhythmTitle,
       t.recapRhythmCopy(t.hourRange(peakHour.hour), hours(peakHour.estimatedWatchSeconds))) : '',
     knownSeconds ? chapter(t.shortForm, shortFigure, t.recapShortTitle,
-      t.recapShortCopy(shortSeconds > 0 && shortShare < 1 ? 1 : Math.round(shortShare), hours(shortSeconds), hours(knownSeconds)).replace(shortSeconds > 0 && shortShare < 1 ? '1%' : '\u0000', zh ? '不到 1%' : 'under 1%')) : '',
+      t.recapShortCopy(0, hours(shortSeconds), hours(knownSeconds)).replace(/ ?0%/, zh && shortLabel.startsWith('不') ? shortLabel : ` ${shortLabel}`)) : '',
   ].join('');
   return `<section class="yt-recap-intro"><h2>${t.recapTitle}</h2><p>${t.recapSub(t.ranges[data.range])}</p></section><div class="yt-recap-grid">${chapters}</div>`;
 }
@@ -878,10 +895,11 @@ export function youtubeDashboardPage(
   const lead = !byTime ? '' : zh
     ? `看最久的頻道是 ${leadChannel}${topicLead ? `，主題以<strong>${html(localizedTopicName(topicLead.slug, topicLead.name))}</strong>最多` : ''}。`
     : `${leadChannel} got the most time${topicLead ? `, and <strong>${html(localizedTopicName(topicLead.slug, topicLead.name))}</strong> was the leading topic` : ''}.`;
-  const { bars: trend, unit: trendUnit } = rhythmBars(data.daily, t);
+  const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);
+  const trendName = zh ? { day: '每日', week: '每週', month: '每月' }[trendUnit] : trendUnit;
   const trendMax = Math.max(1, ...trend.map((bar) => bar.estimatedWatchSeconds));
-  const heroTrend = trend.length < 2 ? '' : `<div class="yt-hero-trend"><div class="yt-hero-trend-bars" role="img" aria-label="${html(zh ? `${trendUnit === 'day' ? '每日' : '每月'}觀看時間，最高 ${hours(trendMax)}` : `Watch time per ${trendUnit}, peak ${hours(trendMax)}`)}">${trend.map((bar) => `<i style="height:${Math.max(bar.estimatedWatchSeconds ? 3 : 0, bar.estimatedWatchSeconds / trendMax * 100).toFixed(1)}%" data-tip="${html(bar.label)}" data-tip-label="${hours(bar.estimatedWatchSeconds)}"></i>`).join('')}</div>
-      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label)}</span><span>${zh ? (trendUnit === 'day' ? '每日觀看時間' : '每月觀看時間') : `watch time per ${trendUnit}`}</span><span>${html(trend.at(-1)!.label)}</span></div></div>`;
+  const heroTrend = trend.length < 2 ? '' : `<div class="yt-hero-trend"><div class="yt-hero-trend-bars" role="img" aria-label="${html(zh ? `${trendName}觀看時間，最高 ${hours(trendMax)}` : `Watch time per ${trendUnit}, peak ${hours(trendMax)}`)}">${trend.map((bar) => `<i style="height:${Math.max(bar.estimatedWatchSeconds ? 3 : 0, bar.estimatedWatchSeconds / trendMax * 100).toFixed(1)}%" data-tip="${html(bar.label)}" data-tip-label="${hours(bar.estimatedWatchSeconds)}"></i>`).join('')}</div>
+      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label.split(' – ')[0])}</span><span>${zh ? `${trendName}觀看時間` : `watch time per ${trendUnit}`}</span><span>${html(trend.at(-1)!.label.split(' – ').at(-1))}</span></div></div>`;
   const hero = `<section class="card yt-hero">
     <div class="yt-hero-figure">
       <strong>${heroHours === null ? '—' : new Intl.NumberFormat('en').format(heroHours)}<em>${t.heroHoursUnit}</em></strong>
@@ -994,9 +1012,10 @@ export function youtubeDashboardPage(
   </style><section class="yt-profile">
     <img class="yt-avatar" src="${html(`/avatar${options.profilePath}`)}" alt="" width="64" height="64">
     <div class="yt-profile-copy">
-    <div class="yt-profile-title-row"><h1>${html(ownerName)}</h1><div class="yt-profile-actions">${importControl}${options.friendshipHtml ? `<div class="yt-friendship">${options.friendshipHtml}</div>` : ''}${options.blendHref ? `<a class="btn" href="${html(options.blendHref)}">${html(t.memberProfileBlend)}</a>` : ''}</div></div>
+    <h1>${html(ownerName)}</h1>
     <div class="sr-only" data-youtube-sort-scope>${scope}</div>
-    ${options.profileHtml ?? ''}</div></section>`;
+    ${options.profileHtml ?? ''}</div>
+    ${importControl || options.friendshipHtml || options.blendHref ? `<div class="yt-profile-actions">${importControl}${options.blendHref ? `<a class="btn btn-primary" href="${html(options.blendHref)}">${html(t.memberProfileBlend)}</a>` : ''}${options.friendshipHtml ? `<div class="yt-friendship">${options.friendshipHtml}</div>` : ''}</div>` : ''}</section>`;
   const showRecent = options.showRecent !== false;
   // With nothing imported there is one thing to do. Zeros, empty shelves and
   // idle charts would only bury it.
@@ -1023,7 +1042,7 @@ export function youtubeDashboardPage(
   // scroll through one long page to find theirs.
   const chapters: { id: string; title: string; question: string; body: string }[] = page !== 'insights' ? [] : [
     { id: 'when', title: zh ? '時間' : 'Time', question: zh ? '什麼時候看、看多久' : 'When you watch, and for how long',
-      body: rhythmSection(data, t) + shortFormSection(data, t, options.shortFormVariant) + distribution },
+      body: rhythmSection(data, t, options.viewerOwns) + shortFormSection(data, t, options.shortFormVariant) + distribution },
     { id: 'interests', title: zh ? '興趣' : 'Interests', question: zh ? '在看什麼、最近怎麼變' : 'What you watch, and what is changing',
       body: (options.shiftsHtml ?? '') + topicDynamics(data, t)
         + `<details class="yt-topic-details"><summary>${t.topicDynamicsDetails}</summary>${topicTrendSection(data, t)}</details>`
@@ -1038,9 +1057,10 @@ export function youtubeDashboardPage(
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t);
   // A private page is not a private default, and friends may still have access.
-  const content = (options.processingHtml ?? '') + (page === 'overview' ? overview
+  const bare = page === 'overview' && Boolean(setup || nothingYet);
+  const content = (bare ? '' : options.processingHtml ?? '') + (page === 'overview' ? overview + (bare ? options.processingHtml ?? '' : '')
     : page === 'insights' ? insights
       : page === 'history' ? history : recap);
-  return shell(`${ownerName} · YouTube · ${scope}`, intro + `<div class="yt-view-bar">${pageNav}${rangeNav}</div>` + `<div class="yt-dashboard-content">${content}</div>`,
+  return shell(`${ownerName} · YouTube · ${scope}`, intro + `<div class="yt-view-bar">${pageNav}${bare ? '' : rangeNav}</div>` + `<div class="yt-dashboard-content">${content}</div>`,
     options.nav ?? [], '', lang, basePath);
 }

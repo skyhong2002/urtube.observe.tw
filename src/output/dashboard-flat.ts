@@ -6,6 +6,9 @@ export const dashboardFlatStyles = `
 .yt-chapter{scroll-margin-top:60px}.yt-chapter+.yt-chapter{border-top:1px solid var(--line-strong);margin-top:46px;padding-top:34px}
 .yt-chapter-head{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 14px}.yt-chapter-head h2{font-size:30px;letter-spacing:-.03em;margin:0}.yt-chapter-head p{color:var(--ink-2);margin:0}
 .yt-evolution-entry{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-wrap:wrap;gap:14px 28px;margin:0 0 34px;padding:18px 20px}.yt-evolution-entry>div:first-child{flex:1 1 320px}.yt-evolution-entry h2{font-size:18px;margin:0 0 4px}.yt-evolution-entry p{color:var(--ink-2);font-size:14px;margin:0}.yt-lock{color:var(--muted);font-size:12px;font-weight:600;margin-left:8px}
+.yt-dashboard-content .tl-hero-figure strong{font-size:44px}.yt-dashboard-content .tl-hero .eyebrow{display:none}.yt-dashboard-content .tl-hero-title{font-size:19px}
+.yt-dashboard-content .cx-shift{background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:10px 0}
+@media(max-width:560px){.yt-dashboard-content .yt-v3-interests[data-tag-clouds] .yt-v3-grid{gap:18px 12px;grid-template-columns:repeat(2,minmax(0,1fr))}.yt-dashboard-content .yt-v3-interests[data-tag-clouds] .yt-v3-genre{padding:0}.yt-dashboard-content .yt-v3-genre .yt-v3-cloud{justify-content:flex-start;margin:4px 0 0;min-height:0}}
 .yt-more-interests{margin:18px 0}.yt-more-interests>summary{color:var(--ink-2);font-size:14px}
 .yt-dashboard-content :is(.section,.card){background:transparent;border:0;border-radius:0;box-shadow:none;margin-top:26px;padding:10px 0}
 .yt-dashboard-content .section-head{margin-bottom:12px}

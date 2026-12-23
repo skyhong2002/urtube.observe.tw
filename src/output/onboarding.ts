@@ -29,6 +29,7 @@ export const formStyles = `
   .ob-form label{color:var(--ink-2);font-size:12px;font-weight:700;margin-top:6px}
   .ob-form input[type=text],.ob-form input[type=password],.ob-form select,.ob-form textarea{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;padding:11px 12px;width:100%}
   .ob-form textarea{min-height:82px;resize:vertical}
+  .ob-drop{position:relative}.ob-drop>span{display:none}.ob-drop.is-drawn>span{align-items:center;background:var(--raised);border:1px dashed var(--muted);border-radius:10px;color:var(--ink-2);display:flex;flex-wrap:wrap;font-size:14px;gap:8px 14px;min-height:92px;padding:16px;overflow-wrap:anywhere}.ob-drop b{background:var(--ink);border-radius:999px;color:#111;padding:10px 18px}.ob-drop.is-drawn input[type=file]{cursor:pointer;height:100%;inset:0;margin:0;opacity:0;position:absolute;width:100%;z-index:1}.ob-drop:hover>span{border-color:var(--ink-2)}.ob-drop:focus-within>span{outline:2px solid var(--accent-text);outline-offset:3px}
   .ob-form input[type=file]{background:var(--raised);border:1px dashed var(--line-strong);border-radius:8px;color:var(--ink-2);font:inherit;font-size:13px;padding:14px 12px;width:100%}
   .ob-form input:focus{border-color:var(--ink);outline:2px solid var(--ink)}
   .ob-check{align-items:center;color:var(--ink-2);display:flex;font-size:13px;gap:8px;margin-top:6px;min-height:44px}
@@ -258,7 +259,15 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       ${takeoutFeedback}
       <form method="post" action="/account/takeout" enctype="multipart/form-data" class="ob-form" data-takeout-form data-max-bytes="${config.takeout.maxArchiveBytes}" data-direct-max="${Math.min(DIRECT_UPLOAD_BYTES, config.takeout.maxArchiveBytes)}" data-chunk-start="/account/takeout/upload" data-progress="${html(t.accountTakeoutUploadProgress)}" data-upload-failed="${html(t.accountTakeoutUploadFailed)}" data-invalid-file="${html(t.accountTakeoutChooseZip)}" data-too-large="${html(t.accountTakeoutTooLarge(archiveLimitLabel(config.takeout.maxArchiveBytes)))}" data-uploading="${lang === 'zh' ? '匯入中…' : 'Importing…'}" data-wait="${lang === 'zh' ? '正在上傳並匯入紀錄，請保持此頁開啟。完成後會顯示結果。' : 'Uploading and importing your history. Keep this page open until the result appears.'}">
         <label for="takeout">${lang === 'zh' ? '選擇或拖放 Google Takeout ZIP 檔案' : 'Choose or drop your Google Takeout ZIP'}</label>
-        <input id="takeout" name="takeout" type="file" accept=".zip,application/zip,application/x-zip-compressed" required aria-describedby="takeout-limit takeout-status" aria-errormessage="takeout-file-error">
+        <div class="ob-drop" data-file-face><input id="takeout" name="takeout" type="file" accept=".zip,application/zip,application/x-zip-compressed" required aria-describedby="takeout-limit takeout-status" aria-errormessage="takeout-file-error"><span aria-hidden="true"><b>${lang === 'zh' ? '選擇 ZIP 檔案' : 'Choose ZIP'}</b><span data-file-name>${lang === 'zh' ? '尚未選擇檔案' : 'No file chosen'}</span></span></div>
+        <script>(() => {
+          // The browser labels its file button in its own language. Keep the real
+          // input on top for clicks, drops, focus and the keyboard; draw the face.
+          const face = document.currentScript.previousElementSibling, input = face.querySelector('input'), name = face.querySelector('[data-file-name]'), empty = name.textContent;
+          face.classList.add('is-drawn');
+          const show = () => { name.textContent = input.files?.[0]?.name || empty; };
+          input.addEventListener('change', show); addEventListener('pageshow', show);
+        })();</script>
         <span data-file-error id="takeout-file-error" role="alert"></span>
         <input type="hidden" name="upload" value="">
         <p class="ob-help" id="takeout-limit">${t.accountTakeoutLimit(archiveLimitLabel(config.takeout.maxArchiveBytes))}</p>
@@ -315,7 +324,6 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     @media(max-width:480px){.st-content{padding:16px}.st-group>summary{padding:14px}.st-page .processing-display-setting{padding:10px 14px}}
     </style><div class="st-page"><header class="st-heading"><section class="ob-intro"><h1>${t.accountTitle}</h1><p>${t.settingsIntro}</p></section><a href="${dashboardHref}">${html(user.displayName)} ↗</a></header>
       ${state.error ? `<div class="ob-error" role="alert" tabindex="-1" id="account-error">${html(state.error)}</div>` : ''}
-      ${processingVisibilitySetting(lang)}
       <div id="processing">${state.takeoutResult ? '' : processing}</div>
       ${group('settings-profile', t.settingsProfile, `
       <p>${t.accountSignedInAs(html(user.googleEmail ?? ''))}</p>
@@ -370,6 +378,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <p class="ob-help">${t.accountDeleteContact}</p>
       </form></details>
       `, !!state.rotated || !!state.error)}
+      ${processingVisibilitySetting(lang)}
       <div class="st-footer"><a href="/privacy">${t.privacyLink}</a><form method="post" action="/logout" class="ob-form"><button class="btn" type="submit">${t.accountLogout}</button></form></div>
     </div>
     <script>(() => {
@@ -455,7 +464,7 @@ export function guidedOnboardingPage(
     const methods = `<div class="go-methods">
       <article><h3>${zh ? '電腦版 Chrome' : 'Desktop Chrome'}</h3>
         <p>${t.onboardingSetupPara}</p>
-        <a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a>
+        <a class="btn btn-primary" href="/extension-setup">${t.onboardingSetupCta}</a>
       </article>
       <article class="go-takeout"><h3>Google Takeout</h3>
         <p><a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a></p>
@@ -576,11 +585,15 @@ export function dashboardSetupSection(user: User, hasData: boolean, lang: Lang =
   if (hasData) return '';
   const t = messages(lang);
   const steps = t.setupSteps().map((step) => `<li>${step}</li>`).join('\n      ');
-  return `<style>${formStyles}</style><div class="ob-card" style="margin:18px 0 0;max-width:none">
+  const zh = lang === 'zh';
+  return `<style>${formStyles}
+    .su{max-width:760px}.su h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.025em;line-height:1.2;margin:0 0 8px}.su>p{color:var(--ink-2);margin:0 0 20px}.su .btn-row{margin:0 0 22px}.su details{border-top:1px solid var(--line)}.su details>summary{font-size:14px;font-weight:600}</style><div class="ob-card su">
     <h2>${t.setupTitle}</h2>
-    <ol class="ob-steps">
+    <p>${zh ? '會看到觀看時數、常看的頻道、興趣和回顧。匯入不會公開任何內容。' : 'You will see your hours, top channels, interests and a recap. Importing never makes anything public.'}</p>
+    <div class="btn-row"><a class="btn btn-primary" href="/onboarding">${zh ? '選擇匯入方式' : 'Choose how to import'}</a><a class="btn" href="/account#account-takeout">${zh ? '我有 Takeout ZIP' : 'I have a Takeout ZIP'}</a></div>
+    <details><summary>${zh ? '用 Chrome 擴充功能匯入的步驟' : 'Steps with the Chrome extension'}</summary><ol class="ob-steps">
       ${steps}
-    </ol>
+    </ol></details>
     <p id="setup-ext-status" hidden style="color:#7ecf9d;font-weight:600;margin:14px 0 0"></p>
     <script>(() => {
       // Closes the loop: when the extension's dashboard bridge reports in,

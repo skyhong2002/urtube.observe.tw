@@ -62,7 +62,12 @@ async function worker(): Promise<void> {
     await page.screenshot({ path: `${out}/${scenario.id}.${view}.fold.png` });
     // Bring lazy pictures in before the full-page capture.
     await page.evaluate(async () => { for (const image of document.images) image.loading = 'eager'; await Promise.all([...document.images].map(image => image.decode().catch(() => {}))); });
-    const size = await page.evaluate(() => ({ width: innerWidth, height: document.documentElement.scrollHeight, overflow: Math.max(0, document.documentElement.scrollWidth - innerWidth) }));
+    // Phones widen the layout viewport to fit an overflow, so compare with the
+    // device width instead of innerWidth.
+    const screenWidth = views[view].viewport!.width;
+    const size = await page.evaluate(screenWidth => ({ width: innerWidth, height: document.documentElement.scrollHeight, overflow: Math.max(0, document.documentElement.scrollWidth - screenWidth) }), screenWidth);
+    // Fixed bars belong at the end of a full-page picture, not in its middle.
+    await page.setViewportSize({ width: screenWidth, height: Math.max(size.height, views[view].viewport!.height) });
     await page.screenshot({ path: `${out}/${scenario.id}.${view}.full.png`, fullPage: true });
     manifest.push({ id: scenario.id, area: scenario.area, label: scenario.label, view, path: scenario.path, status, ...size, errors, external: [...external] });
     if (errors.length || size.overflow || external.size) console.log(scenario.id, view, { errors, overflow: size.overflow, external: [...external] });

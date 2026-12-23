@@ -129,7 +129,7 @@ const styles = `
   .yt-profile:has(.profile-edit-button){padding-right:56px}.yt-profile .profile-edit-button{position:absolute;right:0;top:0}.yt-profile-copy{flex:1;min-width:0}
   .yt-profile .profile-details{align-items:center;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}.yt-profile .profile-details p{margin:0}.yt-profile .profile-details p:nth-child(2){flex-basis:100%;order:3}.yt-profile .profile-action-row{margin:0}.yt-profile .profile-action-row:not(:has(.profile-social-buttons)){display:contents}.profile-details li{overflow-wrap:anywhere;max-width:100%}
   .yt-profile .profile-icon-button{background:none;border-color:transparent}.yt-profile .profile-social-buttons{gap:0}
-  .yt-profile-title-row{align-items:center;display:flex;flex-wrap:wrap;gap:8px 18px}.yt-profile-actions{align-items:center;display:flex;flex-wrap:wrap;gap:10px}
+  .yt-profile-actions{align-items:center;align-self:center;display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end}.yt-profile-actions:not(:has(>:not([hidden]))){display:none}
   /* Which page and which period, in one place on every personal page. */
   .yt-view-bar{align-items:center;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0 24px;justify-content:space-between;margin-bottom:26px}.yt-view-bar .yt-range{margin:0 0 10px}
   .yt-page-nav{align-self:flex-end;display:flex;gap:4px}
@@ -166,11 +166,11 @@ const styles = `
 
   @media(max-width:760px){.site-header{gap:8px;padding-block:6px}.site-nav{flex:1 1 auto;gap:2px}.site-main{padding-top:14px}.section{padding:16px}
     .has-tabs .site-nav a:not(.nav-lang){display:none}
-    .site-tabs{background:rgba(20,20,18,.97);border-top:1px solid var(--line-strong);bottom:0;display:flex;left:0;padding:2px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));position:fixed;right:0;z-index:90}
+    .site-tabs{background:#161614;border-top:1px solid var(--line-strong);bottom:0;display:flex;left:0;padding:2px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));position:fixed;right:0;z-index:90}
     .has-tabs{scroll-padding-bottom:80px}.has-tabs body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.has-tabs [data-navigation-status]{bottom:calc(72px + env(safe-area-inset-bottom))}}
   @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:13px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}
     .yt-range{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;width:100%}.yt-range a{padding-inline:4px}}
-  @media(max-width:560px){.yt-profile{gap:12px;margin:4px 0 8px}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{border:0;gap:10px;margin-bottom:20px}.yt-view-bar .yt-range{margin:0}.yt-page-nav{border-bottom:1px solid var(--line);gap:0;width:100%}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:46px;padding-inline:4px}}
+  @media(max-width:560px){.yt-profile{flex-wrap:wrap;gap:12px;margin:4px 0 8px}.yt-profile-copy{flex:1 1 calc(100% - 64px)}.yt-profile-actions{justify-content:flex-start;width:100%}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{border:0;gap:10px;margin-bottom:20px}.yt-view-bar .yt-range{margin:0}.yt-page-nav{border-bottom:1px solid var(--line);gap:0;width:100%}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:46px;padding-inline:4px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
 
@@ -275,7 +275,7 @@ export function primaryNav(lang: Lang, options: PrimaryNavOptions = {}): ShellNa
     ];
   }
   return [
-    { label: t.navSignup, href: '/signup', active: options.active === 'signup' },
+    { label: t.navSignup, shortLabel: t.navSignupShort, ariaLabel: t.navSignup, href: '/signup', active: options.active === 'signup' },
     { label: t.navExample, shortLabel: t.navExampleShort, href: options.exampleHref ?? '/', active: options.active === 'example', ariaLabel: t.navExampleAria },
     language,
   ];

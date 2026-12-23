@@ -50,7 +50,9 @@ const en = {
   // The anonymous nav links to a real member's public dashboard, not the
   // synthetic sample on the home page, so the label says so.
   navExample: 'Public member example',
-  navExampleShort: 'Member example',
+  // Phones fit the brand and the whole menu on one row from 320px.
+  navExampleShort: 'Example',
+  navSignupShort: 'Sign in',
   // What an import needs, shown before the main sign-up actions.
   // takeoutLink is the HTML link to Google's official Takeout page.
   importPrepSummary: (takeoutLink: string) => `Importing needs the desktop Chrome extension or a ZIP downloaded from ${takeoutLink}. Google can take a while to prepare the file.`,
@@ -592,7 +594,7 @@ const en = {
   navMatches: 'Matches',
   navLogin: 'Sign up / sign in',
 
-  setupTitle: 'Nothing here yet — finish your setup',
+  setupTitle: 'Nothing here yet. Import your history to begin',
   setupSteps: () => [
     `Add <a href="${WEB_STORE_URL}"><strong>urtube YouTube Capture</strong></a> from the Chrome Web Store.`,
     'It opens the authorization page by itself. If it does not, open <a href="/extension-setup">guided authorization</a> while signed in, then connect with one click.',
@@ -675,7 +677,8 @@ const zh: typeof en = {
   navOnboarding: '設定流程',
   navSignup: '註冊／登入',
   navExample: '公開成員實例',
-  navExampleShort: '公開成員實例',
+  navExampleShort: '成員實例',
+  navSignupShort: '登入',
   importPrepSummary: (takeoutLink: string) => `匯入需要桌機 Chrome 擴充功能，或從 ${takeoutLink} 下載的 ZIP；Google 準備檔案可能要一段時間。`,
   takeoutLink: 'Google Takeout ↗',
   takeoutLinkAria: 'Google Takeout（Google 官方網站，另開新分頁）',
@@ -929,7 +932,7 @@ const zh: typeof en = {
   channelSearchButton: '搜尋',
   channelDirectoryEmpty: '這個範圍沒有符合的頻道，試試其他關鍵字或時間範圍。',
   memberProfileInterests: '興趣',
-  memberProfileBlend: '查看我們的 Blend',
+  memberProfileBlend: '查看合拍分析',
   memberProfilePrivate: "加好友，認識更多共同興趣。",
   matchesAddFriend: '加好友',
   matchesAcceptFriend: '接受好友邀請',
@@ -1208,11 +1211,11 @@ const zh: typeof en = {
   navMatches: '配對',
   navLogin: '註冊／登入',
 
-  setupTitle: '還沒有資料。完成最後設定',
+  setupTitle: '匯入紀錄後，這裡就是你的觀看總覽',
   setupSteps: () => [
     `到 Chrome 線上應用程式商店加入 <a href="${WEB_STORE_URL}"><strong>urtube YouTube Capture</strong></a>。`,
     '它會自動開啟授權頁。如果沒有，請在登入狀態下打開<a href="/extension-setup">引導授權頁</a>，再按一下完成連接。',
-    '看一部影片，或在擴充功能視窗 按<strong>立即同步</strong>匯入近期紀錄。',
+    '看一部影片，或在擴充功能視窗按<strong>立即同步</strong>匯入近期紀錄。',
   ],
 
   agoMinutes: (n: number) => `${n} 分鐘前`,

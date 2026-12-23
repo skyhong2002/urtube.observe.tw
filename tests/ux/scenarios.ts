@@ -99,6 +99,12 @@ export const scenarios: Scenario[] = [
   { id: 'matches-off', area: 'matches', label: '配對，未開啟探索', path: '/matches', session: 'optedout', lonely: true, act: settle },
   { id: 'matches-empty', area: 'matches', label: '配對，還沒有其他人', path: '/matches', session: 'pending', lonely: true, act: settle },
   { id: 'compare', area: 'matches', label: '合拍比較', path: `${me}/compare/demo-mori`, session: 'member' },
+  { id: 'request-expired', area: 'matches', label: '好友操作已失效', path: '/matches', session: 'member', status: 400, act: async page => {
+    await page.evaluate(() => { const form = document.createElement('form'); form.method = 'post'; form.action = '/matches/request'; form.innerHTML = '<input name="actionToken" value="expired">'; document.body.append(form); });
+    await Promise.all([page.waitForNavigation(), page.evaluate(() => { HTMLFormElement.prototype.submit.call(document.body.lastElementChild as HTMLFormElement); })]);
+  } },
+  { id: 'crystal-compare', area: 'matches', label: '公開檔案比較，舊連結', path: '/compare?a=sample-public&b=demo-mori' },
+  { id: 'crystal-compare-invalid', area: 'matches', label: '公開檔案比較，缺少對象', path: '/compare', status: 400 },
   { id: 'compare-new', area: 'matches', label: '合拍比較，對方沒有資料', path: `${me}/compare/demo-nodata`, session: 'member' },
 
   { id: 'settings', area: 'settings', label: '設定', path: '/account', session: 'member' },

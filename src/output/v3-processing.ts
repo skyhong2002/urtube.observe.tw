@@ -86,7 +86,9 @@ export function v3ProcessingNotice(status: V3ProcessingStatus | undefined, lang:
   const facts = `${details.slice(0, fixedDetails).map(text => `<p data-v3-static>${text}</p>`).join('')}<div data-v3-snapshot>${details.slice(fixedDetails).map(text => `<p>${text}</p>`).join('')}${meter}</div>${options.ownerDetails ? processingMonitor(lang) : ''}`;
   // Six progress bars are diagnostics. The owner first reads whether to wait
   // or act; the stages stay one tap away.
-  const waiting = zh ? '已匯入的紀錄現在就能看，分析完成後會自動補上。可以先離開這個頁面。'
+  const waiting = m.videos === 0
+    ? (zh ? '還沒有可以分析的紀錄。匯入後會自動開始，不需要其他操作。' : 'There is no history to analyze yet. Analysis starts on its own after an import.')
+    : zh ? '已匯入的紀錄現在就能看，分析完成後會自動補上。可以先離開這個頁面。'
     : 'Imported history is ready to explore now; analysis fills in on its own. You can leave this page.';
   const collapse = problem || (Boolean(options.ownerDetails) && !['done', 'disabled'].includes(status.state));
   const body = collapse

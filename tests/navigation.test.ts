@@ -25,8 +25,8 @@ test('primary navigation has one anonymous and one signed-in contract in both la
   assert.deepEqual(primaryNav('zh', {
     active: 'signup', exampleHref: '/demo', languageHref: '/signup?lang=en',
   }), [
-    { label: '註冊／登入', href: '/signup', active: true },
-    { label: '公開成員實例', shortLabel: '公開成員實例', href: '/demo', active: false, ariaLabel: '公開成員實例：一位真實成員的公開儀表板（真實公開資料，不是合成範例）' },
+    { label: '註冊／登入', shortLabel: '登入', ariaLabel: '註冊／登入', href: '/signup', active: true },
+    { label: '公開成員實例', shortLabel: '成員實例', href: '/demo', active: false, ariaLabel: '公開成員實例：一位真實成員的公開儀表板（真實公開資料，不是合成範例）' },
     { label: 'EN', href: '/signup?lang=en', language: true },
   ]);
   assert.deepEqual(primaryNav('en', {
@@ -125,12 +125,13 @@ test('long nav labels get a short phone label while keeping the full accessible 
   const en = shell('x', '', primaryNav('en', { exampleHref: '/demo' }), '', 'en');
   const link = en.match(/<a href="\/demo"([^>]*)>(.*?)<\/a>/)!;
   assert.match(link[1]!, /aria-label="Public member example: a real member’s public dashboard/);
-  assert.equal(link[2], '<span class="nav-full">Public member example</span><span class="nav-short">Member example</span>');
+  assert.equal(link[2], '<span class="nav-full">Public member example</span><span class="nav-short">Example</span>');
   assert.match(en, /@media\(max-width:480px\)\{[^\n]*\.site-nav \.nav-full,\.nav-full\{display:none\}\.site-nav \.nav-short,\.nav-short\{display:inline\}/);
   assert.match(en, /\.site-nav \.nav-short,\.nav-short\{display:none\}/);
-  // Chinese already fits at 320px, so it renders one plain label.
+  // The visible phone label is always part of the accessible name.
   const zh = shell('x', '', primaryNav('zh', { exampleHref: '/demo' }), '', 'zh');
-  assert.match(zh, /<a href="\/demo" aria-label="[^"]+">公開成員實例<\/a>/);
+  assert.match(zh, /<a href="\/demo" aria-label="公開成員實例[^"]+"><span class="nav-full">公開成員實例<\/span><span class="nav-short">成員實例<\/span><\/a>/);
+  assert.match(zh, /<a href="\/signup" aria-label="註冊／登入"><span class="nav-full">註冊／登入<\/span><span class="nav-short">登入<\/span><\/a>/);
   // Items without an aria-label never swap labels.
   assert.equal(shell('x', '', [{ label: 'Long label', shortLabel: 'Short', href: '/x' }]).includes('nav-short">Short'), false);
   // The language switch is last in the menu's DOM and tab order, and phones

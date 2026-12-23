@@ -150,7 +150,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   const compact = compactFriendship || Boolean(card.topicMatch);
   const tools = compact ? directoryFriendship(card, lang, returnTo) : '';
   const blend = card.targetPublic || card.relationship.status === 'connected'
-    ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${lang === 'zh' ? '查看合拍分析' : 'View Blend'}</a>` : '';
+    ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${html(t.memberProfileBlend)}</a>` : '';
   const actions = compact ? blend : friendshipActions(card, viewerHandle, t, returnTo, false) + blend;
   // The invitation list supplies a topic/channel comparison, independently of the directory's interest score.
   const invitation = !compact && card.relationship.status === 'incoming';

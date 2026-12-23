@@ -7,9 +7,9 @@ import { html, primaryNav, shell, type ShellNavItem } from './pages.js';
 // blue down (never good/bad status colors — more attention isn't "good").
 const crystalStyles = `
   .cx-json{display:inline-block;line-height:24px}
-  .cx-shifts{display:grid;gap:8px;grid-template-columns:1fr}
+  .cx-shifts{display:grid;gap:0 32px;grid-template-columns:minmax(0,1fr)}
   .cx-shift{align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:11px;display:flex;gap:12px;padding:10px 12px}
-  .cx-shift-delta{font-size:13px;font-variant-numeric:tabular-nums;font-weight:700;min-width:62px}
+  .cx-shift-delta{font-size:13px;font-variant-numeric:tabular-nums;font-weight:700;flex:0 0 auto;min-width:74px}
   .cx-up{color:var(--accent-text)}.cx-down{color:var(--blue-text)}
   .cx-shift-copy{min-width:0}
   .cx-shift-copy strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
