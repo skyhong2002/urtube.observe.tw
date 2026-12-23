@@ -50,5 +50,5 @@ export const processingVisibilityScript = String.raw`
 // This control changes display only; browser storage mechanics do not belong in its help text.
 export function processingVisibilitySetting(lang: 'zh' | 'en'): string {
   const zh = lang === 'zh';
-  return `<section class="processing-display-setting" id="processing-display"><label><input type="checkbox" role="switch" checked data-processing-visibility-toggle aria-describedby="processing-display-help"><span>${zh ? '顯示處理狀態' : 'Show processing status'}</span></label><p id="processing-display-help">${zh ? '在頁面上顯示資料整理進度。' : 'Show data preparation progress on pages.'}</p><p data-processing-preference-status data-lang="${lang}" role="status">${zh ? '處理狀態已開啟' : 'Processing status is on'}</p></section>`;
+  return `<section class="processing-display-setting" id="processing-display"><label><input type="checkbox" role="switch" checked data-processing-visibility-toggle aria-describedby="processing-display-help"><span>${zh ? '顯示處理狀態' : 'Show processing status'}</span></label><p id="processing-display-help">${zh ? '在頁面上顯示資料整理進度。' : 'Show data preparation progress on pages.'}</p><p class="visually-hidden" data-processing-preference-status data-lang="${lang}" role="status">${zh ? '處理狀態已開啟' : 'Processing status is on'}</p></section>`;
 }

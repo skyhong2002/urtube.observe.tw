@@ -101,6 +101,11 @@ async function render() {
   sync.classList.toggle('secondary', needsConnection || busy);
   document.querySelector('#details').hidden = !configured;
   document.querySelector('#scan-help').hidden = !configured || busy || needsConnection;
+  // Waiting records are the thing people worry about losing here.
+  const waiting = Number(status.pending ?? stored.captureQueue?.length ?? 0);
+  const safe = document.querySelector('#pending-safe');
+  safe.hidden = !configured || !needsConnection || !waiting;
+  safe.textContent = safe.hidden ? '' : urtubeT.pendingSafe(waiting);
   const state = document.querySelector('#state');
   const error = document.querySelector('#error');
   error.textContent = configured ? urtubeErrorMessage(syncError) : '';

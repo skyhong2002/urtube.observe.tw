@@ -7,7 +7,7 @@ import { html, primaryNav, shell } from './pages.js';
 import { processingVisibilitySetting } from './processing-visibility.js';
 import { v3ProcessingNotice, v3ProcessingStyles } from './v3-processing.js';
 import type { V3ProcessingStatus } from '../youtube/v3-processing.js';
-import { publicContents, sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
+import { collectionNotice, collectionStyles, discoveryExample, publicContents, sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
 import { config } from '../config.js';
 import { archiveLimitLabel } from '../takeout-upload.js';
 import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.js';
@@ -131,12 +131,12 @@ function signupPreparation(lang: Lang): string {
 export function signupStartPage(error = '', lang: Lang = 'en'): string {
   const t = messages(lang);
   const note = lang === 'zh'
-    ? 'Google 只提供名稱、Email 與頭像，不會讓 urtube 存取你的 YouTube 帳號。'
-    : 'Google shares only your name, email and picture. urtube gets no access to your YouTube account.';
-  const body = `<style>${formStyles}${signupStartStyles}</style><div class="ob-start"><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupTitle}</h1>
+    ? '登入時 Google 只提供名稱、Email 與頭像。YouTube 紀錄要等你下一步自己匯入，才會讀取。'
+    : 'Signing in shares only your name, email and picture. YouTube history is read only when you import it in the next step.';
+  const body = `<style>${formStyles}${signupStartStyles}${collectionStyles}</style><div class="ob-start"><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupTitle}</h1>
     <p>${t.signupStartPara}</p></section>
     <div class="ob-card">${error ? `<div class="ob-error" role="alert">${html(error)}</div>` : ''}
-    ${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p>${signupPrepSummary(lang)}</div>
+    ${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p>${signupPrepSummary(lang)}${collectionNotice(lang)}</div>
     ${signupPreparation(lang)}</div>`;
   return shell(t.signupTitle, body, signupNav(lang), '', lang, '/signup');
 }
@@ -239,7 +239,11 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       : state.updated === 'reference'
         ? (lang === 'zh' ? (user.referenceOptIn ? '目前已參與匿名整體統計。' : '目前未參與匿名整體統計。') : (user.referenceOptIn ? 'You currently contribute to anonymous community statistics.' : 'You currently do not contribute to anonymous community statistics.'))
         : '';
-  const settingsFeedback = currentSetting ? `<p class="ob-success" id="settings-feedback" role="status" tabindex="-1">${currentSetting}</p>` : '';
+  // One saved switch never speaks for the other: say what is visible overall.
+  const overall = lang === 'zh'
+    ? `個人頁面：${user.dashboardPublic ? '公開' : '不公開'} · 好友探索：${user.matchingOptIn ? '開啟，其他成員看得到你的名字與頻道時數' : '關閉'}`
+    : `Profile: ${user.dashboardPublic ? 'public' : 'private'} · Discovery: ${user.matchingOptIn ? 'on, members see your name and channel hours' : 'off'}`;
+  const settingsFeedback = currentSetting ? `<p class="ob-success" id="settings-feedback" role="status" tabindex="-1">${currentSetting}<br><small>${overall}</small></p>` : '';
   const rotatedHtml = state.rotated ? `
       <div class="ob-warn">${t.accountRotated}</div>
       <p style="margin-bottom:2px">${t.accountCaptureToken}</p>
@@ -275,6 +279,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <span data-file-error id="takeout-file-error" role="alert"></span>
         <input type="hidden" name="upload" value="">
         <p class="ob-help" id="takeout-limit">${t.accountTakeoutLimit(archiveLimitLabel(config.takeout.maxArchiveBytes))}</p>
+        ${collectionNotice(lang)}
         <button class="btn btn-primary" type="submit">${t.accountTakeoutSubmit}</button>
       </form>
       <p id="takeout-status" role="status" aria-live="polite"></p>
@@ -288,6 +293,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <div class="ob-switches">
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong></span></label>
         </div>
+        ${discoveryExample(user.displayName, lang)}
         <details><summary>${t.settingsSharingDetails}</summary><p>${t.accountMatchingOptInHelp}</p><p>${t.accountMatchingFriends}</p></details>
         <button class="btn" type="submit">${t.accountMatchingSave}</button>
       </form>`;
@@ -322,7 +328,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     .st-warn,.st-group>summary span.st-warn{color:#f5c95e}.st-sync strong{color:inherit;font-size:15px}.st-save{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:20px;padding:10px 14px;position:sticky}.st-save[hidden]{display:none}.st-save p{margin:0}.st-content .sp-contents{margin:0 0 12px}
     @media(max-width:760px){.st-save{bottom:calc(72px + env(safe-area-inset-bottom))}}
     .st-page{overflow-wrap:anywhere}.st-page .processing-display-setting input{accent-color:var(--ink)}
-    .st-group>summary span{display:block;margin:4px 0 0 18px;font-size:13px;color:var(--ink-2);font-weight:400}
+    .st-group>summary{display:grid;gap:2px 12px;grid-template-columns:minmax(0,1fr) auto}.st-group>summary::after{grid-column:2;grid-row:1/3;align-self:center}.st-group>summary span{display:block;grid-column:1;margin:0;font-size:13px;color:var(--ink-2);font-weight:400}
     .st-group>summary{padding:14px 20px}.st-group[open]>summary span{display:none}
     #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
     #settings-privacy form details{order:1;width:100%;font-size:13px}
@@ -338,7 +344,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     .st-guide{list-style:none;padding:0;counter-reset:guide}.st-guide li{position:relative;counter-increment:guide;padding-left:38px;margin:14px 0}
     .st-guide li::before{content:counter(guide);display:grid;place-items:center;position:absolute;left:0;width:26px;height:26px;color:var(--ink);background:var(--raised);border-radius:50%;font-weight:700}
     @media(max-width:480px){.st-content{padding:16px}.st-group>summary{padding:14px}.st-page .processing-display-setting{padding:10px 14px}}
-    </style><div class="st-page"><header class="st-heading"><section class="ob-intro"><h1>${t.accountTitle}</h1><p>${t.settingsIntro}</p></section><a href="${dashboardHref}">${html(user.displayName)} ↗</a></header>
+    </style><div class="st-page"><header class="st-heading"><section class="ob-intro"><h1>${t.accountTitle}</h1><p>${t.settingsIntro}</p></section><a href="${dashboardHref}">${zh ? '看我的頁面' : 'View my page'} →</a></header>
       ${state.error ? `<div class="ob-error" role="alert" tabindex="-1" id="account-error">${html(state.error)}</div>` : ''}
       <div id="processing">${state.takeoutResult ? '' : processing}</div>
       ${group('settings-profile', t.settingsProfile, `
@@ -443,6 +449,7 @@ const guidedStyles = `
   .go-live progress{accent-color:var(--ink);display:block;height:8px;width:100%}.go-live p{font-size:16px;margin:10px 0 16px}.go-live strong{color:var(--ink);font-variant-numeric:tabular-nums}.go-saved{list-style:none;margin:0 0 18px;padding:0}.go-saved li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}.go-saved strong{flex:0 0 96px}.go-saved span{color:var(--ink-2)}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
+  .go-methods h3{align-items:center;display:flex;gap:10px;justify-content:space-between;width:100%}.go-methods h3 span{border:1px solid var(--line-strong);border-radius:99px;color:#88d5b4;font-size:12px;font-weight:600;padding:2px 10px}.go-methods dl{display:grid;gap:6px;margin:12px 0 16px}.go-methods dl>div{display:grid;gap:10px;grid-template-columns:52px minmax(0,1fr)}.go-methods dt{color:var(--ink-2);font-size:13px}.go-methods dd{font-size:14px;margin:0}
   .go-methods article .btn{margin-top:auto}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:13px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
@@ -483,12 +490,14 @@ export function guidedOnboardingPage(
     const fix = history ? `<a class="btn btn-primary" href="https://www.youtube.com/feed/history" target="_blank" rel="noopener noreferrer">${zh ? '開啟 YouTube 觀看紀錄' : 'Open YouTube History'}</a>` : '';
     const retry = state.scanStatus === 'retry';
     const refresh = `<a class="btn" href="/onboarding">${t.onboardingRefresh}</a>`;
-    const methods = `<div class="go-methods">
-      <article><h3>${zh ? '電腦版 Chrome' : 'Desktop Chrome'}</h3>
-        <p>${t.onboardingSetupPara}</p>
-        <a class="btn btn-primary" href="/extension-setup">${t.onboardingSetupCta}</a>
+    const facts = (rows: string[][]) => `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    const methods = `${collectionNotice(lang)}<div class="go-methods">
+      <article><h3>${zh ? 'Chrome 擴充功能' : 'Chrome extension'}<span>${zh ? '建議' : 'Recommended'}</span></h3>
+        ${facts(zh ? [['適合', '手邊有電腦版 Chrome'], ['需要', '第一次掃描，分頁要開著'], ['會得到', '現有紀錄，之後自動更新']] : [['Best if', 'You have desktop Chrome at hand'], ['Takes', 'One first scan with the tab open'], ['You get', 'Current history, then automatic updates']])}
+        <a class="btn btn-primary" href="/extension-setup">${zh ? '安裝並連接' : 'Install and connect'}</a>
       </article>
-      <article class="go-takeout"><h3>Google Takeout</h3>
+      <article class="go-takeout"><h3>Google Takeout<span>${zh ? '一次匯入' : 'One time'}</span></h3>
+        ${facts(zh ? [['適合', '用手機開始，或想補齊舊紀錄'], ['需要', '等 Google 準備檔案，數小時以上'], ['會得到', '較舊的紀錄與確切時間']] : [['Best if', 'You start on a phone or want older history'], ['Takes', 'Hours or longer for Google to prepare it'], ['You get', 'Older history with exact times']])}
         <a class="btn go-request" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a>
         <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
@@ -521,7 +530,7 @@ export function guidedOnboardingPage(
       <form method="post" action="/onboarding/finish" class="ob-form">
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
-          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員可找到你、傳送邀請並查看頻道觀看排行。' : 'Members can find you, send requests and see channel rankings.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員能找到你並送邀請，也會在頻道頁看到你的名字、觀看時數與次數。' : 'Members can find you and send requests. Channel pages show them your name, hours and watches.'}</small></span></label>
           <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到下方列出的內容，包含頻道分類。' : 'Anyone can see the contents listed below, including channel labels.'}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
@@ -549,7 +558,7 @@ export function guidedOnboardingPage(
 // dataset attributes + events — the same bridge pattern dashboard.js uses.
 export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
   const t = messages(lang);
-  const body = `<style>${formStyles}</style><section class="ob-intro"><h1>${t.esTitle}</h1>
+  const body = `<style>${formStyles}${collectionStyles}</style><section class="ob-intro"><h1>${t.esTitle}</h1>
     <p>${t.esPara(html(user.googleEmail ?? user.handle))}</p></section>
     <div class="ob-card" data-urtube-provision>
       <div id="es-waiting">
@@ -560,6 +569,7 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       </div>
       <div id="es-ready" hidden>
         <p>${t.esAuthorizePara}</p>
+        ${collectionNotice(lang)}
         <p id="es-error" class="ob-error" role="alert" hidden>${t.esError}</p>
         <form class="ob-form"><button class="btn btn-primary" id="es-authorize" type="button">${t.esAuthorize}</button></form>
       </div>

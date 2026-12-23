@@ -65,14 +65,14 @@ test('overview routes load stable topics and both races with scoped topic frames
   } finally { registry.close(); rmSync(directory, { recursive: true, force: true }); }
 });
 
-test('shared race preserves sub-one percentage scaling, empty periods and safe labels', () => {
+test('shared race scales to the leader of each frame, empty periods and safe labels', () => {
   const output = rankRaceSection({
     kind: 'topics', title: 'Topics', subtitle: 'Shares', playLabel: 'Play', pauseLabel: 'Pause',
-    empty: 'Unavailable', format: 'percent', channels: [{ name: '<script>bad()</script>', color: '#123456' }],
+    empty: 'Unavailable', format: 'index', channels: [{ name: '<script>bad()</script>', color: '#123456' }],
     frames: [{ period: '2026-01', entries: [] }, { period: '2026-02', entries: [[0, 0.25]] }],
   });
   const $ = load(output);
-  assert.equal($('.yt-chase-value').text(), '25.0%');
+  assert.equal($('.yt-chase-value').text(), '100');
   assert.match($('.yt-chase-track i').attr('style')!, /--share:1.0000/);
   assert.equal($('.yt-chase-label strong').text(), '<script>bad()</script>');
   assert.equal($('script').length, 2);

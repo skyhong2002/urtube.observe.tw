@@ -15,11 +15,12 @@ const crystalStyles = `
   .cx-up{color:var(--accent-text)}.cx-down{color:var(--peer-text)}
   .cx-shift-copy{min-width:0}
   .cx-shift-copy strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cx-shift-copy span{color:var(--muted);font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+  .cx-shift-copy span{color:var(--ink-2);font-size:13px}.cx-shift-copy b{color:var(--ink);font-weight:650}
   .cx-sim{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:22px}
   .cx-sim div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
   .cx-sim strong{display:block;font-size:34px;font-weight:750;letter-spacing:-.03em}
-  .cx-sim strong small{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;margin-left:10px}.cx-pair em{color:var(--ink-2)}
+  .cx-sim strong small{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;margin-left:10px}.cx-intro h1 a{color:var(--ink);text-decoration-color:var(--line-strong);text-underline-offset:8px}.cx-intro .btn-row{margin-top:18px}.cx-legend{display:flex;gap:18px;padding:10px 2px}.cx-legend span{align-items:center;display:flex;font-size:13px;font-weight:650;gap:8px}.cx-legend span::before{background:var(--data);border-radius:3px;content:"";height:12px;width:12px}.cx-legend span+span::before{background:var(--peer)}
+  .cx-row.cx-both{gap:4px 12px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.cx-side{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 46px}.cx-side i{background:var(--data);border-radius:4px;display:block;height:12px;min-width:2px}.cx-side-b i{background:var(--peer)}.cx-side em{color:var(--ink-2)}
   .cx-sim span{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
   .cx-columns{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
   .cx-none{margin-top:18px}.cx-more>summary{color:var(--ink-2);font-size:14px}
@@ -48,8 +49,8 @@ function shiftRow(shift: CrystalShift, t: Messages): string {
     : shift.status === 'gone'
       ? t.shiftGone
       : shift.kind === 'topic' ? t.shiftTopic : t.shiftChannel;
-  return `<div class="cx-shift"><span class="cx-shift-delta ${shift.delta > 0 ? 'cx-up' : 'cx-down'}">${arrow} ${(Math.abs(shift.delta) * 100).toFixed(1)}pp</span>
-    <div class="cx-shift-copy"><strong>${html(name)}</strong><span>${html(label)} · ${sharePct(shift.priorShare)} → ${sharePct(shift.recentShare)}</span></div></div>`;
+  return `<div class="cx-shift"><span class="cx-shift-delta ${shift.delta > 0 ? 'cx-up' : 'cx-down'}"><span aria-hidden="true">${arrow}</span> ${t.htmlLang === 'zh-Hant' ? shift.delta > 0 ? '變多' : '變少' : shift.delta > 0 ? 'More' : 'Less'}</span>
+    <div class="cx-shift-copy"><strong>${html(name)}</strong><span>${html(label)} · ${t.htmlLang === 'zh-Hant' ? '觀看時間占比' : 'share of time'} ${sharePct(shift.priorShare)} → <b>${sharePct(shift.recentShare)}</b></span></div></div>`;
 }
 
 // The "what changed" section injected into a dashboard: recent window vs the
@@ -76,10 +77,11 @@ export function comparePage(
   requesterPath: string,
   lang: Lang = 'en',
   nav: ShellNavItem[] = primaryNav(lang, { exampleHref: requesterPath }),
+  signedIn = false,
 ): string {
   const t = messages(lang);
   const zh = lang === 'zh';
-  const pair = `<div class="cx-row cx-pair"><span></span><em>${html(comparison.a.displayName)} · ${html(comparison.b.displayName)}</em></div>`;
+  const pair = `<div class="cx-legend"><span>${html(comparison.a.displayName)}</span><span>${html(comparison.b.displayName)}</span></div>`;
   const list = (
     title: string,
     rows: Array<{ name: string; aShare?: number; bShare?: number; share?: number; kind?: string }>,
@@ -88,8 +90,11 @@ export function comparePage(
     if (!rows.length) return '';
     return `<div><div class="section-head"><h2>${html(title)}</h2></div><div class="cx-list">${render === sharedRow ? pair : ''}${rows.map(render).join('')}</div></div>`;
   };
+  // Both people on one scale, as on the members' comparison page.
+  const top = Math.max(0.0001, ...[...comparison.sharedChannels, ...comparison.sharedTopics].flatMap((row) => [row.aShare, row.bShare]));
+  const bar = (side: 'a' | 'b', share: number) => `<span class="cx-side cx-side-${side}"><i style="width:${(share / top * 100).toFixed(1)}%"></i><em>${sharePct(share)}</em></span>`;
   const sharedRow = (row: { name: string; aShare: number; bShare: number }) =>
-    `<div class="cx-row"><span>${html(topicName(row.name, lang))}</span><em>${sharePct(row.aShare)} · ${sharePct(row.bShare)}</em></div>`;
+    `<div class="cx-row cx-both"><span>${html(topicName(row.name, lang))}</span>${bar('a', row.aShare)}${bar('b', row.bShare)}</div>`;
   const onlyRow = (row: { name: string; kind: string; share: number }) =>
     `<div class="cx-row"><span>${html(topicName(row.name, lang))} <span class="cx-tag">${html(row.kind === 'topic' ? t.shiftTopic : t.shiftChannel)}</span></span><em>${sharePct(row.share)}</em></div>`;
   const provisional = comparison.matchingReady.a && comparison.matchingReady.b ? '' : `<small>${t.provisional}</small>`;
@@ -112,8 +117,9 @@ export function comparePage(
     </div>${comparison.onlyA.length || comparison.onlyB.length ? '' : `<p class="muted cx-none">${zh ? '近期常看的內容，兩人都看過。' : 'Neither has a recent favorite the other has not watched.'}</p>`}`;
   const body = `<style>${crystalStyles}</style>
     <section class="cx-intro">
-    <h1>${html(comparison.a.displayName)} × ${html(comparison.b.displayName)}<em class="h1-scope">${t.crystalCompare}</em></h1>
-    <p>${t.comparePara}</p></section>
+    <h1><a href="/${html(comparison.a.handle)}">${html(comparison.a.displayName)}</a> × <a href="/${html(comparison.b.handle)}">${html(comparison.b.displayName)}</a><em class="h1-scope">${t.crystalCompare}</em></h1>
+    <p>${t.comparePara}</p>
+    <div class="btn-row">${signedIn ? `<a class="btn btn-primary" href="/matches">${zh ? '看我和其他成員的合拍度' : 'See my own matches'}</a>` : `<a class="btn btn-primary" href="/signup">${zh ? '看看你和他們有多合拍' : 'See how you match with them'}</a>`}</div></section>
     ${readiness}
     <div class="cx-sim">
       <div><strong>${strength(comparison.channelSimilarity)}</strong><span>${t.channelSimilarity}</span></div>

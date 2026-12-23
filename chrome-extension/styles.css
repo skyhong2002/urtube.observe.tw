@@ -81,4 +81,7 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* The server address matters only to people running their own copy. */
 #advanced { margin-top: 16px; }
-#advanced summary { align-content: center; cursor: pointer; font-size: 14px; min-height: 44px; }
+#advanced summary { align-items: center; cursor: pointer; display: flex; font-size: 14px; gap: 10px; list-style: none; min-height: 44px; }
+#advanced summary::-webkit-details-marker { display: none; }
+#advanced summary::after { border: solid; border-width: 0 2px 2px 0; content: ""; height: 7px; margin-top: -4px; transform: rotate(45deg); width: 7px; }
+#advanced[open] summary::after { margin-top: 4px; transform: rotate(225deg); }

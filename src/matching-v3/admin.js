@@ -98,11 +98,14 @@ function render() {
   const fresh = data.heartbeat && data.now - data.heartbeat < 60000;
   const attention = data.users.filter(needsAttention).length;
   const failedCalls = data.recent.filter(row => row.status === 'failed').reduce((sum, row) => sum + row.calls, 0);
+  // One verdict first; the reasons follow it.
+  const trouble = !fresh || attention > 0 || failedCalls > 0;
   $('attention').textContent = [
-    fresh ? t('背景工作正常', 'Worker responding') : t('尚無近期心跳，請檢查服務', 'No recent heartbeat. Check the worker.'),
-    t(`${attention} 個帳號失敗或等待重試`, `${attention} accounts failed or awaiting retry`),
-  ].filter(Boolean).join(' · ');
-  $('attention').className = fresh && !attention ? 'good' : 'warn';
+    trouble ? t('需要留意', 'Needs attention') : t('一切正常', 'All clear'),
+    fresh ? t('背景工作有回應', 'worker responding') : t('尚無近期心跳，請檢查服務', 'no recent heartbeat, check the worker'),
+    attention ? t(`${attention} 個帳號失敗或等待重試`, `${attention} accounts failed or awaiting retry`) : t('沒有帳號失敗', 'no failed accounts'),
+  ].join(' · ');
+  $('attention').className = trouble ? 'warn' : 'good';
   $('failures').hidden = !failedCalls;
   if (failedCalls) {
     const latest = data.operations.find(event => event.status === 'failed');

@@ -30,7 +30,6 @@ export const evolutionStyles = `
   .ev-overview p,.ev-detail p,#evolution-timeline>p{font-size:14px;margin:6px 0 12px}
   .ev-overview details{border-top:1px solid var(--line)}
   .ev-overview summary{font-size:14px;font-weight:600}
-  .ev-overview summary::marker{color:var(--accent-text)}
   .ev-overview details[open]{padding-bottom:8px}
   .ev-head h2{color:var(--ink)}
   .ev-timeline>li{position:relative;padding:0 0 12px 26px}
@@ -39,9 +38,7 @@ export const evolutionStyles = `
   .ev-card{background:var(--surface);border-radius:12px;border:1px solid var(--line)}
   .ev-card[open]{border-color:var(--line-strong)}
   .ev-card>summary{align-items:center;display:grid;grid-template-columns:100px minmax(0,1fr) auto 14px;gap:8px 16px;padding:16px 20px;min-height:68px;list-style:none}
-  .ev-card>summary::-webkit-details-marker{display:none}
-  .ev-card>summary::after{content:"";border-right:2px solid currentColor;border-bottom:2px solid currentColor;width:8px;height:8px;transform:rotate(45deg);justify-self:center}
-  .ev-card[open]>summary::after{transform:rotate(225deg)}
+  .ev-card>summary::after{justify-self:center;margin:0}
   .ev-card>summary:hover,.ev-overview summary:hover{color:var(--accent-text)}
   .ev-card time,.ev-shares{font-size:13px;color:var(--ink-2)}
   .ev-shares{display:flex;gap:14px}.ev-shares small{display:inline;margin:0}.ev-shares span{white-space:nowrap}.ev-shares .ev-to{height:1px;margin:-1px;overflow:hidden;position:absolute;width:1px}

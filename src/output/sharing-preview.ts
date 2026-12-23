@@ -12,6 +12,21 @@ export function publicContents(lang: Lang): string {
     <div><strong>${zh ? '永遠不會顯示' : 'Never shown'}</strong><ul>${(zh ? ['逐筆觀看紀錄與最近觀看', '搜尋紀錄', '回顧與興趣演化史', '登入 Email'] : ['Individual watches or recent videos', 'Searches', 'Recap and Interest history', 'Your sign-in email']).map(item => `<li>${item}</li>`).join('')}</ul></div></div>`;
 }
 
+// Said before anything is read, next to the button that starts it: searches
+// are more personal than watches, and "history" alone does not name them.
+export function collectionNotice(lang: Lang): string {
+  const zh = lang === 'zh';
+  return `<ul class="sp-collect"><li>${zh ? '會讀取你的 YouTube <strong>觀看紀錄與搜尋紀錄</strong>。' : 'urtube reads your YouTube <strong>watch history and search history</strong>.'}</li>
+    <li>${zh ? '搜尋詞加密保存，不會給其他成員看，也不會送交 AI。' : 'Search terms are stored encrypted, never shown to other members and never sent to AI.'}</li>
+    <li>${zh ? '匯入不會公開任何內容，可以隨時匯出或刪除。' : 'Importing publishes nothing. Export or delete it at any time.'}</li></ul>`;
+}
+
+// What a stranger actually sees on a channel page, drawn rather than described.
+export function discoveryExample(name: string, lang: Lang): string {
+  const zh = lang === 'zh';
+  return `<div class="sp-example"><small>${zh ? '例如，頻道頁會這樣列出你' : 'For example, a channel page would list you like this'}</small><div><span aria-hidden="true">${html([...name][0] ?? '?')}</span><strong>${html(name)}</strong><span>${zh ? '12.4 小時 · 31 次 · 你的第 2 名頻道' : '12.4 hours · 31 watches · your no. 2 channel'}</span></div></div>`;
+}
+
 // A disclosure preview, not an authorization check. Actual routes still enforce
 // current consent, relationships and genre selections on every request.
 export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matchingOptIn' | 'dashboardPublic'>, lang: Lang): string {
@@ -22,8 +37,8 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     const profile = zh ? '姓名、頭像、個人簡介、總覽與洞察' : 'Name, avatar, bio, Overview and Insights';
     const hidden = zh ? '看不到你的個人頁面' : 'Cannot view your profile';
     const member = publicPage ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}`
-      : matching ? (zh ? '探索名單中的姓名、頭像、合拍度與共同興趣；可送好友邀請。頻道頁會顯示觀看排行及合計統計。'
-        : 'Name, avatar, compatibility and shared interests in discovery; can send friend requests. Channel pages include viewing rankings and combined statistics.') : hidden;
+      : matching ? (zh ? '探索名單中的姓名、頭像、合拍度與共同興趣，並可送好友邀請。頻道頁的觀看排行會列出你的姓名、時數、次數與名次。'
+        : 'Name, avatar, match and shared interests in discovery, and can send friend requests. Channel pages show your name, hours and watches in their viewing rankings.') : hidden;
     const friend = publicPage || matching ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}` : hidden;
     return `<div data-sharing-variant="${key}"${current ? '' : ' hidden'}>
       <p><strong>${matching || publicPage ? `${html(user.displayName)} · @${html(user.handle)}` : zh ? '你的檔案保持私人' : 'Your archive stays private'}</strong></p>
@@ -32,7 +47,8 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
         <div><dt>${zh ? '其他成員（非好友）' : 'Other members (not friends)'}</dt><dd>${member}</dd></div>
         <div><dt>${zh ? '雙方同意的好友' : 'Mutual friends'}</dt><dd>${friend}</dd></div>
       </dl>
-      ${matching && publicPage ? `<p>${zh ? '好友探索也會讓你出現在成員探索名單及頻道觀看排行與合計統計中。' : 'Discovery also includes you in member discovery, channel viewing rankings and combined statistics.'}</p>` : ''}
+      ${matching ? discoveryExample(user.displayName, lang) : ''}
+      ${matching && publicPage ? `<p>${zh ? '好友探索也會讓你出現在成員探索名單；頻道頁會列出你的姓名、時數、次數與排名。' : 'Discovery also lists you to members, and channel pages show your name, hours, watches and rank.'}</p>` : ''}
       ${!matching && user.matchingOptIn ? `<p class="sp-warning">${zh ? '儲存關閉好友探索後，現有好友關係與邀請會撤銷。' : 'Saving with discovery off removes existing friendships and requests.'}</p>` : ''}
     </div>`;
   })).join('');
@@ -49,7 +65,11 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
   </section>`;
 }
 
-export const sharingPreviewStyles = `
+export const collectionStyles = `
+.sp-collect{background:var(--raised);border-radius:12px;color:var(--ink);font-size:14px;line-height:1.6;list-style:none;margin:14px 0;padding:12px 16px}.sp-collect li{padding:3px 0 3px 22px;position:relative}.sp-collect li::before{color:#88d5b4;content:"✓";left:0;position:absolute}
+.sp-example{margin:10px 0}.sp-example small{color:var(--ink-2);display:block;font-size:12px;margin-bottom:6px}.sp-example>div{align-items:center;background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 12px}.sp-example>div>span:first-child{background:#5b4da8;border-radius:50%;color:#fff;display:grid;font-weight:700;height:30px;place-items:center;width:30px}.sp-example>div>span:last-child{color:var(--ink-2);font-size:13px}
+`;
+export const sharingPreviewStyles = `${collectionStyles}
 .sharing-preview{font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px;margin:4px 0}
 .sp-contents{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:12px 0}.sp-contents strong{font-size:13px}.sp-contents ul{color:var(--ink-2);font-size:13px;line-height:1.6;margin:4px 0 0;padding-left:18px}
 .sharing-preview h3{margin:0 0 8px;font-size:16px}.go-card .sharing-preview p{font-size:13px;line-height:1.5;margin:6px 0}

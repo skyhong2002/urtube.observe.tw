@@ -20,7 +20,7 @@ import {
 } from '../youtube/comparison.js';
 import { messages, type Lang, type Messages } from './i18n.js';
 import { hours, html, primaryNav, rangeLabel, shell } from './pages.js';
-import { radialClock, rhythmClockStyles } from './youtube.js';
+import { chapterScript, radialClock, rhythmClockStyles } from './youtube.js';
 import { YOUTUBE_CHANNEL_ID_PATTERN } from './channel.js';
 import { channelPreviewDrawer } from './channel-preview.js';
 
@@ -36,7 +36,8 @@ export interface ActionableMatchingCandidateCard extends MatchingCandidateCard {
   relationship: MatchRelationship;
   targetPublic?: boolean;
   comparisonReady?: boolean;
-  topicMatch?: { score: number | null; provisional: boolean; reasons: string[]; detailsVisible: boolean; details?: Array<{genre: Genre; score: number | null; keywords?: string[]}>; available?: Genre[]; selected?: Genre[]; unavailable?: 'pending' | 'consent' | 'service' };
+  // scoped: the viewer picked one topic, so only evidence inside it belongs.
+  topicMatch?: { score: number | null; provisional: boolean; scoped?: boolean; reasons: string[]; detailsVisible: boolean; details?: Array<{genre: Genre; score: number | null; keywords?: string[]}>; available?: Genre[]; selected?: Genre[]; unavailable?: 'pending' | 'consent' | 'service' };
 }
 
 export interface ActionableMatchingCandidateBatch extends Omit<MatchingCandidateBatch, 'cards'> {
@@ -62,11 +63,10 @@ const matchesStyles = `
   .mt-pills,.mt-actions,.mt-tools,.mt-tools form,.mt-profile-actions,.mt-profile-actions form{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0}
   .mt-pill{border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;padding:3px 9px}
   .mt-tools{justify-content:flex-end}.mt-actions:empty{display:none}
-  .mt-tools .btn,.mt-tools summary{font-size:13px;padding:8px 13px}.mt-tools summary{align-content:center;font-weight:600}
-  .mt-tools details[open] summary{padding-block:0}.mt-tools details[open]{text-align:center}
+  .mt-tools .btn{font-size:13px;padding:8px 13px}.mt-state{font-size:13px;font-weight:600}
   .mt-tools .sent{color:#f5c95e}.mt-tools .connected{color:#88d5b4}
   .mt-friend-feedback{padding:10px 14px;border-radius:8px;font-size:13px;background:var(--raised)}
-  .mt-profile-actions{justify-content:center}.mt-profile-actions summary{font-size:13px;color:var(--ink-2)}.mt-state{color:var(--ink-2);font-size:13px}
+  .mt-profile-actions{justify-content:center}
   @media(max-width:900px){
     .mt-card{grid-template-columns:minmax(0,1fr) auto;padding:12px;gap:4px 12px}
     .mt-tools{grid-row:1/3;grid-column:2;max-width:310px}
@@ -75,7 +75,7 @@ const matchesStyles = `
   @media(max-width:640px){
     .mt-card{grid-template-columns:minmax(0,1fr);padding:10px 12px;gap:5px}
     .mt-tools{grid-column:auto;grid-row:auto;max-width:none;justify-content:flex-start}
-    .mt-tools .btn,.mt-tools summary{padding-inline:10px}.mt-clues:empty,.mt-tools:empty{display:none}
+    .mt-tools .btn{padding-inline:10px}.mt-clues:empty,.mt-tools:empty{display:none}
     .mt-clue-label{margin-right:6px}.mt-person-link{gap:9px}
   }
   .mt-pagination{align-items:center;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:22px}.mt-pagination a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;font-weight:700;padding:8px 13px;text-decoration:none}.mt-page{color:var(--muted);font-size:12px}
@@ -121,6 +121,11 @@ export function topicName(value: string, lang: Lang) {
   return lang === 'zh' ? topicNames.get(value) ?? value : value;
 }
 
+function menu(content: string, lang: Lang): string {
+  const label = lang === 'zh' ? '更多操作' : 'More actions';
+  return `<details class="menu"><summary aria-label="${label}" title="${label}"><span aria-hidden="true">⋯</span></summary><div>${content}</div></details>`;
+}
+
 function directoryFriendship(card: ActionableMatchingCandidateCard, lang: Lang, returnTo: string): string {
   const t = messages(lang);
   const relationship = card.relationship;
@@ -131,8 +136,8 @@ function directoryFriendship(card: ActionableMatchingCandidateCard, lang: Lang, 
   const action = relationship.status === 'none' ? 'request' : relationship.status === 'incoming' ? 'respond' : 'withdraw';
   const controls = relationship.status === 'none' ? button(t.matchesAddFriend)
     : relationship.status === 'incoming' ? button(lang === 'zh' ? t.matchesAcceptFriend : 'Accept', 'accept') + button(t.matchesDecline, 'decline')
-    : relationship.status === 'sent' ? `<details><summary class="sent">${lang === 'zh' ? '已送出邀請' : 'Pending'}</summary>${button(t.matchesWithdraw)}</details>`
-    : `<details><summary class="connected">${html(t.matchesConnectedStatus)}</summary>${button(t.matchesDisconnect)}</details>`;
+    : relationship.status === 'sent' ? `<span class="mt-state sent">${lang === 'zh' ? '已送出邀請' : 'Request sent'}</span>${menu(button(t.matchesWithdraw), lang)}`
+    : `<span class="mt-state connected">${html(t.matchesConnectedStatus)}</span>${menu(button(t.matchesDisconnect), lang)}`;
   return `<div data-friendship-tools><form method="post" action="/matches/${action}">${common}${request}${controls}</form></div>`;
 }
 
@@ -152,7 +157,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   // often the same two topics for everyone.
   const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!)[0] : undefined;
   const clue = best ? `<div><span class="mt-clue-label">${lang === 'zh' ? '最合拍' : 'Strongest'}</span>${html(genreLabels(lang)[best.genre])}${best.keywords?.length ? `<span class="mt-clue-words">${best.keywords.slice(0, 3).map(html).join(lang === 'zh' ? '、' : ', ')}</span>` : ''}</div>`
-    : topics.length ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : '';
+    : topics.length && !card.topicMatch?.scoped ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : '';
   const blendQuery = card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
   const compact = compactFriendship || Boolean(card.topicMatch);
   const tools = compact ? directoryFriendship(card, lang, returnTo) : '';
@@ -173,7 +178,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
       : card.topicMatch.provisional ? `<small class="mt-score-note" title="${lang === 'zh' ? '興趣資料仍在處理，分數可能變動' : 'Interest data is still processing; this score may change'}">${lang === 'zh' ? '暫定分數' : 'Provisional score'}</small>` : '';
   return `<article class="mt-card"${tools ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${score.percentage ?? -1}"` : ''}>
     <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent"${score.percentage === null ? ' data-empty' : ''}>${score.label}${score.percentage === null ? '' : `<small>${fit}</small>`}</div>${scoreNote}</div></a></div>
-    <div class="mt-clues">${clue}${card.disclosure.channel ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
+    <div class="mt-clues">${clue}${card.disclosure.channel && !card.topicMatch?.scoped ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
     <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div>${!blend && compact && !pending ? `<span class="mt-blend-note">${lang === 'zh' ? '成為好友後可看合拍分析' : 'Comparison opens once you are friends'}</span>` : ''}</div>
   </article>`;
 }
@@ -397,19 +402,32 @@ export function matchingCandidatePage(
     `<a href="${basePath}?range=${range}${card.topicMatch?.selected ? html('&genre=' + card.topicMatch.selected.map(genre => encodeURIComponent(genre)).join('&genre=')) : ''}"${range === comparison.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`).join('')}</nav>`;
   const zh = lang === 'zh';
   // Show only the bounded topic preview and channels already unlocked for this range.
-  const best = [...card.topicMatch?.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!).slice(0, 2);
-  // Name the interests the score is built from; categories are the fallback.
-  const sharedTopics = best.length ? best.map(detail => genreLabels(lang)[detail.genre]) : comparison.topics.items.slice(0, 2).map(item => topicName(item.name, lang));
-  const sharedChannels = comparison.channels.state === 'unlocked'
-    ? comparison.channels.items.slice(0, 2).map(item => item.name) : [];
+  const best = [...card.topicMatch?.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!);
   const noSharedItems = [comparison.topics, comparison.channels, comparison.shortsChannels, comparison.videos]
     .every(list => list.state === 'unlocked' && !list.items.length);
-  const overlap = `<div class="mt-overlap">
-    <h1>${zh ? '你們的共同喜好' : 'What you share'}</h1>
-    ${noSharedItems ? `<p class="mt-consent-note">${zh ? '尚無共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>` : ''}
-    ${sharedTopics.length ? `<p>${t.matchesSharedTopics} · ${sharedTopics.map(html).join(zh ? '、' : ', ')}</p>` : ''}
-    ${sharedChannels.length ? `<p>${t.matchesCommonChannels} · ${sharedChannels.map(html).join(zh ? '、' : ', ')}</p>` : ''}
-  </div>`;
+  // Three things to talk about, from lists this pair has already unlocked and
+  // the same evidence the Matches card shows.
+  const channels = comparison.channels.state === 'unlocked' ? comparison.channels.items : [];
+  const totals = { a: 0, b: 0 };
+  for (const item of channels) { totals.a += item.seconds.value.a; totals.b += item.seconds.value.b; }
+  const lean = (item: CommonChannel) => item.seconds.value.a / Math.max(1, totals.a) - item.seconds.value.b / Math.max(1, totals.b);
+  const byLean = [...channels].sort((a, b) => lean(b) - lean(a));
+  const theirs = byLean.at(-1) && lean(byLean.at(-1)!) < -0.01 ? byLean.at(-1) : undefined;
+  const yours = byLean[0] && lean(byLean[0]) > 0.01 ? byLean[0] : undefined;
+  const other = html(card.displayName);
+  const channelLink = (item: CommonChannel) => { const href = channelHref(item); return `<a href="${html(href)}"${href.startsWith('/') ? ' data-channel-preview aria-haspopup="dialog"' : ' rel="noopener" target="_blank"'}>${html(item.name)}</a>`; };
+  const ranks = (item: CommonChannel) => zh ? `你的第 ${item.seconds.rank.a} 名 · ${other} 的第 ${item.seconds.rank.b} 名` : `No. ${item.seconds.rank.a} for you · no. ${item.seconds.rank.b} for ${other}`;
+  const point = (label: string, figure: string, note: string) => `<li><small>${label}</small><strong>${figure}</strong><span>${note}</span></li>`;
+  const top = best[0];
+  const topWords = card.topicMatch?.detailsVisible ? top?.keywords?.slice(0, 3) ?? [] : [];
+  const points = [
+    top ? point(zh ? '最合拍' : 'Closest match', html(genreLabels(lang)[top.genre]), [topWords.map(html).join(zh ? '、' : ', '), card.disclosure.channel ? `${zh ? '都常看' : 'both watch'} ${html(card.disclosure.channel)}` : ''].filter(Boolean).join(' · '))
+      : channels[0] ? point(zh ? '都常看' : 'You both watch', channelLink(channels[0]), ranks(channels[0])) : '',
+    theirs ? point(zh ? `${other} 比你常看` : `${other} watches more`, channelLink(theirs), ranks(theirs)) : '',
+    yours && yours !== theirs ? point(zh ? `可以推薦給 ${other}` : `Recommend to ${other}`, channelLink(yours), ranks(yours)) : '',
+  ].join('');
+  const overlap = points || noSharedItems ? `<div class="mt-overlap"><h1>${zh ? '從這裡聊起' : 'Start here'}</h1>${points ? `<ul class="mt-points">${points}</ul>`
+    : `<p class="mt-consent-note">${zh ? '尚無共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>`}</div>` : '';
   const interests = card.viewerInterests.length || card.interests.length ? `<details class="mt-interests">
     <summary>${zh ? '比較個人興趣' : 'Compare individual interests'}</summary>
     <div><div><strong>${html(viewerName)}</strong>${viewerInterests}</div><div><strong>${html(card.displayName)}</strong>${candidateInterests}</div></div>
@@ -428,7 +446,7 @@ export function matchingCandidatePage(
 
   const topicsSubtitle = comparison.topics.state === 'locked'
     ? t.matchesLockedTopics
-    : `${t.matchesInCommon(comparison.topics.total, card.displayName)} · ${zh ? '依 YouTube 的影片分類，和上方的配對興趣是兩種分法' : 'YouTube’s own video categories, a different grouping from the matching interests above'}`;
+    : zh ? 'YouTube 自己的分法，不影響合拍度' : 'YouTube’s own grouping; it does not affect the match';
   const emptyLists: string[] = [];
   const sharedList = <T extends CommonItemMeasures>(...args: Parameters<typeof listSection<T>>) => {
     const [title, , list] = args;
@@ -441,34 +459,42 @@ export function matchingCandidatePage(
   // Rows of zeros would read as a verdict on the other person. Say that the
   // data is missing and keep one's own figures one tap away.
   const otherHasNothing = Boolean(comparison.stats?.length) && comparison.stats!.every(row => row.b === 0);
-  const personal = [
+  const rhythm = clockSection(comparison, names, t, lang) + weekdaySection(comparison, t);
+  const figures = [
     statsSection(comparison, t),
-    clockSection(comparison, names, t, lang),
-    weekdaySection(comparison, t),
     comparison.firstWatch ? edgeSection(t.matchesFirstWatch, comparison.firstWatch, names, t) : '',
     comparison.lastWatch ? edgeSection(t.matchesLastWatch, comparison.lastWatch, names, t) : '',
   ].join('');
-  const sections = [
-    sharedList(t.matchesCommonTopics, topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
+  const shared = [
     sharedList(t.matchesCommonChannels, comparison.channels.state === 'unlocked' ? t.matchesInCommon(comparison.channels.total, card.displayName) : '', comparison.channels, channelRow(names, t), t),
     sharedList(t.matchesCommonShorts, comparison.shortsChannels.state === 'unlocked' ? t.matchesInCommon(comparison.shortsChannels.total, card.displayName) : '', comparison.shortsChannels, channelRow(names, t), t),
     sharedList(t.matchesCommonVideos, comparison.videos.state === 'unlocked' ? t.matchesInCommon(comparison.videos.total, card.displayName) : '', comparison.videos, videoRow(names, t), t),
-    !noSharedItems && emptyLists.length ? `<p class="mt-consent-note">${lang === 'zh' ? '這段期間沒有' : 'None in this range · '}${emptyLists.join(lang === 'zh' ? '、' : ', ')}${lang === 'zh' ? '。試試其他時間範圍。' : '. Try another range.'}</p>` : '',
+    sharedList(zh ? '依 YouTube 影片分類' : 'By YouTube video category', topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
+    !noSharedItems && emptyLists.length ? `<p class="mt-consent-note">${zh ? '這段期間沒有' : 'None in this range · '}${emptyLists.join(zh ? '、' : ', ')}${zh ? '。試試其他時間範圍。' : '. Try another range.'}</p>` : '',
     interests,
-    otherHasNothing ? `<section class="mt-panel mt-no-data"><h2>${zh ? `${html(card.displayName)} 這段期間還沒有紀錄` : `${html(card.displayName)} has no history in this period`}</h2><p>${zh ? '對方匯入紀錄後，這裡會自動出現比較。也可以先換一段期間看看。' : 'The comparison appears here once they import their history. You can also try another period.'}</p></section><details class="mt-solo"><summary>${zh ? '先看我的統計' : 'See my figures'}</summary>${personal}</details>` : personal,
   ].join('');
+  // Three questions, one at a time; without scripts they follow one another.
+  const tabs = [
+    { id: 'shared', title: zh ? '共同內容' : 'In common', body: shared },
+    { id: 'time', title: zh ? '時間習慣' : 'When you watch', body: rhythm },
+    { id: 'figures', title: zh ? '統計' : 'Figures', body: figures },
+  ];
+  const chapters = `<nav class="mt-tabs" aria-label="${zh ? '比較內容' : 'Comparison'}">${tabs.map(tab => `<a href="#${tab.id}">${tab.title}</a>`).join('')}</nav><script>${chapterScript}</script>${tabs.map(tab => `<div id="${tab.id}" data-chapter="${tab.id}"><h2 class="mt-tab-title">${tab.title}</h2>${tab.body}</div>`).join('')}`;
+  const sections = otherHasNothing ? `<section class="mt-panel mt-no-data"><h2>${zh ? `${html(card.displayName)} 這段期間還沒有紀錄` : `${html(card.displayName)} has no history in this period`}</h2><p>${zh ? '對方匯入紀錄後，這裡會自動出現比較。也可以先換一段期間看看。' : 'The comparison appears here once they import their history. You can also try another period.'}</p></section><details class="mt-solo"><summary>${zh ? '先看我的統計' : 'See my figures'}</summary>${figures}${rhythm}</details>` : chapters;
   const why = `<section class="mt-panel mt-why"><h2>${score.percentage === null ? t.matchesPercentBreakdown : zh ? `為什麼是 ${score.label}` : `Why ${score.label}`}</h2>${card.topicMatch ? `<p>${zh ? '分數比較的是你們都開放的「配對興趣」，也就是你在配對頁選的那幾類。不受下方期間影響。' : 'The score compares the matching interests you both share, the ones chosen on the Matches page. The period below does not change it.'}</p>` : ''}<div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`;
-  const metricToggle = `<div class="mt-metric-bar"><div class="seg" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div><p class="mt-gate">${t.matchesBlendNote}</p></div>`;
-  const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}<div class="mt-profile-actions">${card.relationship.status === 'connected' ? `<details><summary>${t.matchesConnectedStatus}</summary>${actions}</details>` : actions}</div>${why}<div class="mt-legend"><span class="mt-key-a">${html(viewerName)}</span><span class="mt-key-b">${html(card.displayName)}</span></div>${ranges}${metricToggle}${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
+  const metricToggle = `<div class="mt-metric-bar"><div class="seg" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div></div>`;
+  const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}<div class="mt-profile-actions">${card.relationship.status === 'connected' ? `<span class="mt-state connected">${t.matchesConnectedStatus}</span>${menu(actions, lang)}` : actions}</div>${why}<div class="mt-view">${ranges}${metricToggle}</div><div class="mt-legend"><span class="mt-key-a">${html(viewerName)}</span><span class="mt-key-b">${html(card.displayName)}</span></div>${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
   return shell(`${card.displayName} · ${t.navMatches}`, body, primaryNav(lang, {
     active: 'matches', dashboardHref, languageHref,
   }), '', lang);
 }
 
 export const comparisonStyles = `
+  .mt-points{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));list-style:none;margin:12px 0 0;padding:0;text-align:left}.mt-points li{background:var(--raised);border-radius:12px;padding:14px 16px}.mt-points small{color:var(--ink-2);display:block;font-size:13px}.mt-points strong{display:block;font-size:19px;letter-spacing:-.01em;line-height:1.4;margin:2px 0}.mt-points strong a{color:var(--ink);display:inline-block;min-height:26px;text-underline-offset:4px}.mt-points span{color:var(--ink-2);display:block;font-size:13px;line-height:1.5}
+  .mt-tabs{border-bottom:1px solid var(--line);display:flex;gap:4px;margin-top:14px}.mt-tabs a{align-items:center;border-bottom:3px solid transparent;color:var(--ink-2);display:inline-flex;font-size:15px;font-weight:650;min-height:46px;padding:0 16px;text-decoration:none}.mt-tabs a[aria-current]{border-color:var(--ink);color:var(--ink)}.mt-tabs[data-tabs]~[data-chapter] .mt-tab-title{display:none}.mt-tab-title{margin:30px 0 0}
   .mt-profile-link{display:block;color:inherit;text-decoration:none}.mt-profile-link:hover h2{color:var(--ink)}
-  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;margin-inline:auto;text-align:center;width:fit-content}.mt-profile .mt-panel-head{justify-content:center;text-align:center}.mt-profile .mt-panel>h2,.mt-profile .mt-panel>p,.mt-profile .mt-privacy,.mt-profile .mt-more summary,.mt-profile .mt-edge{text-align:center}.mt-profile .mt-row-main{justify-content:flex-start;text-align:left}.mt-solo{margin-top:16px}.mt-solo>summary{color:var(--ink-2);font-size:14px;margin:auto;width:fit-content}.mt-no-data{text-align:center}.mt-no-data p{color:var(--ink-2);margin:0 auto;max-width:480px}.mt-profile .mt-metrics{margin-inline:auto;max-width:560px}.mt-range{display:flex;flex-wrap:wrap;justify-content:center;margin:16px auto 6px;width:fit-content}.mt-profile-back,.mt-row-main a{display:inline-block;min-height:24px;max-width:100%;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
-  .mt-metric-bar{align-items:center;display:flex;flex-direction:column;gap:8px;margin:6px 0 16px;text-align:center}.mt-metric-bar .seg{margin:0}.mt-metric-bar .mt-gate{max-width:560px}[data-metric-panel][hidden]{display:none}
+  .mt-profile{max-width:960px}.mt-profile .mt-profile-back{display:block;width:fit-content}.mt-profile .mt-panel-head{justify-content:flex-start}.mt-profile .mt-row-main{justify-content:flex-start;text-align:left}.mt-solo{margin-top:16px}.mt-solo>summary{color:var(--ink-2);font-size:14px;margin:auto;width:fit-content}.mt-no-data{text-align:center}.mt-no-data p{color:var(--ink-2);margin:0 auto;max-width:480px}.mt-why .mt-metrics{gap:0 28px;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}.mt-why .mt-blend-category{border:0!important}.mt-range{margin:0}.mt-view{align-items:center;display:flex;flex-wrap:wrap;gap:10px 16px;justify-content:space-between;margin:28px 0 4px}.mt-profile-back,.mt-row-main a{display:inline-block;min-height:24px;max-width:100%;vertical-align:middle;overflow:hidden;text-overflow:ellipsis}
+  .mt-metric-bar{margin:0}.mt-metric-bar .seg{margin:0}.mt-metric-bar .mt-gate{max-width:560px}[data-metric-panel][hidden]{display:none}
   .mt-profile>.mt-consent-note{color:var(--muted);font-size:13px;margin:9px auto 14px;max-width:620px;text-align:center}
   .mt-panel-head{align-items:center;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin-bottom:14px}.mt-panel-head h2{margin:0}.mt-panel-head span{color:var(--muted);font-size:12px}.mt-panel-title{display:flex;flex-direction:column;gap:2px}
   .mt-gate{color:var(--muted);font-size:12px;line-height:1.6;margin:0}.mt-gate-locked{background:var(--raised);border-radius:10px;padding:12px 14px}
@@ -520,7 +546,7 @@ export function matchesPage(
   if (state.kind === 'opt_in_required') {
     content = `<section class="mt-empty"><h2>${t.matchesOptInTitle}</h2><p>${t.matchesOptInPara}</p><a class="btn btn-primary" href="/account#settings-privacy">${t.matchesSettings}</a></section>`;
   } else if (state.kind === 'data_pending') {
-    content = `<section class="mt-empty" data-processing-status><h2>${t.matchesPendingTitle}</h2><p>${t.matchesPendingPara}</p><a class="btn btn-primary" href="/account#account-takeout">${t.matchesClockImport}</a></section>`;
+    content = `<section class="mt-empty" data-processing-status><h2>${t.matchesPendingTitle}</h2><p>${t.matchesPendingPara}</p><a class="btn btn-primary" href="/onboarding">${lang === 'zh' ? '匯入觀看紀錄' : 'Import history'}</a></section>`;
   } else if (state.kind === 'empty') {
     content = `<section class="mt-empty"><h2>${t.matchesEmptyTitle}</h2><p>${t.matchesEmptyPara}</p><a class="btn btn-primary" href="/signup">${t.matchesInvite}</a></section>`;
   } else {

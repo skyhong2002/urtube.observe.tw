@@ -1,5 +1,5 @@
 import { config } from '../config.js';
-import { messages, type Lang } from './i18n.js';
+import { messages, type Lang, type Messages } from './i18n.js';
 
 import { queryNavigationScript } from './query-navigation.js';
 import { processingVisibilityScript, processingVisibilityStyles } from './processing-visibility.js';
@@ -25,6 +25,15 @@ export function hours(seconds: number | null): string {
   // A minute of Shorts is not nothing: below 0.1h, say minutes.
   if (seconds > 0 && seconds < 180) return `${Math.max(1, Math.round(seconds / 60))}m`;
   return `${Math.round(seconds / 360) / 10}h`;
+}
+
+// Sentences spell the unit out; tables and charts keep the short form.
+export function hoursText(seconds: number | null, t: Messages): string {
+  if (seconds === null) return '—';
+  const zh = t.htmlLang === 'zh-Hant';
+  if (seconds > 0 && seconds < 180) { const minutes = Math.max(1, Math.round(seconds / 60)); return zh ? `${minutes} 分鐘` : `${minutes} min`; }
+  const value = Math.round(seconds / 360) / 10;
+  return zh ? `${value} 小時` : `${value} ${value === 1 ? 'hour' : 'hours'}`;
 }
 
 export function duration(seconds: number | null, lang: Lang = 'en'): string {
@@ -75,7 +84,14 @@ const styles = `
   a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{border-radius:6px;outline:2px solid var(--accent-text);outline-offset:3px}
   /* Links in running text get a 24px tall hit area without changing line spacing. */
   .site-main :is(p,li,dd,td)>a:not([class]),.site-main :is(p,li)>strong>a:not([class]){padding-block:5px}
-  summary{cursor:pointer;min-height:44px;padding-block:max(0px,calc((44px - 1lh) / 2))}
+  /* One disclosure everywhere: the label, then a chevron that turns. */
+  summary{align-items:center;cursor:pointer;display:flex;gap:10px;list-style:none;min-height:44px;padding-block:max(0px,calc((44px - 1lh) / 2))}
+  summary::-webkit-details-marker{display:none}
+  summary::after{border:solid currentColor;border-width:0 2px 2px 0;content:"";flex:none;height:7px;margin:-4px 3px 0 0;opacity:.75;transform:rotate(45deg);width:7px}
+  details[open]>summary::after{margin-top:3px;transform:rotate(225deg)}
+  /* A state is a label; what can be done about it is a menu next to it. */
+  .menu{position:relative}.menu>summary{border:1px solid var(--line-strong);border-radius:50%;color:var(--ink-2);font-size:18px;font-weight:700;height:44px;justify-content:center;padding:0;width:44px}.menu>summary::after{display:none}.menu>summary:hover{color:var(--ink)}
+  .menu>:not(summary){background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;box-shadow:0 14px 34px #000a;padding:8px;position:absolute;right:0;top:50px;width:max-content;z-index:30}
   .skip-link{position:fixed;left:16px;top:12px;z-index:200;min-height:44px;padding:11px 16px;background:var(--ink);color:var(--bg);border-radius:6px;transform:translateY(-180%)}
   .skip-link:focus{transform:none}
   ::selection{background:rgba(208,59,59,.35)}
@@ -153,6 +169,7 @@ const styles = `
   /* Selection is always light ink; red stays reserved for the main action. */
   .yt-range a[aria-current=page],.seg :is([aria-current=page],[aria-current=true],[aria-pressed=true]){background:var(--ink);color:#111}
 
+  .visually-hidden{clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;position:absolute;white-space:nowrap;width:1px}
   .btn[hidden],.btn-row[hidden]{display:none!important}
   .btn{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);cursor:pointer;display:inline-flex;font:inherit;font-size:14px;font-weight:700;gap:8px;justify-content:center;min-height:44px;padding:10px 20px;text-align:center;text-decoration:none}
   .btn:hover{border-color:var(--muted)}

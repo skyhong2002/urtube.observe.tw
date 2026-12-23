@@ -168,8 +168,11 @@ function monthRow(month: EvolutionMonth, slug: string, t: Messages, lang: Lang):
 // The history at a glance: one row per topic, one cell per month, one shared
 // scale. The timeline below it is the evidence.
 function map(model: EvolutionModel, topics: Map<string, string>, t: Messages, lang: Lang): string {
-  const { months } = model;
+  // Start and end where the history does; years of nothing are one sentence.
+  const from = model.months.findIndex(month => month.classifiedWatchSeconds > 0), to = model.months.reduce((last, month, index) => month.classifiedWatchSeconds > 0 ? index : last, -1);
+  const months = from < 0 ? [] : model.months.slice(from, to + 1);
   if (months.length < 2) return '';
+  const quiet = model.months.length - 1 - to;
   const totals = new Map<string, number>();
   for (const month of months) for (const topic of month.topics) if (topics.has(topic.slug)) totals.set(topic.slug, (totals.get(topic.slug) ?? 0) + topic.estimatedWatchSeconds);
   const leaders = model.topic ? [model.topic] : [...totals].filter(([, seconds]) => seconds > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([slug]) => slug);
@@ -185,7 +188,7 @@ function map(model: EvolutionModel, topics: Map<string, string>, t: Messages, la
   }).join('');
   return `<section class="ev-map" aria-labelledby="ev-map-title"><h2 id="ev-map-title">${zh ? '每個月都在看什麼' : 'What each month was about'}</h2>
     ${rows}<div class="ev-map-axis"><span>${monthLabel(months[0].month, t)}</span><span>${monthLabel(months.at(-1)!.month, t)}</span></div>
-    <p class="ev-map-key"><i class="none"></i>${zh ? '沒有可比較的紀錄' : 'No comparable records'}<i style="--s:.15"></i><i style="--s:.55"></i><i style="--s:1"></i>${zh ? `顏色越亮，當月占比越高（最亮 ${percentage(max).replace('.0%', '%')}）` : `Brighter means a larger share that month (brightest ${percentage(max).replace('.0%', '%')})`}</p></section>`;
+    <p class="ev-map-key">${months.some(month => !month.classifiedWatchSeconds) ? `<i class="none"></i>${zh ? '沒有可比較的紀錄' : 'No comparable records'}` : ''}<i style="--s:.15"></i><i style="--s:.55"></i><i style="--s:1"></i>${zh ? `顏色越亮，當月占比越高（最亮 ${percentage(max).replace('.0%', '%')}）${quiet > 1 ? `。之後 ${quiet} 個月沒有紀錄` : ''}` : `Brighter means a larger share that month (brightest ${percentage(max).replace('.0%', '%')})${quiet > 1 ? `. No records in the ${quiet} months since` : ''}`}</p></section>`;
 }
 
 function pageHref(model: EvolutionModel, lang: Lang, page: number, target = 'evolution-timeline'): string {

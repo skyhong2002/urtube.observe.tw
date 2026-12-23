@@ -342,7 +342,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   if (v3.enabled) app.route('/', matchingRoutes(registry, v3, config.publicBaseUrl, services.matchingV3?.compute, (viewer, target, result, lang) => {
     const card = blendCard(viewer, target);
     if (viewer.matchingOptIn && target.matchingOptIn) card.actionToken = registry.issueMatchActionToken(viewer, target.id, card.disclosure.topics);
-    card.topicMatch = { score: result.score, provisional: result.provisional, reasons: result.reasons.map(reason => reason.text), detailsVisible: result.detailsVisible, selected: result.details.map(detail => detail.genre) };
+    card.topicMatch = { score: result.score, provisional: result.provisional, reasons: result.reasons.map(reason => reason.text), detailsVisible: result.detailsVisible, scoped: true,
+      details: result.details.map(detail => ({ genre: detail.genre, score: detail.score, keywords: result.keywords?.[detail.genre] ?? [] })), selected: result.details.map(detail => detail.genre) };
     return candidateCard(card, viewer.handle, lang);
   }));
   const v3DataWith = (user: User, metadata: ReturnType<Repository['youtubeMetadataProcessingCounts']>) => {
@@ -724,6 +725,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       processingHtml: hasData || viewerOwns ? v3ProcessingNotice(visibleProcessing, lang, { ownerDetails: viewerOwns }) : '',
       statsProvisional: v3Data.processing.metadata.enabled && v3Data.processing.metadata.videosPendingMetadata > 0,
       shiftsHtml: crystalHtml,
+      archiveEmpty: !hasData,
       topShift: crystalShifts?.shifts.length ? [...crystalShifts.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0] : undefined,
       insightsHtml: leaningsHtml,
       popularity,
@@ -1732,7 +1734,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       <div class="privacy-text">${sections}</div></div>`;
     // Links inside the policy text get at least a 24px tall target.
     return c.html(shell(t.privacyTitle, body, siteNav(c, lang), `.privacy-page p a{padding-block:5px}
-      .privacy-page{margin:18px auto 0;max-width:1000px}.privacy-page header{max-width:720px}.privacy-page h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}.privacy-page p{color:var(--ink-2);font-size:16px;line-height:1.8;margin:0}
+      .privacy-page{margin:18px auto 0;max-width:1000px}.privacy-page header{max-width:720px}.privacy-page h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}.privacy-page .ob-revision{color:var(--muted);font-size:13px;line-height:1.7}.privacy-page .ob-privacy-summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:16px;line-height:1.7;margin:18px 0;padding:14px 18px 14px 36px}.privacy-page p{color:var(--ink-2);font-size:16px;line-height:1.8;margin:0}
       .privacy-text section{border-top:1px solid var(--line);padding:22px 0;scroll-margin-top:12px}.privacy-text h2{font-size:19px;letter-spacing:-.01em;margin:0 0 8px}
       .privacy-page nav{border:1px solid var(--line);border-radius:12px;margin:26px 0 20px;padding:12px 18px}.privacy-page nav strong{font-size:14px}.privacy-page nav ol{columns:2;column-gap:28px;list-style:none;margin:4px 0 0;padding:0}.privacy-page nav a{color:var(--ink-2);display:flex;align-items:center;font-size:14px;min-height:44px;text-decoration:none}.privacy-page nav a:hover{color:var(--ink);text-decoration:underline}
       @media(min-width:960px){.privacy-page{display:grid;gap:0 56px;grid-template-columns:minmax(0,1fr) 230px}.privacy-page header{grid-column:1/-1;margin-bottom:28px}.privacy-page nav{align-self:start;grid-column:2;grid-row:2;margin:0;max-height:calc(100vh - 32px);overflow:auto;position:sticky;top:16px}.privacy-page nav ol{columns:1}.privacy-page nav a{min-height:36px}.privacy-text{grid-column:1;grid-row:2}}
@@ -1810,7 +1812,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     if (!a || !b || a.handle === b.handle) {
       const zh = lang === 'zh';
       const body = messagePage({ title: zh ? '選兩個人來比較' : 'Pick two people to compare',
-        paragraphs: [zh ? '這個連結少了其中一位成員。從配對頁選一個人，就能看到你們的合拍分析。' : 'This link is missing one of the two members. Pick someone in Matches to see your Blend.'],
+        paragraphs: [zh ? '這個連結少了其中一位成員。從配對頁選一個人，就能看到你們的合拍分析。' : 'This link is missing one of the two members. Pick someone in Matches to see how you match.'],
         actions: [{ label: zh ? '從配對頁選人' : 'Choose from Matches', href: '/matches', primary: true }, { label: messages(lang).navHome, href: '/' }] });
       return c.html(shell('compare', body, siteNav(c, lang), '', lang, '/compare'), 400);
     }
@@ -1829,7 +1831,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     c.header('Cache-Control', 'no-cache');
     // Keyed compare links must not get indexed if they leak to a crawler.
     if (!a.dashboardPublic || !b.dashboardPublic) c.header('X-Robots-Tag', 'noindex');
-    return c.html(comparePage(comparison, `/${a.handle}`, lang, siteNav(c, lang)));
+    return c.html(comparePage(comparison, `/${a.handle}`, lang, siteNav(c, lang), Boolean(me)));
   });
 
   app.get('/u/:handle/summary.json', async (c) => {

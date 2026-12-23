@@ -6,7 +6,7 @@ import { bodyLimit } from '../request-security.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import type { User, UserRegistry } from '../users.js';
-import { availabilityReason, GENRES, genreSchema, selectionSchema, version, type Settings } from './model.js';
+import { availabilityReason, GENRES, genreSchema, selectionSchema, version, type Settings, type Genre } from './model.js';
 import { computeClient, type Compute } from './compute.js';
 import { compareMatchRank, compareProfiles } from './matching.js';
 import { sourceKey } from './store.js';
@@ -20,7 +20,7 @@ const preferencesSchema = z.object({
   topics: z.array(z.object({ id: z.string().uuid(), name: z.string().trim().min(1).max(60), genres: selectionSchema })).max(50),
 }).strict().refine(p => new Set(p.topics.map(t => t.id)).size === p.topics.length && p.topics.every(t => t.genres.every(g => p.genres.includes(g))));
 
-export type MemberResult = Awaited<ReturnType<typeof compareProfiles>> & { detailsVisible: boolean };
+export type MemberResult = Awaited<ReturnType<typeof compareProfiles>> & { detailsVisible: boolean; keywords?: Partial<Record<Genre, string[]>> };
 export type MemberRenderer = (viewer: User, target: User, result: MemberResult, lang: Lang) => string;
 
 export function matchingRoutes(registry: UserRegistry, s: Settings, origin: string, compute: Compute = computeClient(s), renderMember?: MemberRenderer) {
@@ -132,7 +132,7 @@ export function matchingRoutes(registry: UserRegistry, s: Settings, origin: stri
     if (!left) return c.json({ error: 'profile_pending' }, 409);
     busy.add(user.id);
     try {
-      const computed: { user: User; builtAt: string; result: Awaited<ReturnType<typeof compareProfiles>> }[] = [];
+      const computed: { user: User; builtAt: string; result: NonNullable<Awaited<ReturnType<typeof cachedScore>>> }[] = [];
       for (const other of registry.listUsers()) {
         if (other.id === user.id || !other.matchingOptIn) continue;
         // Warm pair-cache hits still parse profiles and query SQLite. Give
@@ -163,7 +163,7 @@ export function matchingRoutes(registry: UserRegistry, s: Settings, origin: stri
         const detailsVisible = target.dashboardPublic || registry.matchingRelationshipFor(current, target.id).status === 'connected';
         const safe = { score: result.score, provisional: result.provisional, profileVersions: result.profileVersions, detailsVisible, reasons: detailsVisible ? result.reasons : [], details: detailsVisible ? result.details : [] };
         return [{ id: target.handle, handle: target.handle, displayName: target.displayName,
-          ...safe, ...(renderMember ? { memberHtml: renderMember(current, target, safe, pickLang(c.req.query('lang'), getCookie(c, 'urtube_lang'), c.req.header('Accept-Language'))) } : {}) }];
+          ...safe, ...(renderMember ? { memberHtml: renderMember(current, target, { ...safe, keywords: detailsVisible ? result.keywords : undefined }, pickLang(c.req.query('lang'), getCookie(c, 'urtube_lang'), c.req.header('Accept-Language'))) } : {}) }];
       });
       candidates.sort(compareMatchRank);
       // Shared identity and friendship controls; raw watch rows and vectors remain private.

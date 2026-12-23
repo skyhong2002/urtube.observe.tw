@@ -3,7 +3,7 @@
 // artist page, for a YouTube channel.
 import type { YoutubeChannelDetail, YoutubeChannelMetadata, YoutubeChannelSummary, YoutubeRange } from '../youtube/types.js';
 import { messages, type Lang, type Messages } from './i18n.js';
-import { hours, html, primaryNav, rangeLabel, shell } from './pages.js';
+import { hours, hoursText, html, primaryNav, rangeLabel, shell } from './pages.js';
 
 export const CHANNEL_PAGE_RANGES = ['28d', '90d', '365d', 'all'] as const satisfies readonly YoutubeRange[];
 export type ChannelPageRange = typeof CHANNEL_PAGE_RANGES[number];
@@ -240,7 +240,7 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
   const zh = lang === 'zh';
   // The page opens with everyone's numbers; this line answers "and me?" first.
   const lead = mine.stats.watches
-    ? zh ? `你看了 <strong>${count(mine.stats.watches)} 次</strong>，約 <strong>${hours(mine.stats.estimatedWatchSeconds)}</strong>${channelRank === null ? '' : `，是你這段期間的第 <strong>${channelRank}</strong> 名頻道`}。`
+    ? zh ? `你看了 <strong>${count(mine.stats.watches)} 次</strong>，約 <strong>${hoursText(mine.stats.estimatedWatchSeconds, t)}</strong>${channelRank === null ? '' : `，是你這段期間的第 <strong>${channelRank}</strong> 名頻道`}。`
       : `You watched <strong>${count(mine.stats.watches)} times</strong>, about <strong>${hours(mine.stats.estimatedWatchSeconds)}</strong>${channelRank === null ? '' : `, making it your <strong>#${channelRank}</strong> channel in this period`}.`
     : html(t.channelNothingYet);
   const body = `<style>${styles}</style><div class="ch-page ch-detail">

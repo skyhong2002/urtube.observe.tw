@@ -6,6 +6,7 @@ const urtubeZh = (navigator.language || '').toLowerCase().startsWith('zh');
 
 // The narrow popup presents status and next steps as separate sentences for easier scanning.
 const urtubeT = urtubeZh ? {
+  pendingSafe: (count) => `有 ${count} 筆觀看時間還沒送出，都保存在這個瀏覽器，重新連接後會自動送出。`,
   connect: '連接 urtube', reconnect: '重新連接 urtube', ready: '觀看紀錄已同步。', pendingSync: '已連接 urtube，可以開始同步。', syncing: '正在同步', scanning: '正在掃描觀看紀錄',
   invalidEndpoint: '請填寫 urtube 的完整擷取網址。', invalidToken: '請輸入至少 32 個字元的連線碼。', saving: '正在儲存…',
   paused: '觀看時間記錄已暫停',
@@ -15,9 +16,9 @@ const urtubeT = urtubeZh ? {
   notSynced: '尚未同步',
   notImported: '尚未匯入',
   syncNow: '立即同步',
-  cancelSync: '取消同步',
+  cancelSync: '停止同步新紀錄',
   rescanAll: '重新掃描全部紀錄',
-  cancelScan: '取消掃描',
+  cancelScan: '停止掃描全部紀錄',
   videos: (n) => `${n} 部影片`,
   deepHistoryProgress: (events) => `已掃描 ${events} 筆紀錄`,
   importedVideos: (n) => `已匯入 ${n} 部`,
@@ -42,6 +43,7 @@ const urtubeT = urtubeZh ? {
   googleAccountInvalid: 'Google 帳號請填完整的 email 地址。',
   updateAvailable: (v) => `有新版 v${v} 可用，查看更新方式`,
 } : {
+  pendingSafe: (count) => `${count} watch-time records are waiting. They are kept in this browser and sent once you reconnect.`,
   connect: 'Connect to urtube', reconnect: 'Reconnect to urtube', ready: 'Your watch history is up to date.', pendingSync: 'Connected to urtube and ready to sync.', syncing: 'Syncing', scanning: 'Scanning watch history',
   invalidEndpoint: 'Enter the full urtube capture URL.', invalidToken: 'Enter a connection code of at least 32 characters.', saving: 'Saving…',
   paused: 'Watch-time recording paused',
@@ -51,9 +53,9 @@ const urtubeT = urtubeZh ? {
   notSynced: 'Not synced',
   notImported: 'Not imported',
   syncNow: 'Sync now',
-  cancelSync: 'Cancel sync',
+  cancelSync: 'Stop syncing new records',
   rescanAll: 'Rescan all history',
-  cancelScan: 'Cancel scan',
+  cancelScan: 'Stop scanning all history',
   videos: (n) => `${n} videos`,
   deepHistoryProgress: (events) => `${events} records scanned`,
   importedVideos: (n) => `${n} imported`,

@@ -24,8 +24,8 @@ test('directory friendship controls show their actions and status and correct PO
     assert.equal(tools.find('form').attr('method'), 'post');
     assert.equal(tools.find('form').attr('action'), `/matches/${action}`);
     assert.deepEqual(tools.find('button').toArray().map(el => $(el).text()), labels);
-    if (relationship.status === 'connected') assert.equal(tools.find('summary').text(), '已成為好友');
-    if (relationship.status === 'sent') assert.equal(tools.find('summary').text(), '已送出邀請');
+    if (relationship.status === 'connected') assert.equal(tools.find('.mt-state').text(), '已成為好友');
+    if (relationship.status === 'sent') assert.equal(tools.find('.mt-state').text(), '已送出邀請');
     assert.equal(tools.find('[name=actionToken]').attr('value'), base.actionToken);
     assert.equal(tools.find('[name=returnTo]').attr('value'), '/matches');
     if (relationship.status !== 'none') assert.equal(tools.find('[name=requestToken]').attr('value'), relationship.requestToken);
