@@ -1,3 +1,18 @@
+// Leave native submissions available when scripts cannot run. Each preference
+// has its own endpoint, so an edit must enable only that form's Save button.
+export const preferenceFeedbackScript = String.raw`(()=>{
+  const section = document.querySelector('#settings-privacy');
+  if (!section) return;
+  for (const form of section.querySelectorAll('form')) {
+    const field = form.querySelector('input[type=checkbox]');
+    const save = form.querySelector('button[type=submit]');
+    const refresh = () => { save.disabled = field.checked === field.defaultChecked; };
+    field.addEventListener('change', refresh);
+    addEventListener('pageshow', refresh);
+    refresh();
+  }
+})();`;
+
 // Keep draft data in this page only; never persist private profile fields.
 export const unsavedProfileScript = String.raw`(()=>{
   const form = document.querySelector('#profile-form');
@@ -36,12 +51,20 @@ export const uploadFeedbackScript = String.raw`(()=>{
   // immediately instead of waiting for aria-busy to be cleared.
   const status = document.getElementById('takeout-status');
   const label = button.textContent;
+  const fileError = form.querySelector('[data-file-error]') || status;
+  input.addEventListener('invalid', event => {
+    if (!input.files?.length || !fileError.textContent) return;
+    event.preventDefault();
+    input.focus();
+  });
   const validate = () => {
     const file = input.files?.[0];
     const error = file && !file.name.toLowerCase().endsWith('.zip') ? form.dataset.invalidFile
       : file && file.size > Number(form.dataset.maxBytes) ? form.dataset.tooLarge : '';
     input.setCustomValidity(error);
-    status.textContent = error;
+    status.textContent = '';
+    fileError.textContent = error;
+    input.ariaInvalid = String(Boolean(error));
     return !error;
   };
   input.addEventListener('change', validate);

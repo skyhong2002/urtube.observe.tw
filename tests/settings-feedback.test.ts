@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
+import { preferenceFeedbackScript } from '../src/output/form-feedback.js';
 import { load } from 'cheerio';
 import { createApp } from '../src/index.js';
 import { config } from '../src/config.js';
@@ -69,5 +71,30 @@ test('settings writes return to the expanded section and show persisted values i
     const ordinary = await (await app.request('/account?updated=unknown', { headers: { cookie } })).text();
     assert.doesNotMatch(ordinary, /id="settings-feedback"/);
     assert.equal((await app.request('/account?updated=visibility')).status, 302);
+  } finally { registry.close(); }
+});
+
+test('closed settings show persisted state and each preference unlocks only its own Save button', () => {
+  const registry = new UserRegistry(':memory:');
+  try {
+    const user = registry.createUser('saved-summary', 'Fixture');
+    const page = load(accountPage({ ...user, matchingOptIn: true }, { videoCount: 42 }, 'zh'));
+    assert.match(page('#settings-privacy>summary').text(), /好友探索 開啟.*個人頁面 未公開.*匿名統計 關閉/);
+    assert.match(page('#settings-data>summary').text(), /42 部影片/);
+    assert.equal(page('.st-group>summary span').length, 5);
+    assert.equal(page('#settings-privacy button:not([disabled])').length, 3, 'without scripts the forms still submit');
+    const forms = [true, false, false].map(initial => {
+      const save = { disabled: false };
+      let change = () => {};
+      const field = { checked: initial, defaultChecked: initial, addEventListener(_: string, fn: () => void) { change = fn; } };
+      return { save, toggle() { field.checked = !field.checked; change(); },
+        querySelector: (selector: string) => selector.startsWith('input') ? field : save };
+    });
+    runInNewContext(preferenceFeedbackScript, { document: { querySelector: () => ({ querySelectorAll: () => forms }) }, addEventListener() {} });
+    assert.ok(forms.every(form => form.save.disabled));
+    forms[0].toggle();
+    assert.deepEqual(forms.map(form => form.save.disabled), [false, true, true]);
+    forms[0].toggle();
+    assert.ok(forms.every(form => form.save.disabled));
   } finally { registry.close(); }
 });

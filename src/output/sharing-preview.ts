@@ -28,20 +28,22 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
   })).join('');
   return `<section class="sharing-preview" aria-label="${zh ? '分享範圍預覽' : 'Sharing preview'}">
     <h3>${zh ? '別人會看到什麼？' : 'What will others see?'}</h3>
-    <p>${zh ? '以下依你勾選的設定預覽，按下完成設定才會儲存。成員的配對內容仍取決於雙方的分享選擇與可用資料。' : 'Preview your choices below. They are saved only when you finish setup. Matching content also depends on both members’ sharing choices and available data.'}</p>
+    <p>${zh ? '按下「完成設定」才會儲存。' : 'These choices take effect when you finish setup.'}</p>
     <div aria-live="polite" aria-atomic="true" data-sharing-preview>${variants}</div>
     <p>${zh ? '觀看紀錄與回顧不會因以上選項而公開，仍限本人或持有私人存取金鑰的人查看。請勿分享金鑰。' : 'These choices never publish History or Recap. Access still requires your account or private access key. Do not share that key.'}</p>
-    <p>${zh ? '私人是對其他使用者的可見範圍：紀錄仍儲存在 urtube 伺服器，公開影片資訊會交由 AI 服務分析。' : 'Private describes visibility to other users: records are still stored on urtube servers, and public video information is processed by AI services.'} <a href="/privacy">${zh ? '資料與隱私說明' : 'Data and privacy'}</a></p>
+    <details><summary>${zh ? '資料如何儲存與分析' : 'How storage and analysis work'}</summary>
+    <p>${zh ? '配對內容取決於雙方的分享選擇與可用資料。' : 'Matching depends on both members’ sharing choices and available data.'}</p>
+    <p>${zh ? '私人是對其他使用者的可見範圍：紀錄仍儲存在 urtube 伺服器，公開影片資訊會交由 AI 服務分析。' : 'Private describes visibility to other users: records are still stored on urtube servers, and public video information is processed by AI services.'} <a href="/privacy">${zh ? '資料與隱私說明' : 'Data and privacy'}</a></p></details>
     <noscript><p>${zh ? '即時預覽需要 JavaScript；目前顯示的是已儲存設定。' : 'Live preview requires JavaScript; the preview currently reflects saved settings.'}</p></noscript>
   </section>`;
 }
 
 export const sharingPreviewStyles = `
-.sharing-preview{border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:18px;margin:12px 0}
-.sharing-preview h3{margin:0 0 8px;font-size:16px}.sharing-preview p{font-size:13px;line-height:1.7}
-.sharing-preview [hidden]{display:none}.sp-audiences{margin:12px 0}.sp-audiences>div{padding:12px 0;border-top:1px solid var(--line)}
-.sp-audiences dt{font-size:13px;font-weight:700}.sp-audiences dd{margin:5px 0 0;font-size:13px;color:var(--ink-2);line-height:1.7}
-.sp-warning{color:var(--accent-text)}
+.sharing-preview{font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px;margin:4px 0}
+.sharing-preview h3{margin:0 0 8px;font-size:16px}.go-card .sharing-preview p{font-size:13px;line-height:1.5;margin:6px 0}
+.sharing-preview [hidden]{display:none}.sp-audiences{margin:12px 0}.sp-audiences>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:12px;padding:9px 0;border-top:1px solid var(--line-strong)}
+.sp-audiences dt{font-size:13px;font-weight:700}.sp-audiences dd{margin:0;font-size:13px;color:var(--ink-2);line-height:1.7}
+.go-card .sharing-preview .sp-warning{color:#f5c95e}
 `;
 
 export const sharingPreviewScript = `<script>(()=>{

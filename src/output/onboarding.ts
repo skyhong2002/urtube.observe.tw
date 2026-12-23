@@ -10,7 +10,7 @@ import type { V3ProcessingStatus } from '../youtube/v3-processing.js';
 import { sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
 import { config } from '../config.js';
 import { archiveLimitLabel } from '../takeout-upload.js';
-import { uploadFeedbackScript } from './form-feedback.js';
+import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.js';
 
 export const formStyles = `
   .ob-intro{margin:14px auto 26px;max-width:560px}.ob-card{overflow-wrap:anywhere}.ob-form{min-width:0;grid-template-columns:minmax(0,1fr)}
@@ -252,18 +252,21 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       : '';
   const takeout = `<section id="account-takeout">
       <h2>${t.accountTakeoutSummary}</h2>
-      <h3>${t.accountTakeoutTitle}</h3>
+
       <p>${t.accountTakeoutPara}</p>
-      <ol class="ob-steps">${t.accountTakeoutSteps.map((step) => `<li>${step}</li>`).join('')}</ol>
+
       ${takeoutFeedback}
       <form method="post" action="/account/takeout" enctype="multipart/form-data" class="ob-form" data-takeout-form data-max-bytes="${config.takeout.maxArchiveBytes}" data-direct-max="${Math.min(DIRECT_UPLOAD_BYTES, config.takeout.maxArchiveBytes)}" data-chunk-start="/account/takeout/upload" data-progress="${html(t.accountTakeoutUploadProgress)}" data-upload-failed="${html(t.accountTakeoutUploadFailed)}" data-invalid-file="${html(t.accountTakeoutChooseZip)}" data-too-large="${html(t.accountTakeoutTooLarge(archiveLimitLabel(config.takeout.maxArchiveBytes)))}" data-uploading="${lang === 'zh' ? '匯入中…' : 'Importing…'}" data-wait="${lang === 'zh' ? '正在上傳並匯入紀錄，請保持此頁開啟。完成後會顯示結果。' : 'Uploading and importing your history. Keep this page open until the result appears.'}">
-        <label for="takeout">${t.accountTakeoutFile}</label>
-        <input id="takeout" name="takeout" type="file" accept=".zip,application/zip,application/x-zip-compressed" required aria-describedby="takeout-limit takeout-status">
+        <label for="takeout">${lang === 'zh' ? '選擇或拖放 Google Takeout ZIP 檔案' : 'Choose or drop your Google Takeout ZIP'}</label>
+        <input id="takeout" name="takeout" type="file" accept=".zip,application/zip,application/x-zip-compressed" required aria-describedby="takeout-limit takeout-status" aria-errormessage="takeout-file-error">
+        <span data-file-error id="takeout-file-error" role="alert"></span>
         <input type="hidden" name="upload" value="">
         <p class="ob-help" id="takeout-limit">${t.accountTakeoutLimit(archiveLimitLabel(config.takeout.maxArchiveBytes))}</p>
-        <button class="btn" type="submit">${t.accountTakeoutSubmit}</button>
+        <button class="btn btn-primary" type="submit">${t.accountTakeoutSubmit}</button>
       </form>
       <p id="takeout-status" role="status" aria-live="polite"></p>
+      <h3>${lang === 'zh' ? '如何取得 Google Takeout 檔案' : 'How to get your Takeout ZIP'}</h3>
+      <ol class="ob-steps st-guide">${t.accountTakeoutSteps.map(step => `<li>${step}</li>`).join('')}</ol>
     </section>`;
   const matchingSettings = `
       <h2>${t.accountMatching}</h2>
@@ -275,12 +278,41 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <details><summary>${t.settingsSharingDetails}</summary><p>${t.accountMatchingOptInHelp}</p><p>${t.accountMatchingFriends}</p></details>
         <button class="btn" type="submit">${t.accountMatchingSave}</button>
       </form>`;
-  const group = (id: string, title: string, content: string, open = false) =>
-    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}</summary><div class="st-content">${content}</div></details>`;
+  const zh = lang === 'zh';
+  const toggle = (enabled: boolean) => enabled ? (zh ? '開啟' : 'On') : (zh ? '關閉' : 'Off');
+  const summaries = {
+    'settings-profile': '@' + user.handle,
+    'settings-privacy': [
+      (zh ? '好友探索 ' : 'Discovery ') + toggle(user.matchingOptIn),
+      user.dashboardPublic ? (zh ? '個人頁面 公開' : 'Public profile') : (zh ? '個人頁面 未公開' : 'Private profile'),
+      (zh ? '匿名統計 ' : 'Statistics ') + toggle(user.referenceOptIn),
+    ].join(' · '),
+    'settings-sync': state.extensionVersion ? (zh ? '最新版本 ' : 'Latest release ') + 'v' + state.extensionVersion : t.accountExtension,
+    'settings-data': state.videoCount === undefined ? 'Google Takeout' : zh ? `已收錄 ${videoCount.toLocaleString('zh-TW')} 部影片` : `${videoCount.toLocaleString('en')} archived videos`,
+    'settings-advanced': zh ? '重設金鑰或刪除帳號' : 'Reset keys or delete account',
+  };
+  const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
+    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
   const body = `<style>${formStyles}${v3ProcessingStyles}
-    .st-page{max-width:680px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
+    .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
     .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:13px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:13px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
-    @media(max-width:480px){.st-content{padding:18px}.st-group>summary{padding:18px}}
+    .st-page{overflow-wrap:anywhere}.st-page .processing-display-setting input{accent-color:var(--ink)}
+    .st-group>summary span{display:block;margin:4px 0 0 18px;font-size:13px;color:var(--ink-2);font-weight:400}
+    .st-group>summary{padding:14px 20px}.st-group[open]>summary span{display:none}
+    #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+    #settings-privacy form details{order:1;width:100%;font-size:13px}
+    #settings-privacy .ob-switch,#settings-privacy .ob-check,#settings-privacy .ob-switches{margin:0;padding:0;background:none;border:0;align-items:center;font-size:14px}
+    #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{opacity:.65}
+    #settings-privacy h2:not(:first-child){padding-top:18px;border-top:1px solid var(--line)}
+    #account-delete{border:1px solid #926939;border-radius:10px;padding:6px 14px 12px;background:#211b13}
+    #account-delete summary,#account-delete button{color:#ffd99c;font-weight:700}#account-delete button{border-color:#926939}
+    #account-takeout form{gap:8px;margin-bottom:18px}#account-takeout label{font-size:14px;color:var(--ink)}
+    #takeout{padding:24px 12px;cursor:pointer;min-width:0;border-color:var(--muted)}
+    #takeout::file-selector-button{color:var(--ink);background:var(--surface);border:1px solid var(--muted);border-radius:8px;min-height:44px;padding:8px 12px;margin-right:10px;cursor:pointer}
+    #takeout-file-error{color:#ffd99c;font-size:14px}#takeout-file-error:empty,#takeout-status:empty{display:none}
+    .st-guide{list-style:none;padding:0;counter-reset:guide}.st-guide li{position:relative;counter-increment:guide;padding-left:38px;margin:14px 0}
+    .st-guide li::before{content:counter(guide);display:grid;place-items:center;position:absolute;left:0;width:26px;height:26px;color:var(--ink);background:var(--raised);border-radius:50%;font-weight:700}
+    @media(max-width:480px){.st-content{padding:16px}.st-group>summary{padding:14px}.st-page .processing-display-setting{padding:10px 14px}}
     </style><div class="st-page"><header class="st-heading"><section class="ob-intro"><h1>${t.accountTitle}</h1><p>${t.settingsIntro}</p></section><a href="${dashboardHref}">${html(user.displayName)} ↗</a></header>
       ${state.error ? `<div class="ob-error" role="alert" tabindex="-1" id="account-error">${html(state.error)}</div>` : ''}
       ${processingVisibilitySetting(lang)}
@@ -308,6 +340,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       ${group('settings-sync', t.settingsSync, `
       <h2>${t.accountExtension}</h2>
       <p>${t.accountExtensionPara(html(state.extensionVersion ?? '?'))}</p>
+      <a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a>
       <details><summary>${lang === 'zh' ? '手動安裝版本的更新方式' : 'Update a manually installed extension'}</summary><ol class="ob-steps">
         ${t.accountExtensionSteps.map((step) => `<li>${step}</li>`).join('\n        ')}
       </ol></details>
@@ -328,7 +361,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       <h2>${t.accountRotate}</h2>
       <p>${t.accountRotatePara}</p>
       <form method="post" action="/account/rotate" class="ob-form"><button class="btn" type="submit">${t.accountRotate}</button></form>
-      <details id="account-delete" style="margin-top:26px"><summary style="color:var(--accent-text);cursor:pointer;font-size:13px;font-weight:700">${t.accountDelete}</summary>
+      <details id="account-delete" style="margin-top:26px"><summary>${t.accountDelete}</summary>
       <form method="post" action="/account/delete" class="ob-form" style="margin-top:10px" data-delete-form>
         <p style="margin:0">${t.accountDeletePara}</p>
         <label for="confirm-videos">${t.accountDeleteConfirm(videoCount)}</label>
@@ -364,7 +397,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         input.addEventListener('input', sync);
         sync();
       }
-    })();${uploadFeedbackScript}</script>`;
+    })();${preferenceFeedbackScript}${uploadFeedbackScript}</script>`;
   return shell(t.accountTitle, body, primaryNav(lang, {
     active: 'account', dashboardHref,
     languageHref: `/account?lang=${lang === 'zh' ? 'en' : 'zh'}`,
@@ -372,10 +405,19 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
 }
 
 const guidedStyles = `
-  .go-progress{display:grid;gap:7px;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 24px;padding:0}.go-progress li{border-top:3px solid var(--line);color:var(--muted);font-size:12px;list-style:none;padding-top:8px}.go-progress li.done{border-color:#5eb67d;color:var(--ink-2)}.go-progress li.current{border-color:var(--accent);color:var(--ink);font-weight:750}
-  .go-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:680px;padding:28px}.go-card h2{font-size:20px;margin:0 0 9px}.go-card p{color:var(--ink-2);font-size:14px;line-height:1.65}.go-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:20px}.go-actions a,.go-actions button{align-items:center;border-radius:999px;display:inline-flex;font:inherit;font-size:13px;font-weight:750;justify-content:center;min-height:44px;padding:10px 16px;text-decoration:none}.go-primary{background:var(--accent);border:1px solid var(--accent);color:#fff}.go-secondary{background:transparent;border:1px solid var(--line-strong);color:var(--ink)}
-  .go-note{background:var(--raised);border:1px solid var(--line);border-radius:10px;color:var(--ink-2);font-size:13px;margin:16px 0;padding:12px 14px}.go-note.warn{border-color:rgba(250,178,25,.35);color:#f5c95e}.go-topics{display:grid;gap:8px;margin:18px 0}.go-topic{align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:9px;display:flex;font-size:13px;font-weight:700;gap:9px;padding:11px 12px}.go-topic input{accent-color:var(--accent)}.go-choice{align-items:flex-start;background:var(--raised);border:1px solid var(--line);border-radius:10px;display:flex;gap:9px;padding:12px}.go-choice input{accent-color:var(--accent);margin-top:3px}
-  @media(max-width:640px){.go-progress{grid-template-columns:repeat(3,minmax(0,1fr))}.go-card{padding:21px}}
+  .go-page{margin:0 auto;max-width:700px}.go-page .ob-intro{margin:4px 0 20px;max-width:none}
+  .go-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 18px;padding:0}
+  .go-progress li{list-style:none;min-height:36px;padding:7px 2px;border-radius:7px;background:var(--raised);color:var(--ink-2);font-size:12px;text-align:center;overflow-wrap:anywhere}
+  .go-progress .done{color:#88d5b4}.go-progress .done::before{content:'✓ ';font-weight:700}.go-progress .current{background:var(--ink);color:var(--bg);font-weight:750}
+  .go-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;overflow-wrap:anywhere}
+  .go-card h2{font-size:21px;margin:0 0 8px}.go-card h3{margin:0 0 6px;font-size:16px}.go-card p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:8px 0 14px}
+  .go-card .btn-row{margin-top:14px}.go-note{background:var(--raised);border-radius:10px;color:var(--ink-2);font-size:14px;margin:0 0 18px;padding:14px}.go-note.warn{color:#f5c95e}
+  .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
+  .go-methods article .btn{margin-top:auto}.go-card .go-help{font-size:13px;margin:14px 0}
+  .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
+  .go-card .ob-switch:has(:checked){border-color:var(--ink)}
+  @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
 `;
 
 function guidedScanMessage(status: GuidedScanStatus, lang: Lang): string {
@@ -406,35 +448,55 @@ export function guidedOnboardingPage(
   let content: string;
   if (state.step === 'setup') {
     const scan = guidedScanMessage(state.scanStatus, lang);
-    content = `<h2>${t.onboardingSetupTitle}</h2><p>${t.onboardingSetupPara}</p>
-      <div class="go-note">${t.onboardingDesktopOnly}</div>
-      ${scan ? `<div class="go-note${state.scanStatus === 'running' ? '' : ' warn'}">${scan}</div>` : ''}
-      ${extensionInstallInstructions(lang)}
-      <div class="go-actions"><a class="go-primary" href="/extension-setup">${t.onboardingSetupCta}</a><a class="go-secondary" href="/onboarding">${t.onboardingRefresh}</a></div>`;
+    const zh = lang === 'zh';
+    const history = state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out' || state.scanStatus === 'empty';
+    const fix = history ? `<a class="btn btn-primary" href="https://www.youtube.com/feed/history" target="_blank" rel="noopener noreferrer">${zh ? '開啟 YouTube 觀看紀錄' : 'Open YouTube History'}</a>` : '';
+    const refresh = `<a class="btn${scan && !history ? ' btn-primary' : ''}" href="/onboarding">${t.onboardingRefresh}</a>`;
+    const methods = `<div class="go-methods">
+      <article><h3>${zh ? '電腦版 Chrome' : 'Desktop Chrome'}</h3>
+        <p>${t.onboardingSetupPara}</p>
+        <a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a>
+      </article>
+      <article class="go-takeout"><h3>Google Takeout</h3>
+        <p>${zh ? '可先用手機申請匯出。收到通知後，在電腦用同一個帳號登入，匯入原始 ZIP。' : 'Request an export on your phone. When Google emails you, sign in on a computer with the same account to upload the ZIP.'}</p>
+        <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
+      </article>
+    </div>
+    <p class="go-help">${zh ? '在' : 'In'} <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout ↗</a>${zh ? ' 只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。' : ', select only YouTube history in HTML format and choose ZIP.'}</p>
+    <details><summary>${zh ? '如何安裝 Chrome 擴充功能' : 'How to install the Chrome extension'}</summary>
+      <p>${t.onboardingDesktopOnly}</p>${extensionInstallInstructions(lang)}
+    </details>`;
+    content = scan
+      ? `<div class="go-note${state.scanStatus === 'running' ? '' : ' warn'}" role="status">${scan}</div>
+          <div class="btn-row">${fix}${refresh}</div>
+          <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
+      : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
+         <p>${zh ? '兩種方式都可以用。匯入不會公開你的紀錄。' : 'You can use both methods. Importing keeps your history private.'}</p>
+         ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { dashboardHref, ownerDetails: true, alwaysShow: true });
     content = `<div data-processing-status><h2>${t.onboardingProcessingTitle}</h2><p>${t.onboardingProcessingPara}</p></div>
       ${notice || `<div class="go-note warn" data-processing-status>${t.onboardingMoreData}</div>`}
-      <div class="go-actions"><a class="go-primary" href="/onboarding">${t.onboardingRefresh}</a><a class="go-secondary" href="/extension-setup">${t.onboardingSetupCta}</a><a class="go-secondary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
+      <div class="btn-row"><a class="btn btn-primary" href="/onboarding">${t.onboardingRefresh}</a><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
   } else if (state.step === 'consent') {
     content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}
       <p><a href="${dashboardHref}">${lang === 'zh' ? '先查看我的分析結果，再決定分享' : 'Review my results before choosing what to share'}</a></p>
       <form method="post" action="/onboarding/finish" class="ob-form">
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
-          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${t.accountMatchingOptInHelp}</small></span></label>
-          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${t.accountVisibilityPara}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員可找到你、傳送邀請並查看頻道觀看排行。' : 'Members can find you, send requests and see channel rankings.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '未登入的訪客也能查看你的個人頁面。' : 'Anyone can view your profile, even when signed out.'}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
-        <button class="btn" type="submit">${t.onboardingFinish}</button>
+        <button class="btn btn-primary" type="submit">${t.onboardingFinish}</button>
       </form>${sharingPreviewScript}`;
   } else {
     content = `<h2>${t.onboardingCompleteTitle}</h2><p>${t.onboardingCompletePara}</p>
-      <div class="go-actions">${user.matchingOptIn ? `<a class="go-primary" href="/matches">${t.onboardingOpenMatches}</a>` : ''}<a class="go-secondary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
+      <div class="btn-row">${user.matchingOptIn ? `<a class="btn btn-primary" href="/matches">${t.onboardingOpenMatches}</a>` : ''}<a class="btn" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>`;
   }
   const refresh = state.step === 'processing' || (state.step === 'setup' && state.scanStatus === 'running')
     ? '<script>setTimeout(()=>location.reload(),15000)</script>' : '';
-  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><section class="ob-intro"><div class="eyebrow">${t.onboardingEyebrow}</div><h1>${t.onboardingTitle}</h1><p>${t.onboardingPara}</p></section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section>${refresh}`;
+  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><div class="go-page"><section class="ob-intro"><h1>${t.onboardingTitle}</h1><p>${t.onboardingPara}</p></section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section></div>${refresh}`;
   return shell(t.onboardingTitle, body, primaryNav(lang, {
     dashboardHref,
     languageHref: `/onboarding?lang=${lang === 'zh' ? 'en' : 'zh'}`,
@@ -452,17 +514,20 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       <div id="es-waiting">
         <p>${t.esWaiting}</p>
         ${extensionInstallInstructions(lang)}
+        <a class="btn" href="/extension-setup">${t.onboardingRefresh}</a>
+        <p><a href="/account#account-takeout">${t.matchesClockImport}</a></p>
       </div>
       <div id="es-ready" hidden>
         <p>${t.esAuthorizePara}</p>
-        <form class="ob-form"><button id="es-authorize" type="button">${t.esAuthorize}</button></form>
+        <p id="es-error" class="ob-error" role="alert" hidden>${t.esError}</p>
+        <form class="ob-form"><button class="btn btn-primary" id="es-authorize" type="button">${t.esAuthorize}</button></form>
       </div>
       <div id="es-done" hidden>
         <div class="ob-warn" style="border-color:rgba(94,182,125,.4);background:rgba(94,182,125,.1);color:#7ecf9d">${t.esDone}</div>
         <p>${t.esDonePara}</p>
-        <p><a href="/onboarding">${t.esContinue}</a></p>
+        <p><a class="btn btn-primary" href="/onboarding">${t.esContinue}</a></p>
       </div>
-      <p id="es-error" class="ob-error" hidden>${t.esError}</p>
+
     </div>
     <script>(() => {
       const root = document.querySelector('[data-urtube-provision]');
@@ -477,23 +542,27 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       };
       window.addEventListener('urtube-extension-ready', refresh);
       window.addEventListener('urtube-provision-done', refresh);
-      window.addEventListener('urtube-provision-error', () => {
+      const button = document.getElementById('es-authorize');
+      const failed = () => {
         document.getElementById('es-error').hidden = false;
-      });
+        button.disabled = false;
+        button.textContent = ${JSON.stringify(lang === 'zh' ? '重新連接' : 'Try connecting again')};
+      };
+      window.addEventListener('urtube-provision-error', failed);
       // The content script may have run before our listeners attached.
       setInterval(refresh, 800);
       refresh();
-      document.getElementById('es-authorize').addEventListener('click', async () => {
-        const button = document.getElementById('es-authorize');
+      button.addEventListener('click', async () => {
+        document.getElementById('es-error').hidden = true;
         button.disabled = true;
+        button.textContent = ${JSON.stringify(lang === 'zh' ? '連接中…' : 'Connecting…')};
         try {
           const response = await fetch('/extension-setup/token', { method: 'POST' });
           if (!response.ok) throw new Error('token request failed');
           root.dataset.provisionPayload = JSON.stringify(await response.json());
           window.dispatchEvent(new Event('urtube-provision-request'));
         } catch {
-          document.getElementById('es-error').hidden = false;
-          button.disabled = false;
+          failed();
         }
       });
     })();</script>`;
