@@ -499,7 +499,7 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
     }
 
     // 5. The page's main call to action is on the first screen.
-    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', evolution: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
+    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', 'insights-interests': 'main h1', 'insights-sources': 'main h1', evolution: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
     const cta = document.querySelector(ctaSelector);
     if (!cta) failures.push(`missing call to action ${ctaSelector}`);
     else {

@@ -876,7 +876,8 @@ const chapterScript = `(()=>{const nav=document.currentScript.previousElementSib
   root.addEventListener('click',event=>{const link=event.target.closest?.('a[href*="#"]');if(!link||event.metaKey||event.ctrlKey||event.shiftKey||link.pathname!==location.pathname||!links.some(item=>item.hash===link.hash))return;
     event.preventDefault();history.replaceState(history.state,'',link.hash);show(link.hash.slice(1),true)},{signal});
   addEventListener('hashchange',()=>show(location.hash.slice(1),true),{signal});
-  const start=()=>show(location.hash.slice(1)||window.urtubeChapter||'',false);
+  // A tab sits right under the page head, so arriving by link must not scroll past it.
+  const start=()=>{for(const chapter of all())chapter.removeAttribute('id');if(location.hash&&!window.urtubeChapter)requestAnimationFrame(()=>scrollTo(0,0));show(location.hash.slice(1)||window.urtubeChapter||'',false)};
   document.readyState==='loading'?document.addEventListener('DOMContentLoaded',start,{once:true}):queueMicrotask(start);
 })();`;
 
