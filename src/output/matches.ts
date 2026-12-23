@@ -50,7 +50,7 @@ const matchesStyles = `
   .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) minmax(295px,auto);align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
   .mt-person-link{min-height:44px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
   .mt-avatar{background:var(--raised);border-radius:50%;flex:none;height:48px;object-fit:cover;width:48px}
-  .mt-person-link:hover h2{text-decoration:underline}.mt-card .mt-person h2{font-size:16px;margin:0;line-height:1.3}
+  .mt-person-link:hover h2{text-decoration:underline}#mv-invitations .mt-percent{text-align:right}#mv-invitations .mt-percent small{display:block}.mt-card .mt-person h2{font-size:16px;margin:0;line-height:1.3}
   .mt-person-link>div{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px}
   .mt-score-note{grid-column:2;text-align:right;max-width:120px;color:var(--ink-2);font-size:12px}
   .mt-partner{grid-column:1;grid-row:2;color:#88d5b4;font-size:12px;font-weight:650}
@@ -77,14 +77,14 @@ const matchesStyles = `
     .mt-clue-label{margin-right:6px}.mt-person-link{gap:9px}
   }
   .mt-pagination{align-items:center;display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:22px}.mt-pagination a{display:inline-flex;align-items:center;min-height:44px;border:1px solid var(--line-strong);border-radius:999px;color:var(--ink-2);font-size:12px;font-weight:700;padding:8px 13px;text-decoration:none}.mt-page{color:var(--muted);font-size:12px}
-  .mt-empty{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:620px;padding:26px}.mt-empty h2{font-size:18px;margin:0 0 8px}.mt-empty p{color:var(--ink-2);margin:0 0 16px}
+  .mt-empty{margin-bottom:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);max-width:620px;padding:26px}.mt-empty h2{font-size:18px;margin:0 0 8px}.mt-empty p{color:var(--ink-2);margin:0 0 16px}
   .mt-profile{margin:10px auto 40px;max-width:900px}.mt-profile-back{color:var(--ink-2);font-size:12px}.mt-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-top:16px;padding:22px}.mt-panel h2{font-size:15px;margin:0 0 13px}.mt-panel>p{color:var(--ink-2);font-size:12px;line-height:1.6}.mt-metrics{display:grid;gap:10px}.mt-metric{align-items:center;display:flex;gap:12px}.mt-metric span{color:var(--ink-2);font-size:12px;min-width:108px}.mt-meter{background:var(--raised);border-radius:999px;flex:1;height:8px;overflow:hidden}.mt-meter i{background:var(--ink-2);display:block;height:100%}.mt-metric strong{font-size:13px;font-variant-numeric:tabular-nums;min-width:38px;text-align:right}
   .mt-vs{align-items:start;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin:12px 0;padding:18px 12px;text-align:center}
   .mt-side-label,.mt-vs-score span{display:block;color:var(--ink-2);font-size:13px}
   .mt-side img{display:block;margin:6px auto;border-radius:50%;height:clamp(56px,10vw,82px);object-fit:cover;width:clamp(56px,10vw,82px)}
   .mt-side h2{overflow-wrap:anywhere;font-size:clamp(16px,2vw,22px);line-height:1.3;margin:0 0 8px}
   .mt-overlap{grid-column:1/-1;border-top:1px solid var(--line-strong);margin-top:4px;padding:12px 4px 0;overflow-wrap:anywhere}
-  .mt-overlap h1{font-size:16px;margin:0}.mt-overlap p{font-size:14px;margin:3px 0;color:var(--ink-2)}
+  .mt-overlap h1{font-size:16px;margin:0}.mt-overlap p{text-wrap:balance;font-size:14px;margin:3px 0;color:var(--ink-2)}
   .mt-interests{text-align:center;font-size:13px;color:var(--ink-2)}.mt-interests>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:12px 0}
   .mt-interests strong{display:block;margin-bottom:8px;overflow-wrap:anywhere}.mt-interests .mt-pills{justify-content:center;overflow-wrap:anywhere}
   .mt-vs-center{padding-top:32px}
@@ -147,16 +147,23 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   const topics = card.disclosure.topics;
   const score = matchScore(card, lang);
   const blendQuery = card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
-  const tools = compactFriendship || card.topicMatch ? directoryFriendship(card, lang, returnTo) : '';
+  const compact = compactFriendship || Boolean(card.topicMatch);
+  const tools = compact ? directoryFriendship(card, lang, returnTo) : '';
   const blend = card.targetPublic || card.relationship.status === 'connected'
     ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}${html(blendQuery)}">${lang === 'zh' ? '查看合拍分析' : 'View Blend'}</a>` : '';
-  const actions = compactFriendship || card.topicMatch ? blend : friendshipActions(card, viewerHandle, t, returnTo);
+  const actions = compact ? blend : friendshipActions(card, viewerHandle, t, returnTo, false) + blend;
+  // The invitation list supplies a topic/channel comparison, independently of the directory's interest score.
+  const invitation = !compact && card.relationship.status === 'incoming';
+  const fit = !invitation ? t.matchesFit
+    : card.method === 'topics' ? (lang === 'zh' ? '主題相似度' : 'topic match')
+    : card.method === 'channels' ? (lang === 'zh' ? '頻道相似度' : 'channel match')
+    : lang === 'zh' ? '主題與頻道相似度' : 'topic and channel match';
   // Say when a score is provisional or missing, never whose data is incomplete.
   const scoreNote = !card.topicMatch ? ''
     : card.topicMatch.score === null ? `<small class="mt-score-note">${lang === 'zh' ? '稍後再看看' : 'Check back later'}</small>`
       : card.topicMatch.provisional ? `<small class="mt-score-note" title="${lang === 'zh' ? '興趣資料仍在處理，分數可能變動' : 'Interest data is still processing; this score may change'}">${lang === 'zh' ? '暫定分數' : 'Provisional score'}</small>` : '';
   return `<article class="mt-card"${tools ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${score.percentage ?? -1}"` : ''}>
-    <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent"${score.percentage === null ? ' data-empty' : ''}>${score.label}${score.percentage === null ? '' : `<small>${t.matchesFit}</small>`}</div>${scoreNote}</div></a></div>
+    <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent"${score.percentage === null ? ' data-empty' : ''}>${score.label}${score.percentage === null ? '' : `<small>${fit}</small>`}</div>${scoreNote}</div></a></div>
     <div class="mt-clues">${topics.length ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : ''}${card.disclosure.channel ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
     <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div></div>
   </article>`;
@@ -384,7 +391,7 @@ export function matchingCandidatePage(
     .every(list => list.state === 'unlocked' && !list.items.length);
   const overlap = `<div class="mt-overlap">
     <h1>${zh ? '你們的共同喜好' : 'What you share'}</h1>
-    ${noSharedItems ? `<p class="mt-consent-note">${zh ? '這段期間沒有共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>` : ''}
+    ${noSharedItems ? `<p class="mt-consent-note">${zh ? '尚無共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>` : ''}
     ${sharedTopics.length ? `<p>${t.matchesSharedTopics} · ${sharedTopics.map(html).join(zh ? '、' : ', ')}</p>` : ''}
     ${sharedChannels.length ? `<p>${t.matchesCommonChannels} · ${sharedChannels.map(html).join(zh ? '、' : ', ')}</p>` : ''}
   </div>`;

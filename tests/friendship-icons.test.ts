@@ -46,6 +46,7 @@ test('public members keep direct Blend and eligible add-friend action; invitatio
   assert.equal(noToken('[data-friendship-tools]').length, 0);
   const invitation = load(candidateCard({ ...base, relationship: { status: 'incoming', requestToken: 'incoming' } }, 'viewer', 'en'));
   assert.equal(invitation('[data-friendship-tools]').length, 0);
+  assert.equal(invitation('.mt-percent small').text(), 'topic match');
   assert.equal(invitation('.mt-actions button[name=response]').length, 2);
   assert.ok(invitation('.mt-actions button[value=accept]').text().length > 0);
 });
