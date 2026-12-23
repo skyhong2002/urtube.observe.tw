@@ -108,7 +108,13 @@ test('shared shell keeps the full menu usable at phone widths', () => {
   const page = shell('Navigation test', '', primaryNav('en', { dashboardHref: '/alex' }));
   // Computed positions at 320–1440px are checked in a browser by
   // `npm run test:layout` (tests/layout/layout-check.ts).
-  assert.match(page, /@media\(max-width:760px\)\{\.site-header\{align-items:stretch;flex-direction:column/);
+  // Signed-in phones get the same four destinations in a bottom bar; the
+  // header keeps the brand and the language switch on one row.
+  const tabs = page.match(/<nav class="site-tabs"[^>]*>(.*?)<\/nav>/s)?.[1] ?? '';
+  assert.deepEqual([...tabs.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]), ['/alex', '/channel/', '/matches', '/account']);
+  assert.match(page, /\.has-tabs \.site-nav a:not\(\.nav-lang\)\{display:none\}/);
+  assert.match(page, /\.site-tabs a\{[^}]*min-height:56px;min-width:44px/);
+  assert.doesNotMatch(shell('Anonymous', '', primaryNav('en', { exampleHref: '/demo' })), /<nav class="site-tabs"/);
   // Items wrap instead of hiding behind an unmarked horizontal scroll.
   assert.match(page, /\.site-nav\{display:flex;flex-wrap:wrap;/);
   assert.doesNotMatch(page, /\.site-nav\{[^}]*overflow-x/);
@@ -120,8 +126,8 @@ test('long nav labels get a short phone label while keeping the full accessible 
   const link = en.match(/<a href="\/demo"([^>]*)>(.*?)<\/a>/)!;
   assert.match(link[1]!, /aria-label="Public member example: a real member’s public dashboard/);
   assert.equal(link[2], '<span class="nav-full">Public member example</span><span class="nav-short">Member example</span>');
-  assert.match(en, /@media\(max-width:480px\)\{[^\n]*\.site-nav \.nav-full\{display:none\}\.site-nav \.nav-short\{display:inline\}/);
-  assert.match(en, /\.site-nav \.nav-short\{display:none\}/);
+  assert.match(en, /@media\(max-width:480px\)\{[^\n]*\.site-nav \.nav-full,\.nav-full\{display:none\}\.site-nav \.nav-short,\.nav-short\{display:inline\}/);
+  assert.match(en, /\.site-nav \.nav-short,\.nav-short\{display:none\}/);
   // Chinese already fits at 320px, so it renders one plain label.
   const zh = shell('x', '', primaryNav('zh', { exampleHref: '/demo' }), '', 'zh');
   assert.match(zh, /<a href="\/demo" aria-label="[^"]+">公開成員實例<\/a>/);

@@ -59,7 +59,7 @@ import {
 } from './youtube/crystal.js';
 import { fetchYoutubeChannelMetadata, youtubeApiUsage } from './youtube/metadata.js';
 import {
-  brandMark, html, primaryNav, shell,
+  brandMark, html, messagePage, primaryNav, shell,
   type PrimaryNavActive, type ShellNavItem,
 } from './output/pages.js';
 import { youtubeDashboardPage, type YoutubeDashboardPageKind } from './output/youtube.js';
@@ -451,6 +451,39 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     });
   }
 
+  // Interrupted forms and sign-ins used to answer with bare text. Statuses are
+  // unchanged; people now get the site, what happened and a way to continue.
+  function problemPage(c: Context, status: 400 | 401 | 403 | 409 | 410 | 413 | 503, input: Parameters<typeof messagePage>[0]) {
+    const lang = langOf(c);
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Robots-Tag', 'noindex');
+    return c.html(shell(input.title, messagePage(input), siteNav(c, lang), '', lang), status);
+  }
+  function loginProblem(c: Context, status: 400 | 503) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '登入沒有完成' : 'Sign-in did not finish',
+      paragraphs: [presentationError(null, langOf(c), 'login'),
+        zh ? '常見原因是登入頁停留太久，或在另一個分頁完成。你的帳號與紀錄都沒有變動。' : 'Usually the Google page was open too long, or was finished in another tab. Nothing in your account changed.'],
+      actions: [{ label: zh ? '重新登入' : 'Sign in again', href: '/signup', primary: true }, { label: zh ? '回到首頁' : 'Back to home', href: '/' }],
+    });
+  }
+  function settingsProblem(c: Context, status: 400 | 409, back: string) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '設定沒有儲存' : 'Your settings were not saved',
+      paragraphs: [presentationError(null, langOf(c), 'settings'), zh ? '分享設定維持原狀，沒有公開任何內容。' : 'Your sharing settings are unchanged and nothing was made public.'],
+      actions: [{ label: zh ? '回到上一步' : 'Go back', href: back, primary: true }, { label: zh ? '前往設定' : 'Open Settings', href: '/account' }],
+    });
+  }
+  function profileProblem(c: Context, status: 401 | 403 | 413, reason: string) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '個人檔案沒有儲存' : 'Your profile was not saved', paragraphs: [reason],
+      actions: [{ label: status === 401 ? (zh ? '重新登入' : 'Sign in again') : (zh ? '回到編輯頁' : 'Back to editing'), href: status === 401 ? '/signup' : '/account/profile', primary: true }],
+    });
+  }
+
   const secureCookies = config.publicBaseUrl.startsWith('https://');
 
   function sessionUser(c: Context): User | null {
@@ -812,24 +845,24 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       });
       return c.redirect(url);
     } catch (error) {
-      return c.text(presentationError(error, langOf(c), 'login'), 503);
+      return loginProblem(c, 503);
     }
   });
 
   app.get('/auth/google/callback', async (c) => {
     const code = c.req.query('code');
     const state = c.req.query('state');
-    if (!state) return c.text(presentationError(null, langOf(c), 'login'), 400);
+    if (!state) return loginProblem(c, 400);
     const browserState = getCookie(c, loginStateCookie(state)) ?? '';
     deleteCookie(c, loginStateCookie(state), { path: '/auth/google', httpOnly: true, sameSite: 'Lax', secure: secureCookies });
     if (!browserState || !timingSafeEquals(browserState, state)) {
-      return c.text(presentationError(null, langOf(c), 'login'), 400);
+      return loginProblem(c, 400);
     }
     // Cancellation consumes only this browser's transaction. Other tabs keep
     // their independent short-lived cookies and can complete normally.
     if (c.req.query('error') || !code) {
       registry.consumeLoginState(state);
-      return c.req.query('error') ? c.redirect('/signup') : c.text(presentationError(null, langOf(c), 'login'), 400);
+      return c.req.query('error') ? c.redirect('/signup') : loginProblem(c, 400);
     }
     try {
       const identity = await completeGoogleLogin(registry, code, state);
@@ -848,7 +881,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       });
       return c.redirect('/signup');
     } catch (error) {
-      return c.text(presentationError(error, langOf(c), 'login'), 400);
+      return loginProblem(c, 400);
     }
   });
 
@@ -932,13 +965,13 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const me = sessionUser(c);
     if (!me) return c.redirect('/auth/google?next=%2Fonboarding');
     if (onboardingStateFor(me).step !== 'consent') {
-      return c.text(presentationError(null, langOf(c), 'settings'), 409);
+      return settingsProblem(c, 409, '/onboarding');
     }
     const form = await c.req.parseBody();
     if (form.preferencesSubmitted !== '1'
       || (form.matchingOptIn !== undefined && form.matchingOptIn !== '1')
       || (form.dashboardPublic !== undefined && form.dashboardPublic !== '1')) {
-      return c.text(presentationError(null, langOf(c), 'settings'), 400);
+      return settingsProblem(c, 400, '/onboarding');
     }
     try {
       const updated = registry.completeOnboarding(
@@ -946,7 +979,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       );
       return c.redirect(updated.matchingOptIn ? '/matches' : `/${updated.handle}`);
     } catch {
-      return c.text(presentationError(null, langOf(c), 'settings'), 400);
+      return settingsProblem(c, 400, '/onboarding');
     }
   });
 
@@ -1007,7 +1040,9 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     app.post(path, c => {
       if (!sessionUser(c)) return c.redirect('/signup');
       c.header('Cache-Control', 'no-store');
-      return c.text(langOf(c) === 'zh' ? '這個操作已無法使用，請返回設定頁。' : 'This action is no longer available. Return to Settings.', 410);
+      return problemPage(c, 410, langOf(c) === 'zh'
+        ? { title: '這個操作已經停用', paragraphs: ['這個操作已無法使用，請返回設定頁。'], actions: [{ label: '回到設定', href: '/account', primary: true }] }
+        : { title: 'This action was retired', paragraphs: ['This action is no longer available. Return to Settings.'], actions: [{ label: 'Back to Settings', href: '/account', primary: true }] });
     });
   }
 
@@ -1345,7 +1380,12 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   const matchingActionError = (c: Context) => {
     c.header('Cache-Control', 'no-store');
     c.header('X-Robots-Tag', 'noindex');
-    return c.text(messages(langOf(c)).matchesActionInvalid, 400);
+    const lang = langOf(c);
+    return problemPage(c, 400, {
+      title: lang === 'zh' ? '這個邀請操作沒有完成' : 'That friend request action did not go through',
+      paragraphs: [messages(lang).matchesActionInvalid],
+      actions: [{ label: lang === 'zh' ? '回到配對，重新操作' : 'Back to Matches to try again', href: '/matches', primary: true }],
+    });
   };
 
   const comparisonAfterAction = (c: Context, me: User, actionToken: unknown, returnTo?: unknown) => {
@@ -1418,17 +1458,17 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   app.post('/account/profile', async (c) => {
     c.header('Cache-Control', 'no-store');
     const me = sessionUser(c);
-    if (!me) return c.text(langOf(c) === 'zh' ? '請重新登入後再試。' : 'Please sign in again and retry.', 401);
+    if (!me) return profileProblem(c, 401, langOf(c) === 'zh' ? '請重新登入後再試。' : 'Please sign in again and retry.');
     const lang = langOf(c), t = profileMessages(lang);
     if (c.req.header('sec-fetch-site') === 'cross-site' ||
         (c.req.header('origin') && c.req.header('origin') !== new URL(config.publicBaseUrl).origin)) {
-      return c.text(t.errors.csrf, 403);
+      return profileProblem(c, 403, t.errors.csrf);
     }
     // Bound input before parsing to avoid unbounded form uploads.
     const raw = await c.req.text();
-    if (Buffer.byteLength(raw) > 100_000) return c.text(t.errors.failed, 413);
+    if (Buffer.byteLength(raw) > 100_000) return profileProblem(c, 413, t.errors.failed);
     const form = new URLSearchParams(raw);
-    if (form.get('csrf') !== profileCsrf(c)) return c.text(t.errors.csrf, 403);
+    if (form.get('csrf') !== profileCsrf(c)) return profileProblem(c, 403, t.errors.csrf);
     const names = form.getAll('linkName'), urls = form.getAll('linkUrl'), platforms = form.getAll('linkPlatform');
     const value: ProfileInput = {
       displayName: form.get('displayName') ?? '', handle: form.get('handle') ?? '',
@@ -1750,10 +1790,10 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const a = registry.userByHandle(aHandle);
     const b = registry.userByHandle(bHandle);
     if (!a || !b || a.handle === b.handle) {
-      const body = `<section style="margin:16vh auto 10vh;max-width:560px;text-align:center">
-        <h1 style="letter-spacing:-.03em;margin:0 0 10px">/compare</h1>
-        <p style="color:var(--ink-2)"><code>/compare?a=&lt;handle&gt;&amp;b=&lt;handle&gt;</code></p>
-      </section>`;
+      const zh = lang === 'zh';
+      const body = messagePage({ title: zh ? '選兩個人來比較' : 'Pick two people to compare',
+        paragraphs: [zh ? '這個網址需要兩個不同的使用者 ID，格式為 /compare?a=ID&b=ID。' : 'This address needs two different user IDs, as /compare?a=ID&b=ID.'],
+        actions: [{ label: zh ? '從配對頁選人' : 'Choose from Matches', href: '/matches', primary: true }, { label: messages(lang).navHome, href: '/' }] });
       return c.html(shell('compare', body, siteNav(c, lang), '', lang, '/compare'), 400);
     }
     const me = sessionUser(c);
@@ -1934,11 +1974,16 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   function notFoundPage(c: Context) {
     const lang = langOf(c);
     const t = messages(lang);
-    const body = `<section style="margin:16vh auto 10vh;max-width:520px;text-align:center">
-      <h1 style="font-size:72px;letter-spacing:-.05em;line-height:1;margin:0 0 12px">404</h1>
-      <p style="color:var(--ink-2)">${t.notFoundPara}</p>
-      <p style="margin-top:26px"><a href="/" style="align-items:center;background:var(--accent);border-radius:999px;color:#fff;display:inline-flex;font-size:14px;font-weight:700;min-height:44px;padding:11px 20px;text-decoration:none">${t.navHome}</a></p>
-    </section>`;
+    const me = sessionUser(c), zh = lang === 'zh';
+    const body = messagePage({
+      eyebrow: '404', title: zh ? '找不到這個頁面' : 'We could not find that page',
+      // The same words for a missing and a private page: saying which one it
+      // is would confirm that a private account exists.
+      paragraphs: [t.notFoundPara, zh ? '網址可能打錯了、ID 已經更改，或這個頁面沒有公開。' : 'The address may be mistyped, the user ID may have changed, or the page is not public.'],
+      actions: me
+        ? [{ label: zh ? '回到我的儀表板' : 'Back to your dashboard', href: `/${me.handle}`, primary: true }, { label: t.navHome, href: '/' }]
+        : [{ label: t.navHome, href: '/', primary: true }, { label: t.navSignup, href: '/signup' }],
+    });
     return c.html(shell(t.notFoundTitle, body, siteNav(c, lang), '', lang), 404);
   }
 

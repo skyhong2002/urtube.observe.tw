@@ -20,10 +20,13 @@ const views: Record<'desktop' | 'mobile' | 'popup', BrowserContextOptions> = {
 };
 interface Shot { id: string; area: string; label: string; view: string; path: string; status: number; width: number; height: number; overflow: number; errors: string[]; external: string[] }
 const manifest: Shot[] = [];
-for (const scenario of scenarios) {
-  if (filters.length && !filters.some(prefix => scenario.id.startsWith(prefix))) continue;
-  const world = scenario.lonely ? lonely : busy, origin = scenario.lonely ? LONELY_ORIGIN : ORIGIN;
-  for (const view of scenario.only ? [scenario.only] : ['desktop', 'mobile'] as const) {
+const jobs = scenarios.filter(scenario => !filters.length || filters.some(prefix => scenario.id.startsWith(prefix)))
+  .flatMap(scenario => (scenario.only ? [scenario.only] : ['desktop', 'mobile'] as const).map(view => ({ scenario, view })));
+const order = new Map(jobs.map((job, index) => [`${job.scenario.id}.${job.view}`, index]));
+async function worker(): Promise<void> {
+  for (let job = jobs.shift(); job; job = jobs.shift()) {
+    const { scenario, view } = job;
+    const world = scenario.lonely ? lonely : busy, origin = scenario.lonely ? LONELY_ORIGIN : ORIGIN;
     const context = await browser.newContext({ ...views[view], locale: scenario.lang === 'en' ? 'en-US' : 'zh-TW', timezoneId: 'Asia/Taipei', reducedMotion: 'reduce', colorScheme: 'dark' });
     await context.addInitScript('globalThis.__name = fn => fn;');
     if (scenario.storage) await context.addInitScript(storage => {
@@ -66,6 +69,8 @@ for (const scenario of scenarios) {
     await context.close();
   }
 }
+await Promise.all(Array.from({ length: Number(process.env.UX_WORKERS ?? 3) }, worker));
+manifest.sort((a, b) => order.get(`${a.id}.${a.view}`)! - order.get(`${b.id}.${b.view}`)!);
 await browser.close();
 stop();
 writeFileSync(`${out}/manifest.json`, JSON.stringify(manifest, null, 1));

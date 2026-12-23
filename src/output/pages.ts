@@ -95,7 +95,14 @@ const styles = `
   .site-nav a{align-items:center;border-radius:999px;color:var(--ink-2);display:inline-flex;flex:0 0 auto;font-size:13px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
   .site-nav a:hover{background:var(--raised);color:var(--ink)}
   .site-nav a[aria-current=page]{background:var(--ink);color:#111}
-  .site-nav .nav-short{display:none}
+  .site-nav .nav-short,.nav-short{display:none}
+  /* Signed-in phones move the four destinations to a thumb-reachable bar. */
+  .site-tabs{display:none}
+  .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;flex-direction:column;font-size:12px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
+  .site-tabs svg{display:block;fill:none;height:22px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:22px}
+  .site-tabs a[aria-current=page]{color:var(--ink)}
+  .site-tabs a span{border-radius:999px;display:grid;height:28px;place-items:center;width:52px}
+  .site-tabs a[aria-current=page] span{background:var(--ink);color:#111}
   .site-main{margin:0 auto;max-width:1180px;padding:26px 22px 90px}
   .site-footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;margin:0 auto;max-width:1180px;padding:24px 22px 54px}
   .site-footer a{align-items:center;display:inline-flex;min-height:44px;min-width:44px;padding:0 4px;vertical-align:middle}
@@ -129,15 +136,29 @@ const styles = `
   .yt-profile-meta{color:var(--muted);font-size:12px}.yt-profile-meta a{color:var(--ink-2);display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;margin-top:8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--raised);text-decoration:none;font-weight:600}
   h1 .h1-scope{color:var(--muted);font-size:.42em;font-style:normal;font-weight:600;letter-spacing:0;margin-left:8px;vertical-align:.22em;white-space:nowrap}
   /* Wrap rather than scroll sideways: on a phone every range stays in view. */
-  .yt-range{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px;padding:2px 0}
-  .yt-range a{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:999px;color:var(--ink-2);display:inline-flex;flex:0 0 auto;font-size:12px;font-weight:600;min-height:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
-  .yt-range a:hover{border-color:var(--line-strong);color:var(--ink)}
-  .yt-range a[aria-current=page]{background:var(--accent);border-color:var(--accent);color:#fff}
+  .yt-range,.seg{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:inline-flex;flex-wrap:wrap;gap:2px;margin-bottom:18px;padding:3px;max-width:100%}
+  .yt-range a,.seg :is(a,button){align-items:center;background:none;border:0;border-radius:9px;color:var(--ink-2);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
+  .yt-range a:hover,.seg :is(a,button):hover{background:var(--raised);color:var(--ink)}
+  /* Selection is always light ink; red stays reserved for the main action. */
+  .yt-range a[aria-current=page],.seg :is([aria-current=page],[aria-current=true],[aria-pressed=true]){background:var(--ink);color:#111}
+
+  .btn{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);cursor:pointer;display:inline-flex;font:inherit;font-size:14px;font-weight:700;gap:8px;justify-content:center;min-height:44px;padding:10px 20px;text-align:center;text-decoration:none}
+  .btn:hover{border-color:var(--muted)}
+  .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn-primary:hover{background:#b83232;border-color:#b83232}
+  .btn-row{display:flex;flex-wrap:wrap;gap:10px}
+
+  .msg{margin:9vh auto 8vh;max-width:560px}
+  .msg h1{font-size:clamp(28px,4vw,38px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
+  .msg p{color:var(--ink-2);margin:0 0 12px}.msg .btn-row{margin-top:26px}
   .yt-stat strong{display:block;font-size:22px;font-weight:650;letter-spacing:-.02em}
   .yt-stat span{color:var(--muted);display:block;font-size:12px;font-weight:700;letter-spacing:.09em;margin-top:2px;text-transform:uppercase}
 
-  @media(max-width:760px){.site-header{align-items:stretch;flex-direction:column;gap:2px;padding-block:4px;position:relative}.site-nav{justify-content:flex-start;width:100%}.site-nav .nav-lang{margin-left:auto}.site-main{padding-top:16px}.section{padding:16px}}
-  @media(max-width:480px){.site-header{padding-inline:16px}.site-nav{gap:2px}.site-nav a{font-size:12px;padding-inline:6px}.site-nav .nav-full{display:none}.site-nav .nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}}
+  @media(max-width:760px){.site-header{gap:8px;padding-block:6px}.site-nav{flex:1 1 auto;gap:2px}.site-main{padding-top:14px}.section{padding:16px}
+    .has-tabs .site-nav a:not(.nav-lang){display:none}
+    .site-tabs{background:rgba(20,20,18,.97);border-top:1px solid var(--line-strong);bottom:0;display:flex;left:0;padding:2px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));position:fixed;right:0;z-index:90}
+    .has-tabs{scroll-padding-bottom:80px}.has-tabs body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.has-tabs [data-navigation-status]{bottom:calc(72px + env(safe-area-inset-bottom))}}
+  @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:13px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}
+    .yt-range{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;width:100%}.yt-range a{padding-inline:4px}}
   @media(max-width:560px){.yt-profile{gap:14px}.yt-avatar{flex-basis:58px;font-size:24px;height:58px;width:58px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
@@ -183,6 +204,36 @@ export interface ShellNavItem {
   language?: boolean;
 }
 
+// Range names repeat "Last … days" five times; phones show only the part that
+// differs, and the full name stays in the accessible label.
+const SHORT_RANGES: Record<Lang, Record<string, string>> = {
+  en: { '7d': '7 days', '28d': '28 days', '90d': '90 days', '365d': '1 year', all: 'All' },
+  zh: { '7d': '7 天', '28d': '28 天', '90d': '90 天', '365d': '1 年', all: '全部' },
+};
+export function rangeLabel(range: string, lang: Lang): string {
+  const full = messages(lang).ranges[range] ?? range;
+  return `<span class="nav-full">${html(full)}</span><span class="nav-short">${html(SHORT_RANGES[lang][range] ?? full)}</span>`;
+}
+
+// A whole-page message with a way forward: not found, interrupted sign-in,
+// an expired action. Never pass a raw error here.
+export function messagePage(input: { eyebrow?: string; title: string; paragraphs: string[]; actions: { label: string; href: string; primary?: boolean }[] }): string {
+  return `<section class="msg">${input.eyebrow ? `<div class="eyebrow">${html(input.eyebrow)}</div>` : ''}<h1>${html(input.title)}</h1>${input.paragraphs.map(text => `<p>${html(text)}</p>`).join('')}
+    <div class="btn-row">${input.actions.map(action => `<a class="btn${action.primary ? ' btn-primary' : ''}" href="${html(action.href)}">${html(action.label)}</a>`).join('')}</div></section>`;
+}
+
+const tabIcons: Record<string, string> = {
+  dashboard: '<path d="M4 20V11M10 20V4M16 20v-6M21 20H3"/>',
+  channels: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10.5 9.5 4 2.5-4 2.5z"/>',
+  matches: '<circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 5.4a3.5 3.5 0 0 1 0 6.2M18 14.4a6.5 6.5 0 0 1 3.5 5.6"/>',
+  account: '<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>',
+};
+function bottomTabs(nav: ShellNavItem[], label: string): string {
+  const icon = (href: string) => tabIcons[href === '/account' ? 'account' : href === '/matches' ? 'matches' : href === '/channel/' ? 'channels' : 'dashboard'];
+  return `<nav class="site-tabs" aria-label="${html(label)}">${nav.filter(item => !item.language).map(item =>
+    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.shortLabel ?? item.label)}</a>`).join('')}</nav>`;
+}
+
 export type PrimaryNavActive = 'signup' | 'example' | 'dashboard' | 'channels' | 'matches' | 'account';
 
 export interface PrimaryNavOptions {
@@ -223,7 +274,8 @@ export function shell(rawTitle: string, body: string, nav: ShellNavItem[] = [], 
   // An empty title means brand-only (the landing page).
   const title = rawTitle ? `${rawTitle} · urtube` : 'urtube';
   const t = messages(lang);
-  const processingAccount = nav.some(item => item.href === '/account')
+  const signedIn = nav.some(item => item.href === '/account');
+  const processingAccount = signedIn
     ? nav.find(item => item.label === t.navDashboard)?.href.split('?')[0] ?? '' : '';
   // Every item stays visible: the menu wraps instead of scrolling, and long
   // labels swap to a short visible form on phones (full name in aria-label).
@@ -239,7 +291,7 @@ export function shell(rawTitle: string, body: string, nav: ShellNavItem[] = [], 
     ? `<link rel="canonical" href="${html(config.publicBaseUrl + canonicalPath)}">\n  ` : '';
   const ogUrl = canonicalPath
     ? `<meta property="og:url" content="${html(config.publicBaseUrl + canonicalPath)}">` : '';
-  return `<!doctype html><html lang="${t.htmlLang}" data-processing-account="${html(processingAccount)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${t.description}">
+  return `<!doctype html><html lang="${t.htmlLang}" data-processing-account="${html(processingAccount)}"${signedIn ? ' class="has-tabs"' : ''}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="description" content="${t.description}">
   ${canonical}<meta property="og:type" content="website"><meta property="og:title" content="${html(title)}"><meta property="og:description" content="${t.description}">${ogUrl}
   <meta property="og:image" content="${html(config.publicBaseUrl)}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${t.landingDocTitle}">
   <meta name="twitter:card" content="summary_large_image">
@@ -250,6 +302,7 @@ export function shell(rawTitle: string, body: string, nav: ShellNavItem[] = [], 
   <main class="site-main" id="main-content" tabindex="-1">${body}</main>
   <div data-navigation-status role="status" aria-live="polite"></div>
   <footer class="site-footer">${t.footer()} · <a href="/privacy" style="color:inherit">${t.privacyLink}</a></footer>
+  ${signedIn ? bottomTabs(nav, t.navLabel) : ''}
   <script>${tooltipScript}</script>
   </body></html>`;
 }

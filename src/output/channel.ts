@@ -3,7 +3,7 @@
 // artist page, for a YouTube channel.
 import type { YoutubeChannelDetail, YoutubeChannelMetadata, YoutubeChannelSummary, YoutubeRange } from '../youtube/types.js';
 import { messages, type Lang, type Messages } from './i18n.js';
-import { hours, html, primaryNav, shell } from './pages.js';
+import { hours, html, primaryNav, rangeLabel, shell } from './pages.js';
 
 export const CHANNEL_PAGE_RANGES = ['28d', '90d', '365d', 'all'] as const satisfies readonly YoutubeRange[];
 export type ChannelPageRange = typeof CHANNEL_PAGE_RANGES[number];
@@ -193,7 +193,7 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
   const { channel, mine, community, sort } = data;
   const basePath = `/channel/${html(channel.channelId)}`;
   const ranges = `<nav class="yt-range ch-range" aria-label="${html(t.matchesRange)}">${CHANNEL_PAGE_RANGES.map((range) =>
-    `<a href="${basePath}?range=${range}&sort=${sort}"${range === data.range ? ' aria-current="page"' : ''}>${html(t.ranges[range] ?? range)}</a>`).join('')}</nav>`;
+    `<a href="${basePath}?range=${range}&sort=${sort}"${range === data.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`).join('')}</nav>`;
   const sortLinks = `<nav class="yt-range ch-sort" aria-label="${html(t.matchesMetric)}">${(['duration', 'watches'] as const).map((metric) => `<a href="${basePath}?range=${data.range}&sort=${metric}"${metric === sort ? ' aria-current="page"' : ''}>${metric === 'duration' ? t.rhythmTime : t.rhythmWatches}</a>`).join('')}</nav>`;
   const channelRank = sort === 'watches' ? mine.rank.watches : mine.rank.time;
   const stat = (value: string, label: string, date = false) => `<div class="yt-stat${date ? ' ch-date' : ''}"><strong>${value}</strong><span>${html(label)}</span></div>`;
@@ -260,7 +260,7 @@ export function channelDirectoryPage(viewer: ChannelPageViewer, data: ChannelDir
   const url = (range: ChannelPageRange, sort: ChannelPageSort, language = lang) =>
     `/channel/?${new URLSearchParams({ range, sort, q: data.query, lang: language })}`;
   const controls = `<nav class="yt-range" aria-label="${html(t.matchesRange)}">${CHANNEL_PAGE_RANGES.map((range) =>
-    `<a href="${html(url(range, data.sort))}"${range === data.range ? ' aria-current="page"' : ''}>${html(t.ranges[range])}</a>`).join('')}</nav>
+    `<a href="${html(url(range, data.sort))}"${range === data.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`).join('')}</nav>
     <nav class="yt-range ch-sort" aria-label="${html(t.matchesMetric)}">${(['duration', 'watches'] as const).map((sort) =>
       `<a href="${html(url(data.range, sort))}"${sort === data.sort ? ' aria-current="page"' : ''}>${sort === 'duration' ? t.rhythmTime : t.rhythmWatches}</a>`).join('')}</nav>`;
   const section = (label: string, channels: YoutubeChannelSummary[]) => {

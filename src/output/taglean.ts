@@ -6,7 +6,7 @@ import {
 } from '../youtube/reference-population.js';
 import { YOUTUBE_RANGES } from '../youtube/types.js';
 import { messages, type Lang, type Messages } from './i18n.js';
-import { hours, html, shell, type ShellNavItem } from './pages.js';
+import { hours, html, shell, type ShellNavItem, rangeLabel } from './pages.js';
 
 // Political camp colors are semantically fixed (Taiwanese convention: 泛白 is
 // the neutral gray camp) and validated with the dataviz six checks on the dark
@@ -281,7 +281,7 @@ export function tagLeanPage(ownerName: string, data: TagLeanData, options: TagLe
   const lang = options.lang ?? 'en';
   const t = messages(lang);
   const rangeNav = `<nav class="yt-range" aria-label="Time range">${YOUTUBE_RANGES.map((range) =>
-    `<a href="${options.basePath}?range=${range}"${range === data.range ? ' aria-current="page"' : ''}>${t.ranges[range]}</a>`
+    `<a href="${options.basePath}?range=${range}"${range === data.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`
   ).join('')}</nav>`;
   // Page name + range in the title and h1: distinct from the dashboard's h1
   // for the same owner, and distinct across every ?range variant.

@@ -108,7 +108,7 @@ test('landing and signup styles keep text at 12px or larger and targets at 44px'
 });
 
 test('every page sets an initial viewport scale', () => {
-  assert.match(shell('Title', '<p>x</p>'), /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  assert.match(shell('Title', '<p>x</p>'), /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/);
 });
 
 test('signup explains import choices and privacy defaults without changing the Google flow', () => {

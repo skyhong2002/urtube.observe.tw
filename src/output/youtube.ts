@@ -17,7 +17,7 @@ import {
 } from '../youtube/personal-taxonomy.js';
 import { messages, type Lang, type Messages } from './i18n.js';
 import { isVisibleKeyword } from './keyword-display.js';
-import { duration, hours, hrefAttribute, html, shell, timeAgo, type ShellNavItem } from './pages.js';
+import { duration, hours, hrefAttribute, html, rangeLabel, shell, timeAgo, type ShellNavItem } from './pages.js';
 import { processingStyles } from './processing.js';
 import { v3ProcessingStyles } from './v3-processing.js';
 import { buildTopicTrendModel, topicTrendSection, topicTrendStyles } from './topic-trend.js';
@@ -825,7 +825,7 @@ export function youtubeDashboardPage(
   const profilePath = options.profilePath ?? basePath;
   const page = options.page ?? 'overview';
   const rangeNav = `<nav class="yt-range" aria-label="Time range">${YOUTUBE_RANGES.map((range) =>
-    `<a href="${basePath}?range=${range}&sort=${sort}"${range === data.range ? ' aria-current="page"' : ''}>${t.ranges[range]}</a>`
+    `<a href="${basePath}?range=${range}&sort=${sort}"${range === data.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`
   ).join('')}</nav>`;
   const importControl = options.viewerOwns ? youtubeImportControl(lang) : '';
   const heroHours = data.stats.estimatedWatchSeconds === null ? null : Math.round(data.stats.estimatedWatchSeconds / 3600);

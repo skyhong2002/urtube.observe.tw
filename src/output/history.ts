@@ -1,7 +1,7 @@
 import { YOUTUBE_RANGES } from '../youtube/types.js';
 import type { YoutubeHistoryEntry, YoutubeHistoryFilters, YoutubeHistoryPage } from '../youtube/history.js';
 import { messages, type Lang } from './i18n.js';
-import { html, shell, type ShellNavItem } from './pages.js';
+import { html, rangeLabel, shell, type ShellNavItem } from './pages.js';
 import { youtubeImportControl } from './youtube.js';
 
 const copy = {
@@ -106,7 +106,7 @@ export function historyPage(options: HistoryPageOptions): string {
     ['', t.navOverview], ['/insights', t.navInsights], ['/history', t.navHistory], ['/recap', t.navRecap],
   ].map(([suffix, label]) => `<a href="${html(profilePath + suffix)}?range=${filters.range}&amp;lang=${lang}"${suffix === '/history' ? ' aria-current="page"' : ''}>${html(label)}</a>`).join('')}</nav>`;
   const rangeNav = `<nav class="yt-range" aria-label="${lang === 'zh' ? '觀看期間' : 'Time range'}">${YOUTUBE_RANGES.map(range =>
-    `<a href="${html(historyHref(path, { ...filters, range, from: '', to: '' }, lang))}"${!dates && range === filters.range ? ' aria-current="page"' : ''}>${t.ranges[range]}</a>`
+    `<a href="${html(historyHref(path, { ...filters, range, from: '', to: '' }, lang))}"${!dates && range === filters.range ? ' aria-current="page"' : ''}>${rangeLabel(range, lang)}</a>`
   ).join('')}</nav>`;
   const body = `<style>${styles}</style><section class="yt-profile hs-profile"><img class="hs-avatar" src="${html(`/avatar${profilePath}`)}" width="64" height="64" alt=""><div class="hs-profile-copy"><div class="eyebrow">${h.private}</div><div class="yt-profile-title-row hs-title"><h1>${html(ownerName)}</h1>${viewerOwns ? youtubeImportControl(lang) : ''}</div>${profileHtml}</div></section>
     ${pageNav}${rangeNav}<section class="hs-intro"><h2>${t.historyTitle}</h2><p>${h.description}</p></section>
