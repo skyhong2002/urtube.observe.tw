@@ -63,6 +63,7 @@ test('one matching workspace keeps directory actions and compact topic cards wit
     assert.ok(!JSON.stringify(body).includes('private-detail-tag'));
     const card = load(candidate.memberHtml);
     assert.equal(card('.mt-person-link').attr('href'), '/integrate-bob');
+    assert.equal(card('[data-friendship-tools] button').text(), '加好友');
     assert.equal(card('h2').text(), bob.displayName);
     assert.equal(card('script').length, 0);
     assert.equal(card('.mv-topic-score, .mv-reasons, .mt-icebreaker').length, 0);

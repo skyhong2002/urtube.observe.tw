@@ -55,7 +55,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
   const source = readFileSync(new URL('../src/matching-v3/client.js', import.meta.url), 'utf8');
   const handlerSource = source.slice(source.indexOf('let friendshipPending'));
   const node = (attrs: Record<string, string> = {}, children: Record<string, any> = {}): any => ({
-    attrs, children, replacedWith: null as any, disabled: false, focused: false, textContent: '',
+    attrs, children, childNodes: [], replacedWith: null as any, disabled: false, focused: false, textContent: '',
     getAttribute(name: string) { return this.attrs[name] ?? null; },
     setAttribute(name: string, value: string) { this.attrs[name] = value; },
     querySelector(selector: string) { return this.children[selector] ?? null; },
@@ -90,7 +90,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
     },
     DOMParser: class { parseFromString(text: string) {
       assert.equal(text, html);
-      return { getElementById: (id: string) => id === 'mv-directory' ? node({}, { '.mt-card': [fresh] }) : id === 'mv-invitations' ? node() : null };
+      return { getElementById: (id: string) => id === 'mv-directory' ? node({}, { '.mt-card': [fresh] }) : id === 'mv-invitations' ? node({}, { '.mt-card': [card('/another-member', 'incoming')] }) : null };
     } },
     document: {
       addEventListener: (_: string, fn: (event: any) => Promise<void>) => { listener = fn; },
@@ -104,4 +104,6 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
   assert.equal(requested?.path, '/matches/request');
   assert.equal(requested?.body.get('returnTo'), '/matches?page=2');
   assert.equal(current.replacedWith, fresh);
+  assert.equal(nodes['mv-count'].textContent, 1);
+  assert.equal(nodes['mv-invites'].focused, true);
 });

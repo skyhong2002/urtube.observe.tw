@@ -216,19 +216,24 @@ function count() {
     : changed ? t('取消的興趣也會從既有主題中移除。', 'Deselected interests will also be removed from existing topics.')
     : mode === 'interests' && !genres.length ? t('儲存後將停止主題配對。', 'Saving will turn off topic matching.') : '';
 }
+function editorError(message) {
+  $('form-error').textContent = message;
+  $('form-error').focus();
+}
 $('editor-form').onsubmit = async event => {
   event.preventDefault(); const genres = chosen();
-  if (mode === 'topic' && !genres.length) { $('form-error').textContent = t('請至少選擇一項興趣。', 'Choose at least one interest.'); return; }
+  if (mode === 'topic' && !genres.length) return editorError(t('請至少選擇一項興趣。', 'Choose at least one interest.'));
   const prefs = structuredClone(state.preferences);
   if (mode === 'interests') {
     prefs.genres = genres; prefs.topics = prefs.topics.map(t => ({ ...t, genres: t.genres.filter(g => genres.includes(g)) })).filter(t => t.genres.length);
   } else {
-    const name = $('topic-name').value.trim(); if (!name) return;
+    const name = $('topic-name').value.trim();
+    if (!name) return editorError(t('請填寫主題名稱。', 'Enter a topic name.'));
     const topic = { id: editId || crypto.randomUUID(), name, genres };
     prefs.topics = editId ? prefs.topics.map(t => t.id === editId ? topic : t) : [...prefs.topics, topic]; selectedId = topic.id; showView('topics');
   }
   const submit = $('editor-form').querySelector('button[type=submit]'); submit.disabled = true;
-  try { await save(prefs); $('editor').close(); } catch (err) { $('form-error').textContent = userError(err); }
+  try { await save(prefs); $('editor').close(); } catch (err) { editorError(userError(err)); }
   finally { submit.disabled = false; }
 };
 $('cancel').onclick = () => $('editor').close(); $('interests').onclick = () => openEditor('interests'); $('add').onclick = () => openEditor('topic'); $('search').oninput = renderTopics;
@@ -282,6 +287,12 @@ document.addEventListener('submit', async event => {
     const count = invitations.querySelectorAll('.mt-card').length;
     $('mv-count').textContent = count || '';
     feedback.textContent = lang === 'zh' ? '好友邀請狀態已更新。' : 'Friend request updated.';
+    // A topic result can include someone outside the current directory page.
+    // Refresh that selection through the normal ranking and consent checks.
+    if (form.closest('#mv-topic') && selectedId) {
+      renderDetail();
+      return;
+    }
     const visibleCards = [...document.querySelectorAll('.mv-detail .mt-card')];
     const updated = visibleCards.find(card => !card.closest('[hidden]') && card.querySelector('.mt-person-link')?.getAttribute('href') === cardHref);
     (updated?.querySelector('[data-friendship-tools] summary, [data-friendship-tools] button') || $('mv-invites')).focus({ preventScroll: true });

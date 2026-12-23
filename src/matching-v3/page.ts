@@ -60,7 +60,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
     <label id="name-label">${zh ? '主題名稱' : 'Topic name'}<input type="text" id="topic-name" maxlength="60" autocomplete="off"></label>
     <p id="consent" class="muted small hidden">${zh ? '儲存後，其他參與者可依這些興趣找到你。' : 'Saving lets other participants find you through these interests.'}</p>
     <div class="choices" id="choices"></div>
-    <p id="selection-impact" class="small" role="status"></p><p id="form-error" role="alert" class="error"></p>
+    <p id="selection-impact" class="small" role="status"></p><p id="form-error" role="alert" tabindex="-1" class="error"></p>
   </div>
   <div class="btn-row actions"><p id="selection-count" class="muted"></p><button type="button" class="btn" id="cancel">${zh ? '取消' : 'Cancel'}</button><button type="submit" class="btn btn-primary">${zh ? '儲存' : 'Save'}</button></div>
 </form></dialog><script src="/matching-v3/client.js?lang=${html(lang)}" defer></script>`;
