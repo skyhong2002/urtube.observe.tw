@@ -293,7 +293,7 @@ export function channelDirectoryPage(viewer: ChannelPageViewer, data: ChannelDir
     && `${channel.name} ${channel.channelId}`.toLocaleLowerCase().includes(data.query.toLocaleLowerCase()));
   const noResults = Boolean(data.query) && !matchesQuery(data.mine) && !matchesQuery(data.community ?? []);
   const zh = lang === 'zh';
-  const nothing = `<section class="ch-none"><h2>${zh ? `找不到「${html(data.query)}」` : `Nothing matches “${html(data.query)}”`}</h2><p>${zh ? '檢查一下名稱，或把期間放寬。只會搜尋這段期間有人看過的頻道。' : 'Check the name or widen the period. Only channels watched in this period can be found.'}</p>
+  const nothing = `<section class="ch-none"><h2>${zh ? `找不到「${html(data.query)}」這個頻道` : `No channels found for “${html(data.query)}”`}</h2><p>${zh ? '檢查一下名稱，或把期間放寬。只會搜尋這段期間有人看過的頻道。' : 'Check the name or widen the period. Only channels watched in this period can be found.'}</p>
     <div class="btn-row">${data.range === 'all' ? '' : `<a class="btn btn-primary" href="${html(url('all', data.sort))}">${zh ? '改搜尋全部時間' : 'Search all time'}</a>`}<a class="btn" href="/channel/?range=${data.range}&amp;sort=${data.sort}&amp;lang=${lang}">${zh ? '清除搜尋' : 'Clear search'}</a></div></section>`;
   const community = data.community === null
     ? `<section class="section"><div class="section-head"><h2>${t.channelPopular}</h2></div><div class="ch-join"><p>${t.channelJoinForCommunity}</p><a class="btn" href="/account#settings-privacy">${lang === 'zh' ? '前往設定好友探索' : 'Open discovery settings'}</a></div></section>`

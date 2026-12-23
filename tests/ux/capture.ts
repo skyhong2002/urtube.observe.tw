@@ -69,7 +69,7 @@ async function worker(): Promise<void> {
     await context.close();
   }
 }
-await Promise.all(Array.from({ length: Number(process.env.UX_WORKERS ?? 3) }, worker));
+await Promise.all(Array.from({ length: Number(process.env.UX_WORKERS ?? 1) }, worker));
 manifest.sort((a, b) => order.get(`${a.id}.${a.view}`)! - order.get(`${b.id}.${b.view}`)!);
 await browser.close();
 stop();

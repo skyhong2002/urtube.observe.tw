@@ -48,8 +48,8 @@ const ORIGIN = 'http://layout.test';
 const WIDTHS = [320, 360, 390, 414, 751, 760, 768, 1440] as const;
 const HEIGHTS: Record<number, number> = { 320: 568, 360: 740, 390: 844, 414: 896, 751: 1024, 760: 1024, 768: 1024, 1440: 900 };
 const LANGS = ['en', 'zh'] as const;
-// Phones get a two-row header at most (brand, then navigation), signed in or not.
-const PHONE_HEADER_MAX = 100;
+// Phones get a one-row header; signed-in destinations sit in a bottom bar.
+const PHONE_HEADER_MAX = 64;
 const MIN_FONT_PX = 12;
 // Controls (header links, buttons, form fields, summaries, block links) need
 // the product's 44px touch target; links inside running text need 24px.
@@ -347,7 +347,8 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
     // 1. Header: every item fully inside the viewport, not clipped, no overlap,
     //    and keyboard order follows the visual reading order.
     const header = document.querySelector('.site-header')!;
-    const items = [header.querySelector('.site-brand')!, ...header.querySelectorAll('.site-nav a')];
+    // Signed-in phones hide the header destinations: the bottom bar has them.
+    const items = [header.querySelector('.site-brand')!, ...header.querySelectorAll('.site-nav a')].filter(visible);
     const rects = items.map(item => item.getBoundingClientRect());
     items.forEach((item, index) => {
       const rect = rects[index]!;
@@ -365,13 +366,33 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
       .map(entry => entry.index);
     if (visualOrder.some((value, index) => value !== index)) failures.push(`header tab order differs from visual order: visual ${visualOrder.join(',')}`);
     const headerHeight = header.getBoundingClientRect().height;
-    // Brand row plus one menu row, for anonymous and signed-in menus alike.
+    // One row, for anonymous and signed-in menus alike.
     if (vw <= 480 && headerHeight > phoneHeaderMax) failures.push(`phone header is ${Math.round(headerHeight)}px tall (max ${phoneHeaderMax})`);
     // A header that wraps onto two rows scrolls away instead of staying fixed
     // over the content.
     const headerPosition = getComputedStyle(header).position;
     const stacked = header.querySelector('.site-nav')!.getBoundingClientRect().top >= rects[0]!.bottom - 1;
     if (stacked && (headerPosition === 'sticky' || headerPosition === 'fixed')) failures.push(`two-row ${Math.round(headerHeight)}px header stays fixed on screen (${headerPosition})`);
+
+    // 1b. Bottom bar: on narrow signed-in pages every destination is visible,
+    //     inside the viewport, and the page can scroll clear of the bar.
+    const tabs = document.querySelector('.site-tabs');
+    if (tabs) {
+      const links = [...tabs.querySelectorAll('a')];
+      const shown = links.filter(visible);
+      const headerShown = [...header.querySelectorAll('.site-nav a:not(.nav-lang)')].filter(visible);
+      if (shown.length + headerShown.length !== links.length) failures.push(`destinations shown ${shown.length} in the bar and ${headerShown.length} in the header, expected ${links.length} in one place`);
+      if (shown.length) {
+        const bar = tabs.getBoundingClientRect();
+        if (Math.abs(bar.bottom - vh) > 1) failures.push(`bottom bar ends at ${Math.round(bar.bottom)} of ${vh}`);
+        for (const link of shown) {
+          const rect = link.getBoundingClientRect();
+          if (rect.left < -0.5 || rect.right > vw + 0.5 || link.scrollWidth > link.clientWidth + 1) failures.push(`bottom bar item clipped: ${describe(link)}`);
+        }
+        const reserved = parseFloat(getComputedStyle(document.body).paddingBottom);
+        if (reserved < bar.height - 1) failures.push(`page reserves ${reserved}px for a ${Math.round(bar.height)}px bottom bar`);
+      }
+    }
 
     // 2. No horizontal page scroll.
     const scrollWidth = document.documentElement.scrollWidth;

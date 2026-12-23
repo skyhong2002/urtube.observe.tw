@@ -901,8 +901,14 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const pendingToken = getCookie(c, 'urtube_signup') ?? '';
     const pending = registry.pendingSignup(pendingToken);
     if (!pending) return c.html(signupStartPage('', lang), 403);
-    const pageInput = { email: pending.email, suggestedHandle: suggestedHandle(pending.email) };
     const form = await c.req.parseBody();
+    // Preserve the visible signup fields on validation errors. Never echo the claim key.
+    const pageInput = {
+      email: pending.email, suggestedHandle: suggestedHandle(pending.email),
+      handle: typeof form.handle === 'string' ? form.handle : undefined,
+      displayName: typeof form.displayName === 'string' ? form.displayName : undefined,
+      claimHandle: typeof form.claimHandle === 'string' ? form.claimHandle : undefined,
+    };
     const finish = (user: User) => {
       registry.consumePendingSignup(pendingToken);
       deleteCookie(c, 'urtube_signup', { path: '/' });
@@ -934,13 +940,13 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     }
     const handle = String(form.handle ?? '').trim().toLocaleLowerCase('en-US');
     const displayName = String(form.displayName ?? '').trim().slice(0, 80);
-    if (!displayName) return c.html(signupCompletePage(pageInput, t.errNameRequired, lang), 400);
+    if (!displayName) return c.html(signupCompletePage(pageInput, t.errNameRequired, lang, 'displayName'), 400);
     try {
       if (registry.userByGoogleSub(pending.sub)) {
         return c.html(signupStartPage(t.errGoogleTaken, lang), 409);
       }
       if (!registry.handleAvailable(handle)) {
-        return c.html(signupCompletePage(pageInput, t.errHandleTaken(handle), lang), 409);
+        return c.html(signupCompletePage(pageInput, t.errHandleTaken(handle), lang, 'handle'), 409);
       }
       const created = registry.createUser(handle, displayName, {
         googleSub: pending.sub, googleEmail: pending.email, avatarUrl: pending.avatarUrl ?? undefined,
@@ -950,7 +956,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       c.header('Cache-Control', 'no-store');
       return c.redirect('/onboarding');
     } catch (error) {
-      return c.html(signupCompletePage(pageInput, presentationError(error, lang, 'signup'), lang), 400);
+      return c.html(signupCompletePage(pageInput, presentationError(error, lang, 'signup'), lang, 'handle'), 400);
     }
   });
 
@@ -1709,17 +1715,19 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   app.get('/privacy', (c) => {
     const lang = langOf(c);
     const t = messages(lang);
-    const sections = t.privacySections.map(([heading, para]) =>
-      `<h2 style="font-size:16px;margin:26px 0 8px">${heading}</h2><p style="color:var(--ink-2);line-height:1.7;margin:0">${para}</p>`
-    ).join('');
-    const body = `<section class="privacy-page" style="margin:6vh auto 0;max-width:720px">
-      <div class="eyebrow">${t.privacyLink}</div>
-      <h1 style="letter-spacing:-.03em;margin:8px 0 14px">${t.privacyTitle}</h1>
-      <p style="color:var(--ink-2)">${t.privacyIntro}</p>
-      ${sections}
-    </section>`;
+    const sections = t.privacySections.map(([heading, para], index) =>
+      `<section id="privacy-${index + 1}"><h2>${heading}</h2><p>${para}</p></section>`).join('');
+    const toc = t.privacySections.map(([heading], index) => `<li><a href="#privacy-${index + 1}">${heading}</a></li>`).join('');
+    const body = `<div class="privacy-page"><header><h1>${t.privacyTitle}</h1><p>${t.privacyIntro}</p></header>
+      <nav aria-label="${lang === 'zh' ? '本頁內容' : 'On this page'}"><strong>${lang === 'zh' ? '本頁內容' : 'On this page'}</strong><ol>${toc}</ol></nav>
+      <div class="privacy-text">${sections}</div></div>`;
     // Links inside the policy text get at least a 24px tall target.
-    return c.html(shell(t.privacyTitle, body, siteNav(c, lang), '.privacy-page p a{padding-block:5px}', lang, '/privacy'));
+    return c.html(shell(t.privacyTitle, body, siteNav(c, lang), `.privacy-page p a{padding-block:5px}
+      .privacy-page{margin:18px auto 0;max-width:1000px}.privacy-page header{max-width:720px}.privacy-page h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}.privacy-page p{color:var(--ink-2);font-size:16px;line-height:1.8;margin:0}
+      .privacy-text section{border-top:1px solid var(--line);padding:22px 0;scroll-margin-top:12px}.privacy-text h2{font-size:19px;letter-spacing:-.01em;margin:0 0 8px}
+      .privacy-page nav{border:1px solid var(--line);border-radius:12px;margin:26px 0 20px;padding:12px 18px}.privacy-page nav strong{font-size:14px}.privacy-page nav ol{columns:2;column-gap:28px;list-style:none;margin:4px 0 0;padding:0}.privacy-page nav a{color:var(--ink-2);display:flex;align-items:center;font-size:14px;min-height:44px;text-decoration:none}.privacy-page nav a:hover{color:var(--ink);text-decoration:underline}
+      @media(min-width:960px){.privacy-page{display:grid;gap:0 56px;grid-template-columns:minmax(0,1fr) 230px}.privacy-page header{grid-column:1/-1;margin-bottom:28px}.privacy-page nav{align-self:start;grid-column:2;grid-row:2;margin:0;max-height:calc(100vh - 32px);overflow:auto;position:sticky;top:16px}.privacy-page nav ol{columns:1}.privacy-page nav a{min-height:36px}.privacy-text{grid-column:1;grid-row:2}}
+      @media(max-width:480px){.privacy-page nav ol{columns:1}}`, lang, '/privacy'));
   });
 
   app.get('/robots.txt', (c) => {
