@@ -46,7 +46,7 @@ test('interest history shows the chronological evidence, qualification rules and
   assert.match($('[data-evolution-event=first]').text(), /實際開始觀看的時間可能更早/);
   assert.match($('[data-evolution-event=rise] summary').text(), /11月 5% → 12月 10% → 1月 15%/);
   const peak = $('[data-evolution-event=peak]');
-  assert.match(peak.find('summary').text(), /15.0% → 40.0% → 5.0%/);
+  assert.match(peak.find('summary').text(), /1月 15% → 2月 40% → 3月 5%/);
   assert.equal(peak.find('.ev-month').length, 3);
   assert.match(peak.text(), /平滑占比 15.0%/);
   assert.match($('[data-evolution-event=quiet] .ev-sources').text(), /沉寂前的代表 · 2024年3月/);
