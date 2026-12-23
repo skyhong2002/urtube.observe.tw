@@ -482,7 +482,7 @@ const en = {
   accountTakeoutTitle: 'Optional · Import Google Takeout',
   accountTakeoutPara: "Upload the original Google Takeout ZIP to add older records and exact viewing times.",
   accountTakeoutSteps: [
-    'Open <a href="https://takeout.google.com/" target="_blank" rel="noreferrer"><strong>Google Takeout</strong></a>, deselect everything, then select <strong>YouTube and YouTube Music</strong>. <a href="https://support.google.com/accounts/answer/3024190?hl=en" target="_blank" rel="noreferrer">Google’s official instructions</a>.',
+    'Open <a href="https://takeout.google.com/" target="_blank" rel="noreferrer"><strong>Google Takeout</strong></a>, deselect everything, then select <strong>YouTube and YouTube Music</strong>. urtube does not need your music, library, or uploaded videos. <a href="https://support.google.com/accounts/answer/3024190?hl=en" target="_blank" rel="noreferrer">Google’s official instructions</a>.',
     'Open “All YouTube data included” and keep <strong>history</strong> only. Then open “Multiple formats” and set History to <strong>HTML</strong>, not JSON. JSON may omit older records.',
     'Choose a one-time export and <strong>.zip</strong> format.',
     'Upload the original ZIP above without extracting it. Existing records are skipped.',
@@ -1101,7 +1101,7 @@ const zh: typeof en = {
   accountTakeoutTitle: '選用 · 匯入 Google Takeout',
   accountTakeoutPara: "上傳 Google Takeout 原始壓縮檔，補齊過去的觀看時間。",
   accountTakeoutSteps: [
-    '開啟 <a href="https://takeout.google.com/" target="_blank" rel="noreferrer"><strong>Google Takeout</strong></a>，先取消全選，再勾選<strong>YouTube 和 YouTube Music</strong>。<a href="https://support.google.com/accounts/answer/3024190?hl=zh-Hant" target="_blank" rel="noreferrer">Google 官方說明</a>。',
+    '開啟 <a href="https://takeout.google.com/" target="_blank" rel="noreferrer"><strong>Google Takeout</strong></a>，先取消全選，再勾選<strong>YouTube 和 YouTube Music</strong>。urtube 不需要你的音樂、媒體庫或上傳影片。<a href="https://support.google.com/accounts/answer/3024190?hl=zh-Hant" target="_blank" rel="noreferrer">Google 官方說明</a>。',
     '開啟「已包含所有 YouTube 資料」，只保留<strong>歷史記錄</strong>。接著開啟「多種格式」，將歷史記錄設為 <strong>HTML</strong>，不要選 JSON，以免漏掉舊紀錄。',
     '選擇匯出一次與 <strong>.zip</strong> 格式。',
     '匯出完成後下載檔案，直接上傳原始 ZIP，不要先解壓縮。重複上傳同一份也沒關係，既有紀錄會自動略過。',
