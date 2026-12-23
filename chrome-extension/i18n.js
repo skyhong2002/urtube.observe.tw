@@ -6,9 +6,11 @@ const urtubeZh = (navigator.language || '').toLowerCase().startsWith('zh');
 
 // The narrow popup presents status and next steps as separate sentences for easier scanning.
 const urtubeT = urtubeZh ? {
+  connect: '連接 urtube', reconnect: '重新連接 urtube', ready: '觀看紀錄已同步。', pendingSync: '已連接 urtube，可以開始同步。', syncing: '正在同步', scanning: '正在掃描觀看紀錄',
+  invalidEndpoint: '請填寫 urtube 的完整擷取網址。', invalidToken: '請輸入至少 32 個字元的連線碼。', saving: '正在儲存…',
   paused: '觀看時間記錄已暫停',
   active: '正在記錄觀看時間',
-  setupRequired: '需要完成設定',
+  setupRequired: '尚未連接 urtube。請先連接帳號，再同步觀看紀錄。',
   never: '從未',
   notSynced: '尚未同步',
   notImported: '尚未匯入',
@@ -38,11 +40,13 @@ const urtubeT = urtubeZh ? {
   testing: '測試連線中…',
   connectionReady: '連線就緒。',
   googleAccountInvalid: 'Google 帳號請填完整的 email 地址。',
-  updateAvailable: (v) => `有新版 v${v} 可用——點這裡看更新方式`,
+  updateAvailable: (v) => `有新版 v${v} 可用，查看更新方式`,
 } : {
+  connect: 'Connect to urtube', reconnect: 'Reconnect to urtube', ready: 'Your watch history is up to date.', pendingSync: 'Connected to urtube and ready to sync.', syncing: 'Syncing', scanning: 'Scanning watch history',
+  invalidEndpoint: 'Enter the full urtube capture URL.', invalidToken: 'Enter a connection code of at least 32 characters.', saving: 'Saving…',
   paused: 'Watch-time recording paused',
   active: 'Recording watch time',
-  setupRequired: 'Setup required',
+  setupRequired: 'Connect your urtube account to start syncing watch history.',
   never: 'Never',
   notSynced: 'Not synced',
   notImported: 'Not imported',
@@ -81,6 +85,7 @@ if (urtubeZh) {
     popupTitle: 'YouTube 擷取',
     checking: '檢查狀態中…',
     pending: '待送出',
+    recording: '觀看時間',
     accountSync: '帳號同步',
     lastSync: '上次同步',
     historyProgress: '歷史進度',
@@ -93,7 +98,7 @@ if (urtubeZh) {
     optionsSub: '私人連線設定',
     endpointLabel: '伺服器網址',
     tokenLabel: '連線碼',
-    googleAccountLabel: 'Google 帳號（選填——Chrome 同時登入多個帳號時務必填寫）',
+    googleAccountLabel: 'Google 帳號（選填，Chrome 同時登入多個帳號時務必填寫）',
     captureToggle: '記錄觀看時間',
     captureToggleHelp: '測量你在這個瀏覽器的 youtube.com 上實際觀看多久。關閉期間完全不記錄；關閉前已記錄、尚待上傳的觀看時間，會在重新開啟後送出。',
     dailySyncToggle: '每天同步帳號紀錄',
@@ -111,13 +116,17 @@ if (urtubeZh) {
   document.documentElement.lang = 'zh-Hant';
 }
 
+function urtubeConnectionError(message) {
+  return /Capture token is not configured|invalid_token|unauthorized|HTTP 401|HTTP 403|connection-settings/i.test(message);
+}
+
 // Display known recovery actions instead of raw worker, provider or browser errors.
 function urtubeErrorMessage(error) {
   const message = error instanceof Error ? error.message : String(error || '');
   if (!message) return '';
   const t = (zh, en) => urtubeZh ? zh : en;
   if (message === urtubeT.googleAccountInvalid) return message;
-  if (/Capture token is not configured|invalid_token|unauthorized|HTTP 401|HTTP 403|connection-settings/i.test(message)) {
+  if (urtubeConnectionError(message)) {
     return t('連線設定不正確，請到 urtube 重新連接擴充功能。', 'Check your connection settings or reconnect the extension from urtube.');
   }
   if (/signed.out/i.test(message)) return t('請先登入 YouTube，再重新同步。', 'Sign in to YouTube, then sync again.');

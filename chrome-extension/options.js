@@ -30,7 +30,7 @@ function values() {
     throw new Error('connection-settings');
   }
   const tokenValue = token.value.trim();
-  if (tokenValue.length < 32) throw new Error('connection-settings');
+  if (tokenValue.length < 32) throw new Error('connection-code');
   const googleAccountValue = googleAccount.value.trim();
   if (googleAccountValue && !googleAccountValue.includes('@')) {
     throw new Error(urtubeT.googleAccountInvalid);
@@ -51,19 +51,59 @@ async function save(settings) {
   if (!response?.ok) throw new Error(response?.error || 'connection-settings');
 }
 
+const fields = [
+  [endpoint, '#endpoint-error', urtubeT.invalidEndpoint],
+  [token, '#token-error', urtubeT.invalidToken],
+  [googleAccount, '#google-account-error', urtubeT.googleAccountInvalid],
+];
+function markField([field, selector, message]) {
+  document.querySelector(selector).textContent = message;
+  field.ariaInvalid = 'true';
+  field.focus();
+}
+for (const entry of fields) {
+  const [field, selector] = entry;
+  field.addEventListener('invalid', event => {
+    event.preventDefault();
+    markField(entry);
+  });
+  field.addEventListener('input', () => {
+    document.querySelector(selector).textContent = '';
+    field.ariaInvalid = 'false';
+  });
+}
+form.addEventListener('input', () => { result.textContent = ''; });
+
+function readFields() {
+  try { return values(); } catch (error) {
+    const invalid = error.message === urtubeT.googleAccountInvalid ? fields[2]
+      : error.message === 'connection-code' ? fields[1] : fields[0];
+    markField(invalid);
+    result.textContent = '';
+    return null;
+  }
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
+  const settings = readFields();
+  if (!settings) return;
+  result.classList.toggle('error', false);
+  result.textContent = urtubeT.saving;
   try {
-    await save(values());
+    await save(settings);
     result.textContent = urtubeT.saved;
   } catch (error) {
+    result.classList.toggle('error', true);
     result.textContent = urtubeErrorMessage(error);
   }
 });
 
 document.querySelector('#test').addEventListener('click', async () => {
   try {
-    const settings = values();
+    const settings = readFields();
+    if (!settings) return;
+    result.classList.toggle('error', false);
     result.textContent = urtubeT.testing;
     const response = await chrome.runtime.sendMessage({ type: 'connection-test', settings });
     if (!response?.ok) throw new Error(response?.error || 'Connection test failed');
@@ -79,6 +119,7 @@ document.querySelector('#test').addEventListener('click', async () => {
       }
     }
   } catch (error) {
+    result.classList.toggle('error', true);
     result.textContent = urtubeErrorMessage(error);
   }
 });

@@ -1102,7 +1102,8 @@ async function extensionPage(fake, name) {
   const element = (selector) => {
     if (!elements.has(selector)) elements.set(selector, {
       textContent: '', value: '', checked: false, hidden: false,
-      classList: { toggle() {} },
+      classList: { toggle(name, enabled) { this[name] = enabled; } },
+      focus() { this.focused = true; },
       listeners: {},
       addEventListener(type, listener) { this.listeners[type] = listener; },
     });
@@ -1469,4 +1470,50 @@ test('a history import authorization error also overrides an old daily completio
   assert.equal(popup.text('#lifelog-state'), 'Up to date');
   assert.equal(popup.text('#error'), '');
   assert.equal(fake.data.lifelogSyncStatus.lastSuccessAt, previousSyncAt);
+});
+
+test('popup leads with one relevant action for setup, ready, running and reconnect states', async () => {
+  const fake = fakeChrome({ captureSettings: { enabled: true } });
+  const popup = await extensionPage(fake, 'popup');
+  const primary = () => ['#connect', '#sync', '#history'].filter(id =>
+    !popup.element(id).hidden && !popup.element(id).classList.secondary);
+  assert.deepEqual(primary(), ['#connect']);
+  assert.match(popup.text('#state'), /Connect your urtube account/);
+  await popup.click('#connect');
+  assert.equal((await fake.chrome.tabs.get(100)).url, 'https://urtube.observe.tw/extension-setup');
+
+  fake.data.captureSettings = { ...accountA, enabled: true };
+  fake.data.lifelogSyncStatus = { state: 'complete' };
+  await popup.render();
+  assert.deepEqual(primary(), ['#sync']);
+  assert.match(popup.text('#state'), /up to date/);
+
+  fake.data.lifelogSyncStatus = { state: 'running', stage: 'activity', events: 420 };
+  fake.data.historyImportStatus = { state: 'running', mode: 'deep', events: 380, currentEvents: 40 };
+  await popup.render();
+  assert.match(popup.text('#state'), /420 watch records/);
+  assert.deepEqual(primary(), ['#sync']);
+  assert.equal(popup.text('#sync'), 'Cancel sync');
+  assert.equal(popup.text('#history'), 'Cancel scan');
+  fake.data.lifelogSyncStatus = { state: 'complete' };
+  await popup.render();
+  assert.deepEqual(primary(), ['#history']);
+  assert.match(popup.text('#state'), /420 records scanned/);
+
+  fake.data.historyImportStatus = {};
+  fake.data.lifelogSyncStatus = { state: 'error', lastError: 'HTTP 401' };
+  await popup.render();
+  assert.deepEqual(primary(), ['#connect']);
+  assert.match(popup.text('#error'), /reconnect/);
+});
+
+test('options flag a short code inline before attempting to save', async () => {
+  const fake = fakeChrome({ captureSettings: { ...accountA, token: 'short' } });
+  const options = await extensionPage(fake, 'options');
+  await options.element('#settings').listeners.submit({ preventDefault() {} });
+  assert.equal(options.element('#token').focused, true);
+  assert.equal(options.element('#token').ariaInvalid, 'true');
+  assert.match(options.text('#token-error'), /32 characters/);
+  options.element('#token').listeners.input();
+  assert.equal(options.text('#token-error'), '');
 });
