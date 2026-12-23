@@ -238,7 +238,7 @@ test('anonymous tour links lead to sign-up, signed-in links to the real pages', 
   }
 });
 
-test('import requirements are summarised before the main action on the landing page and signup', () => {
+test('import requirements are summarised near the main action on the landing page and signup', () => {
   for (const [lang, summary] of [['en', /desktop Chrome extension or a ZIP downloaded from Google Takeout ↗\./], ['zh', /桌機 Chrome 擴充功能，或從 Google Takeout ↗ 下載的 ZIP/]] as const) {
     const $ = load(landingContent(lang, anonymous('x'), stats, freshNow));
     const prep = $('.lp-hero .lp-title-block .lp-prep');
@@ -255,8 +255,8 @@ test('import requirements are summarised before the main action on the landing p
     const signup = load(signupStartPage('', lang));
     const card = signup('.ob-card');
     assert.match(card.find('.ob-prep-summary').text(), summary);
-    // The summary precedes the Google button inside the card.
-    assert.ok(card.find('.ob-prep-summary').nextAll('a.ob-google').length === 1);
+    // Sign-in precedes preparation guidance.
+    assert.ok(card.find('.ob-prep-summary').prevAll('a.ob-google').length === 1);
     assert.equal(card.find('.ob-prep-summary a[href="https://takeout.google.com/"]').length, 1);
     assert.equal(card.find('.ob-prep-summary a[href="#import-methods"]').length, 1);
     assert.equal(signup('#import-methods .ob-methods').length, 1, 'the anchor points at the detailed methods');

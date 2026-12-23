@@ -13,7 +13,10 @@ import { archiveLimitLabel } from '../takeout-upload.js';
 import { uploadFeedbackScript } from './form-feedback.js';
 
 export const formStyles = `
-  .ob-intro{margin:14px 0 26px}
+  .ob-intro{margin:14px auto 26px;max-width:560px}.ob-card{overflow-wrap:anywhere}.ob-form{min-width:0;grid-template-columns:minmax(0,1fr)}
+  .ob-form [aria-invalid=true]{border-color:#f5c95e!important}
+  .ob-form :is(input,textarea){min-width:0}.ob-form label:has(input[type=checkbox]){min-height:44px;align-content:center;cursor:pointer}
+  .ob-card a:not(.btn),.go-card a:not(.btn),.st-page a:not(.btn),.ob-intro a{color:var(--ink)}
   .ob-profile{align-items:center;display:flex;gap:16px}.ob-profile .ob-avatar{border-radius:50%;flex:0 0 64px;height:64px;object-fit:cover;width:64px}.ob-profile h1{margin-top:3px}
   .ob-intro h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.08;margin:7px 0 10px}
   .ob-intro p{color:var(--ink-2);margin:0;max-width:640px}
@@ -27,13 +30,10 @@ export const formStyles = `
   .ob-form input[type=text],.ob-form input[type=password],.ob-form select,.ob-form textarea{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;padding:11px 12px;width:100%}
   .ob-form textarea{min-height:82px;resize:vertical}
   .ob-form input[type=file]{background:var(--raised);border:1px dashed var(--line-strong);border-radius:8px;color:var(--ink-2);font:inherit;font-size:13px;padding:14px 12px;width:100%}
-  .ob-form input:focus{border-color:var(--accent);outline:2px solid rgba(208,59,59,.3)}
+  .ob-form input:focus{border-color:var(--ink);outline:2px solid var(--ink)}
   .ob-check{align-items:center;color:var(--ink-2);display:flex;font-size:13px;gap:8px;margin-top:6px;min-height:44px}
-  .ob-check input{accent-color:var(--accent)}
-  .ob-form button{background:var(--accent);border:1px solid var(--accent);border-radius:999px;color:#fff;cursor:pointer;font:inherit;font-weight:700;margin-top:14px;padding:11px 16px}
-  .ob-form button:hover{background:#b02f2f}
-  .ob-form button:disabled{cursor:not-allowed;opacity:.45}
-  .ob-form button:disabled:hover{background:var(--accent)}
+  .ob-check input,.ob-switch input{accent-color:var(--ink);width:18px;height:18px;flex-shrink:0}
+  .ob-form button{min-height:44px}.ob-form button:disabled{cursor:not-allowed;color:var(--ink-2)}
   .ob-error{background:rgba(208,59,59,.12);border:1px solid rgba(208,59,59,.4);border-radius:10px;color:var(--accent-text);font-size:13px;margin-bottom:14px;padding:10px 12px}
   .ob-token{background:var(--raised);border:1px solid var(--line);border-radius:8px;display:block;font-family:ui-monospace,monospace;font-size:12px;margin:6px 0 14px;overflow-wrap:anywhere;padding:10px 12px;user-select:all}
   .ob-warn{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.35);border-radius:10px;color:#f5c95e;font-size:13px;margin:14px 0;padding:10px 12px}
@@ -55,7 +55,7 @@ function signupNav(lang: Lang) {
 }
 
 const googleButton = (label: string) => `
-  <a class="ob-google" href="/auth/google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${label}</span></a>`;
+  <a class="ob-google btn" href="/auth/google"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg><span>${label}</span></a>`;
 
 // Step 1: a verified Google identity is the only way in.
 // Keep the store connection path prominent; manual installation remains available as advanced help.
@@ -66,13 +66,13 @@ function extensionInstallInstructions(lang: Lang): string {
 
 const signupStartStyles = `
   .ob-start{margin:0 auto;max-width:760px}.ob-start .ob-intro{margin:6px 0 20px}
-  .ob-start .ob-card{max-width:none}.ob-start .ob-google{min-height:48px;font-size:15px}
+  .ob-start .ob-card{max-width:none}.ob-start .ob-google{min-height:52px;font-size:16px;background:var(--ink);color:var(--bg);width:100%}.ob-start .ob-google:hover{background:white}
   .ob-start .ob-card p.ob-google-note{font-size:13px;margin:14px 0 0}
-  .ob-start .ob-card .ob-prep-summary{border-left:2px solid var(--line-strong);margin:0 0 18px;padding-left:12px}.ob-start .ob-card .ob-prep-summary p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:0}.ob-start .ob-card .ob-prep-summary p.ob-prep-links{display:flex;flex-wrap:wrap;gap:0 18px}.ob-prep-links a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}.ob-inline-link{font-weight:600;padding-block:5px}
+  .ob-start .ob-card .ob-prep-summary{border-top:1px solid var(--line-strong);margin:18px 0 0;padding-top:16px}.ob-start .ob-card .ob-prep-summary p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:0}.ob-start .ob-card .ob-prep-summary p.ob-prep-links{display:flex;flex-wrap:wrap;gap:0 18px}.ob-prep-links a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}.ob-inline-link{font-weight:600;padding-block:5px}
   .ob-prep{margin-top:28px;scroll-margin-top:16px}.ob-prep h2{font-size:20px;letter-spacing:-.01em;margin:0 0 4px}.ob-prep>p{color:var(--ink-2);font-size:14px;margin:0 0 14px}
   .ob-methods{display:grid;gap:12px;grid-template-columns:1fr 1fr}
   .ob-method{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.ob-method h3{font-size:16px;margin:0}
-  .ob-method-tag{color:var(--accent-text);display:block;font-size:13px;font-weight:600;margin-top:2px}
+  .ob-method-tag{color:#88d5b4;display:block;font-size:13px;font-weight:600;margin-top:2px}
   .ob-method ul,.ob-checklist{color:var(--ink-2);font-size:14px;line-height:1.6;margin:10px 0 0;padding-left:18px}.ob-method li+li,.ob-checklist li+li{margin-top:6px}
   .ob-checklist{list-style:none;margin-top:16px;padding:0}.ob-checklist li{display:flex;gap:10px}.ob-checklist li::before{color:#7ecf9d;content:"✓";flex:0 0 auto;font-weight:700}
   .ob-checklist strong{color:var(--ink)}.ob-prep p.ob-phone{color:var(--ink-2);font-size:14px;line-height:1.6;margin:14px 0 0}.ob-phone strong{color:var(--ink)}
@@ -84,8 +84,7 @@ const signupStartStyles = `
   @media(max-width:400px){.ob-start .ob-card{padding:16px}.ob-start .ob-google{font-size:14px;gap:8px}}
 `;
 
-// One-line summary shown before the Google button, so phone visitors learn
-// what an import needs before they sign in.
+// Keep import requirements near the sign-in action.
 function signupPrepSummary(lang: Lang): string {
   const t = messages(lang);
   const takeout = `<a class="ob-inline-link" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer" aria-label="${t.takeoutLinkAria}">${t.takeoutLink}</a>`;
@@ -135,7 +134,7 @@ export function signupStartPage(error = '', lang: Lang = 'en'): string {
   const body = `<style>${formStyles}${signupStartStyles}</style><div class="ob-start"><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupTitle}</h1>
     <p>${t.signupStartPara}</p></section>
     <div class="ob-card">${error ? `<div class="ob-error" role="alert">${html(error)}</div>` : ''}
-    ${signupPrepSummary(lang)}${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p></div>
+    ${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p>${signupPrepSummary(lang)}</div>
     ${signupPreparation(lang)}</div>`;
   return shell(t.signupTitle, body, signupNav(lang), '', lang, '/signup');
 }
@@ -143,30 +142,37 @@ export function signupStartPage(error = '', lang: Lang = 'en'): string {
 // Step 2: Google identity verified, pick a handle (or claim a pre-Google
 // account by proving ownership with its dashboard key).
 export function signupCompletePage(
-  pending: { email: string; suggestedHandle: string },
+  pending: { email: string; suggestedHandle: string; handle?: string; displayName?: string; claimHandle?: string },
   error = '',
   lang: Lang = 'en',
+  invalid?: 'handle' | 'displayName',
 ): string {
   const t = messages(lang);
+  const claim = Boolean(pending.claimHandle);
+  const feedback = error ? `<div class="ob-error" role="alert" tabindex="-1" id="signup-error">${html(error)}</div>` : '';
+  const mark = (field: string) => invalid === field ? ' aria-invalid="true" aria-errormessage="signup-error" autofocus' : '';
   const body = `<style>${formStyles}</style><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupCompleteTitle}</h1>
     <p>${t.signupCompletePara(html(pending.email))}</p></section>
-    <div class="ob-card">${error ? `<div class="ob-error" role="alert" tabindex="-1" id="signup-error">${html(error)}</div>` : ''}
+    <div class="ob-card">${!invalid && !claim ? feedback : ''}
     <form class="ob-form" method="post" action="/signup">
       <label for="handle">${t.signupHandle}</label>
-      <input id="handle" name="handle" type="text" required minlength="2" maxlength="32" pattern="[a-z0-9][a-z0-9.\\-]{1,31}" value="${html(pending.suggestedHandle)}" placeholder="alex" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="handle-hint">
+      <input id="handle" name="handle" type="text" required minlength="2" maxlength="32" pattern="[a-z0-9][a-z0-9.\\-]{1,31}" value="${html(pending.handle ?? pending.suggestedHandle)}" placeholder="alex" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="handle-hint"${mark('handle')}>
+      ${invalid === 'handle' ? feedback : ''}
       <span id="handle-hint" role="status" aria-live="polite"></span>
       <label for="displayName">${t.signupName}</label>
-      <input id="displayName" name="displayName" type="text" required maxlength="80" value="${html(pending.email.split('@')[0] ?? '')}" placeholder="Alex">
-      <button type="submit">${t.signupSubmit}</button>
+      <input id="displayName" name="displayName" type="text" required maxlength="80" value="${html(pending.displayName ?? pending.email.split('@')[0] ?? '')}" placeholder="Alex"${mark('displayName')}>
+      ${invalid === 'displayName' ? feedback : ''}
+      <button class="btn btn-primary" type="submit">${t.signupSubmit}</button>
     </form>
-    <details style="margin-top:18px"><summary style="cursor:pointer;color:var(--ink-2);font-size:13px">${t.signupClaimSummary}</summary>
+    <details style="margin-top:18px"${claim ? ' open' : ''}><summary style="cursor:pointer;color:var(--ink-2);font-size:13px">${t.signupClaimSummary}</summary>
     <form class="ob-form" method="post" action="/signup" style="margin-top:10px">
       <p style="margin:0">${t.signupClaimPara}</p>
       <label for="claimHandle">${t.signupClaimHandle}</label>
-      <input id="claimHandle" name="claimHandle" type="text" maxlength="32" placeholder="alex">
+      <input id="claimHandle" name="claimHandle" type="text" maxlength="32" placeholder="alex" value="${html(pending.claimHandle ?? '')}">
+      ${claim ? feedback : ''}
       <label for="claimKey">${t.signupClaimKey}</label>
       <input id="claimKey" name="claimKey" type="password" maxlength="128" autocomplete="off" spellcheck="false">
-      <button type="submit">${t.signupClaimSubmit}</button>
+      <button class="btn" type="submit">${t.signupClaimSubmit}</button>
     </form></details>
     <script>(() => {
       // Live availability check so a taken handle never survives to submit.
@@ -187,9 +193,16 @@ export function signupCompletePage(
           hint.style.color = body.available ? '#7ecf9d' : 'var(--accent-text)';
         } catch { /* advisory only */ }
       };
-      input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(check, 300); });
-      if (input.value) check();
-      document.getElementById('signup-error')?.focus();
+      const invalid = document.querySelector('form[action="/signup"] [aria-invalid=true]');
+      const error = document.getElementById('signup-error');
+      invalid?.addEventListener('input', () => {
+        invalid.removeAttribute('aria-invalid');
+        invalid.removeAttribute('aria-errormessage');
+        error.hidden = true;
+      }, { once: true });
+      input.addEventListener('input', () => { hint.textContent = ''; clearTimeout(timer); timer = setTimeout(check, 300); });
+      if (input.value && !error) check();
+      (invalid || error)?.focus();
     })();</script></div>`;
   return shell(t.signupCompleteTitle, body, signupNav(lang), '', lang, '/signup');
 }
@@ -248,7 +261,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <input id="takeout" name="takeout" type="file" accept=".zip,application/zip,application/x-zip-compressed" required aria-describedby="takeout-limit takeout-status">
         <input type="hidden" name="upload" value="">
         <p class="ob-help" id="takeout-limit">${t.accountTakeoutLimit(archiveLimitLabel(config.takeout.maxArchiveBytes))}</p>
-        <button type="submit">${t.accountTakeoutSubmit}</button>
+        <button class="btn" type="submit">${t.accountTakeoutSubmit}</button>
       </form>
       <p id="takeout-status" role="status" aria-live="polite"></p>
     </section>`;
@@ -260,7 +273,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong></span></label>
         </div>
         <details><summary>${t.settingsSharingDetails}</summary><p>${t.accountMatchingOptInHelp}</p><p>${t.accountMatchingFriends}</p></details>
-        <button type="submit">${t.accountMatchingSave}</button>
+        <button class="btn" type="submit">${t.accountMatchingSave}</button>
       </form>`;
   const group = (id: string, title: string, content: string, open = false) =>
     `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}</summary><div class="st-content">${content}</div></details>`;
@@ -283,13 +296,13 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       <p>${t.accountVisibilityPara}</p>
       <form method="post" action="/account/visibility" class="ob-form">
         <label class="ob-check"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}> ${t.accountVisibilityToggle}</label>
-        <button type="submit">${t.accountVisibilitySave}</button>
+        <button class="btn" type="submit">${t.accountVisibilitySave}</button>
       </form>
       <h2>${t.accountReferenceTitle}</h2>
       <p>${t.accountReferencePara}</p>
       <form method="post" action="/account/reference-population" class="ob-form">
         <label class="ob-check"><input type="checkbox" name="referenceOptIn" value="1"${user.referenceOptIn ? ' checked' : ''}> ${t.accountReferenceOptIn}</label>
-        <button type="submit">${t.accountReferenceSave}</button>
+        <button class="btn" type="submit">${t.accountReferenceSave}</button>
       </form>
       `, Boolean(currentSetting))}
       ${group('settings-sync', t.settingsSync, `
@@ -306,7 +319,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
         <p>${t.accountExportPara}</p>
         <form method="post" action="/account/export" class="ob-form">
           <label class="ob-check"><input type="checkbox" name="confirmExport" value="1" required> ${t.accountExportConfirm}</label>
-          <button type="submit">${t.accountExportButton}</button>
+          <button class="btn" type="submit">${t.accountExportButton}</button>
         </form>
       </section>
       `, !!takeoutFeedback)}
@@ -314,17 +327,17 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       ${rotatedHtml}
       <h2>${t.accountRotate}</h2>
       <p>${t.accountRotatePara}</p>
-      <form method="post" action="/account/rotate" class="ob-form"><button type="submit">${t.accountRotate}</button></form>
+      <form method="post" action="/account/rotate" class="ob-form"><button class="btn" type="submit">${t.accountRotate}</button></form>
       <details id="account-delete" style="margin-top:26px"><summary style="color:var(--accent-text);cursor:pointer;font-size:13px;font-weight:700">${t.accountDelete}</summary>
       <form method="post" action="/account/delete" class="ob-form" style="margin-top:10px" data-delete-form>
         <p style="margin:0">${t.accountDeletePara}</p>
         <label for="confirm-videos">${t.accountDeleteConfirm(videoCount)}</label>
         <input id="confirm-videos" name="confirmVideos" type="text" inputmode="numeric" autocomplete="off" required data-expected="${videoCount}">
-        <button type="submit">${t.accountDeleteButton}</button>
+        <button class="btn" type="submit">${t.accountDeleteButton}</button>
         <p class="ob-help">${t.accountDeleteContact}</p>
       </form></details>
       `, !!state.rotated || !!state.error)}
-      <div class="st-footer"><a href="/privacy">${t.privacyLink}</a><form method="post" action="/logout" class="ob-form"><button type="submit">${t.accountLogout}</button></form></div>
+      <div class="st-footer"><a href="/privacy">${t.privacyLink}</a><form method="post" action="/logout" class="ob-form"><button class="btn" type="submit">${t.accountLogout}</button></form></div>
     </div>
     <script>(() => {
       const revealTarget = () => {
@@ -413,7 +426,7 @@ export function guidedOnboardingPage(
           <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${t.accountVisibilityPara}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
-        <button type="submit">${t.onboardingFinish}</button>
+        <button class="btn" type="submit">${t.onboardingFinish}</button>
       </form>${sharingPreviewScript}`;
   } else {
     content = `<h2>${t.onboardingCompleteTitle}</h2><p>${t.onboardingCompletePara}</p>
