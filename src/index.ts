@@ -718,7 +718,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       // the figures are still settling.
       processingHtml: hasData || viewerOwns ? v3ProcessingNotice(visibleProcessing, lang, { ownerDetails: viewerOwns }) : '',
       statsProvisional: v3Data.processing.metadata.enabled && v3Data.processing.metadata.videosPendingMetadata > 0,
-      insightsHtml: crystalHtml + leaningsHtml,
+      shiftsHtml: crystalHtml,
+      insightsHtml: leaningsHtml,
       popularity,
       v3Html: v3DashboardSection(v3Data.profile, {
         enabled: v3.enabled, currentVersion: matchingV3Version(v3), backfillVideoLimit: v3.backfillVideoLimit,

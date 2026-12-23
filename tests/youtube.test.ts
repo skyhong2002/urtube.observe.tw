@@ -429,7 +429,7 @@ test('dashboard ranks individual videos and tracks short-form time using known d
       lang: 'zh', profilePath: '/fixture', page: 'recap',
     });
     assert.match(recapPage, /class="yt-recap-figure"/);
-    assert.match(recapPage, /\.yt-recap-chapter\{align-items:center;display:grid/);
+    assert.match(recapPage, /class="yt-recap-grid"/);
     for (const script of insightsPage.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
       assert.doesNotThrow(() => Function(script[1]));
     }

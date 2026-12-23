@@ -22,6 +22,8 @@ export function hrefAttribute(url: unknown): string {
 
 export function hours(seconds: number | null): string {
   if (seconds === null) return '—';
+  // A minute of Shorts is not nothing: below 0.1h, say minutes.
+  if (seconds > 0 && seconds < 180) return `${Math.max(1, Math.round(seconds / 60))}m`;
   return `${Math.round(seconds / 360) / 10}h`;
 }
 
@@ -121,9 +123,18 @@ const styles = `
   details.viz-table table{border-collapse:collapse;display:block;margin-top:8px;max-width:100%;overflow-x:auto}
   details.viz-table td,details.viz-table th{border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;padding:4px 14px 4px 0;text-align:left}
 
-  .yt-profile{align-items:flex-start;display:flex;gap:18px;margin:14px 0 22px}
-  .yt-avatar{background:linear-gradient(140deg,#e66767,#a92f2f);border-radius:50%;display:block;flex:0 0 70px;height:70px;object-fit:cover;width:70px}
-  .yt-profile:has(.profile-edit-button){position:relative;padding-right:60px}.yt-profile .profile-edit-button{position:absolute;right:0;top:0}.yt-profile .profile-action-row:not(:has(.profile-social-buttons)){margin:0}.yt-profile-copy{min-width:0}.profile-details li{overflow-wrap:anywhere;max-width:100%}
+  .sr-only{clip-path:inset(50%);height:1px;overflow:hidden;position:absolute;white-space:nowrap;width:1px}
+  .yt-profile{align-items:flex-start;display:flex;gap:18px;margin:10px 0 18px;position:relative}
+  .yt-avatar{background:var(--raised);border-radius:50%;display:block;flex:0 0 64px;height:64px;object-fit:cover;width:64px}
+  .yt-profile:has(.profile-edit-button){padding-right:56px}.yt-profile .profile-edit-button{position:absolute;right:0;top:0}.yt-profile-copy{flex:1;min-width:0}
+  .yt-profile .profile-details{align-items:center;display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:2px}.yt-profile .profile-details p{margin:0}.yt-profile .profile-details p:nth-child(2){flex-basis:100%;order:3}.yt-profile .profile-action-row{margin:0}.yt-profile .profile-action-row:not(:has(.profile-social-buttons)){display:contents}.profile-details li{overflow-wrap:anywhere;max-width:100%}
+  .yt-profile .profile-icon-button{background:none;border-color:transparent}.yt-profile .profile-social-buttons{gap:0}
+  .yt-profile-title-row{align-items:center;display:flex;flex-wrap:wrap;gap:8px 18px}.yt-profile-actions{align-items:center;display:flex;flex-wrap:wrap;gap:10px}
+  /* Which page and which period, in one place on every personal page. */
+  .yt-view-bar{align-items:center;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:0 24px;justify-content:space-between;margin-bottom:26px}.yt-view-bar .yt-range{margin:0 0 10px}
+  .yt-page-nav{align-self:flex-end;display:flex;gap:4px}
+  .yt-page-nav a{align-items:center;border-bottom:3px solid transparent;color:var(--ink-2);display:inline-flex;font-size:15px;font-weight:650;justify-content:center;min-height:48px;padding:6px 14px;text-decoration:none;white-space:nowrap}
+  .yt-page-nav a:hover{color:var(--ink)}.yt-page-nav a[aria-current=page]{border-color:var(--accent);color:var(--ink)}
   .profile-action-row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:16px 0}
   .profile-social-buttons{display:flex;flex-wrap:wrap;gap:10px;list-style:none;padding:0;margin:0}
   .profile-icon-button,.profile-edit-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid var(--line-strong);background:var(--raised);color:var(--ink);text-decoration:none;transition:background .15s,border-color .15s}
@@ -132,7 +143,7 @@ const styles = `
   .site-nav a[href="/account/profile"]{border:1px solid var(--line-strong);background:var(--raised);color:var(--ink)}
   .site-nav a[href="/account/profile"][aria-current=page]{background:var(--ink);color:#111}
 
-  .yt-profile-copy h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.05;margin:2px 0 4px}
+  .yt-profile-copy h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.025em;line-height:1.15;margin:0}
   .yt-profile-meta{color:var(--muted);font-size:12px}.yt-profile-meta a{color:var(--ink-2);display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;margin-top:8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--raised);text-decoration:none;font-weight:600}
   h1 .h1-scope{color:var(--muted);font-size:.42em;font-style:normal;font-weight:600;letter-spacing:0;margin-left:8px;vertical-align:.22em;white-space:nowrap}
   /* Wrap rather than scroll sideways: on a phone every range stays in view. */
@@ -159,7 +170,7 @@ const styles = `
     .has-tabs{scroll-padding-bottom:80px}.has-tabs body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.has-tabs [data-navigation-status]{bottom:calc(72px + env(safe-area-inset-bottom))}}
   @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:13px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}
     .yt-range{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;width:100%}.yt-range a{padding-inline:4px}}
-  @media(max-width:560px){.yt-profile{gap:14px}.yt-avatar{flex-basis:58px;font-size:24px;height:58px;width:58px}}
+  @media(max-width:560px){.yt-profile{gap:12px;margin:4px 0 8px}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{border:0;gap:10px;margin-bottom:20px}.yt-view-bar .yt-range{margin:0}.yt-page-nav{border-bottom:1px solid var(--line);gap:0;width:100%}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:46px;padding-inline:4px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
 

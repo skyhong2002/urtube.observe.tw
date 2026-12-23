@@ -33,6 +33,12 @@ test('both overview timelines follow selected ranges even with no watches', () =
       const data = repository.youtubeDashboard(range, now);
       assert.deepEqual(data.channelRace.frames.map(f => f.period), data.topicTrend.map(f => f.month));
       const $ = load(youtubeDashboardPage('Synthetic', data, 'duration', { lang: 'zh', page: 'overview' }));
+      if (range === 'all') {
+        // Nothing imported at all: one message instead of idle timelines.
+        assert.equal($('.yt-chase-timeline').length, 0);
+        assert.match($('.yt-private-note').text(), /還沒有觀看紀錄/);
+        continue;
+      }
       const timelines = $('.yt-chase-timeline');
       assert.equal(timelines.length, 2);
       assert.equal(timelines.eq(0).text(), timelines.eq(1).text());

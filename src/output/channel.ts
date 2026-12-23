@@ -85,25 +85,27 @@ export interface ChannelPageData {
 }
 
 const styles = `
-  .ch-channel .ch-main strong{min-height:2.8em}
   .site-main{padding-top:14px}
   .ch-page .section{background:none;border:0;border-radius:0;box-shadow:none;margin-top:24px;padding:0}
   .ch-page .section-head{align-items:baseline;gap:6px 14px;justify-content:flex-start;margin-bottom:10px;min-height:40px;padding-right:150px}.ch-page .section-head h2{font-size:19px;letter-spacing:-.025em}.ch-page .section-head span{font-size:12px}
   .ch-head{align-items:center;display:flex;gap:18px;margin:8px 0 14px}.ch-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;flex:0 0 88px;font-size:30px;font-weight:700;height:88px;object-fit:cover;place-items:center;width:88px}.ch-head>div{min-width:0}.ch-head h1{font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.15;margin:0 0 5px}.ch-meta{align-items:center;color:var(--muted);display:flex;flex-wrap:wrap;font-size:12px;gap:5px 16px}.ch-meta a{color:var(--ink-2);display:inline-block;line-height:24px}.ch-subscribers{color:var(--ink-2);font-size:14px}.ch-subscribers strong{color:var(--ink);font-weight:700}
   .ch-public{align-items:baseline;color:var(--muted);display:flex;flex-wrap:wrap;font-size:12px;gap:4px 16px;margin-top:6px}.ch-public strong{color:var(--ink-2);font-weight:600}.ch-tags{align-items:center;display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}.ch-tags span{color:var(--muted);font-size:12px;margin-right:2px}.ch-tags a{background:var(--raised);border-radius:5px;color:var(--ink-2);font-size:12px;padding:2px 7px;text-decoration:none}
-  .ch-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0}.ch-toolbar .yt-range{margin:0}.ch-toolbar .yt-range a{font-size:12px;padding:5px 11px}.ch-toolbar .ch-sort{margin-left:auto}
+  .ch-toolbar{align-items:center;display:flex;flex-wrap:wrap;gap:8px 20px;margin:14px 0}.ch-toolbar .yt-range{margin:0}.ch-toolbar .ch-sort{margin-left:auto}
   .ch-stats{display:flex;gap:24px;overflow-x:auto;padding:2px 0 8px;scroll-snap-type:x proximity}.ch-stats .yt-stat{flex:0 0 auto;min-width:110px;scroll-snap-align:start}.ch-stats .yt-stat strong{font-size:24px;line-height:1.3}.ch-stats .yt-stat span{font-size:12px;font-weight:500;letter-spacing:0;margin-top:2px;text-transform:none}.ch-stats .ch-date strong{font-size:14px;padding-top:7px;white-space:nowrap}
   .ch-shelf{position:relative}.ch-controls{display:flex;gap:6px;position:absolute;right:0;top:-50px}.ch-controls button{background:var(--raised);border:0;border-radius:50%;color:var(--ink);cursor:pointer;font-size:17px;height:44px;width:44px}.ch-controls button svg{display:block;height:16px;margin:auto;width:16px}.ch-controls button[aria-pressed=true]{background:var(--ink);color:var(--bg)}.ch-controls button:disabled{cursor:default;opacity:.3}
   .ch-rows{display:flex;gap:16px;overflow-x:auto;overscroll-behavior-x:contain;padding:2px 0 10px;scroll-snap-type:x proximity;scrollbar-color:var(--line-strong) transparent;scrollbar-width:thin}
   .ch-shelf.is-grid .ch-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));overflow:visible;row-gap:22px;scroll-snap-type:none}.ch-shelf.is-grid .ch-row{min-width:0}
   .ch-row{border-radius:6px;display:flex;flex:0 0 calc((100% - 96px)/7);flex-direction:column;gap:5px;min-width:136px;padding:0;position:relative;scroll-snap-align:start}.ch-row.me .ch-main strong{color:var(--accent-text)}.ch-row:hover .ch-main strong a{color:var(--accent-text)}
   .ch-rank{background:rgba(13,13,12,.88);border-radius:5px;color:var(--ink-2);font-size:12px;font-variant-numeric:tabular-nums;line-height:1.6;padding:1px 5px;position:absolute;right:5px;top:5px;z-index:1}.ch-row:nth-child(-n+3) .ch-rank{color:#ecc15b}
-  .ch-main{display:flex;flex:1;flex-direction:column;gap:7px;min-width:0}.ch-main strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;font-weight:650;line-height:1.4;overflow:hidden;overflow-wrap:anywhere}.ch-main a{color:var(--ink);text-decoration:none}.ch-main small{color:var(--muted);display:block;font-size:12px;line-height:1.4;margin-top:2px}.ch-main>div{min-width:0}.ch-main strong small{display:inline}
+  .ch-main{display:flex;flex-direction:column;gap:7px;min-width:0}.ch-main strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:13px;font-weight:650;line-height:1.4;overflow:hidden;overflow-wrap:anywhere}.ch-main a{color:var(--ink);text-decoration:none}.ch-main small{color:var(--muted);display:block;font-size:12px;line-height:1.4;margin-top:2px}.ch-main>div{min-width:0}.ch-main strong small{display:inline}
   .ch-main img,.ch-initial{aspect-ratio:1;background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;font-size:32px;font-weight:700;height:auto;object-fit:cover;place-items:center;width:100%}.ch-main img.ch-thumb,.ch-thumb{aspect-ratio:16/9;border-radius:5px;display:block;height:auto;margin:0;object-fit:cover;width:100%;background:var(--raised)}
-  .ch-nums{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin-top:auto}.ch-nums strong{font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.ch-nums span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.ch-main img:not(.ch-thumb),.ch-initial{height:104px;margin-inline:auto;width:104px}.ch-person .ch-rank,.ch-channel .ch-rank{right:calc(50% - 52px);top:80px}.ch-person .ch-main>div,.ch-channel .ch-main>div{text-align:center}.ch-person .ch-nums,.ch-channel .ch-nums{justify-content:center}.ch-person .ch-main small{font-size:12px}.ch-person .ch-main strong a{display:inline-block;line-height:24px}
-  .ch-search{display:flex;gap:8px;max-width:450px;margin:10px 0}.ch-search input[type=search]{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;color:var(--ink);flex:1;font:inherit;font-size:12px;min-width:0;padding:8px 10px}.ch-search button{background:var(--accent);border:0;border-radius:7px;color:white;font:inherit;font-size:12px;padding:8px 14px}.ch-back{display:inline-block;font-size:12px;line-height:24px;margin-bottom:8px}.ch-intro{color:var(--muted);font-size:12px;margin:3px 0 8px}.ch-directory h1{font-size:28px;line-height:1.2;margin:4px 0}.ch-directory-head{align-items:center;display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-between}.ch-directory-head .ch-search{flex:1;min-width:240px}
-  .ch-months{align-items:flex-end;display:flex;gap:4px;height:100px;margin-top:6px;overflow-x:auto}.ch-month{background:var(--accent);border-radius:3px 3px 1px 1px;flex:1;min-width:6px;outline:none}.ch-month:hover,.ch-month:focus{background:#e66767}.ch-month-labels{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-top:4px}.ch-empty{color:var(--muted);font-size:12px;margin:0}
-  .ch-personal{border-top:1px solid var(--line);margin-top:24px;padding-top:2px}
+  .ch-nums{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}.ch-nums strong{font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.ch-nums span{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}.ch-main img:not(.ch-thumb),.ch-initial{height:104px;margin-inline:auto;width:104px}.ch-person .ch-rank,.ch-channel .ch-rank{right:calc(50% - 52px);top:80px}.ch-person .ch-main>div,.ch-channel .ch-main>div{text-align:center}.ch-person .ch-nums,.ch-channel .ch-nums{justify-content:center}.ch-person .ch-main small{font-size:12px}.ch-person .ch-main strong a{display:inline-block;line-height:24px}
+  .ch-search{display:flex;gap:8px;max-width:450px;margin:10px 0}.ch-search input[type=search]{background:var(--surface);border:1px solid var(--line-strong);border-radius:7px;color:var(--ink);flex:1;font:inherit;font-size:12px;min-width:0;padding:8px 10px}.ch-search button{background:var(--raised);border:1px solid var(--line-strong);border-radius:7px;color:var(--ink);cursor:pointer;font:inherit;font-size:12px;padding:8px 14px}.ch-back{display:inline-block;font-size:12px;line-height:24px;margin-bottom:8px}.ch-intro{color:var(--muted);font-size:12px;margin:3px 0 8px}.ch-directory h1{font-size:28px;line-height:1.2;margin:4px 0}.ch-directory-head{align-items:center;display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-between}.ch-directory-head .ch-search{flex:1;min-width:240px}
+  .ch-months{align-items:flex-end;display:flex;gap:4px;height:100px;margin-top:6px;overflow-x:auto}.ch-month{background:var(--accent);border-radius:3px 3px 1px 1px;flex:1;max-width:56px;min-width:6px;outline:none}.ch-month:hover,.ch-month:focus{background:#e66767}.ch-month-labels{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-top:4px}.ch-empty{color:var(--muted);font-size:12px;margin:0}
+  .ch-lead{border-left:3px solid var(--accent);color:var(--ink-2);font-size:16px;margin:18px 0 26px;padding:4px 0 4px 14px}.ch-lead strong{color:var(--ink)}.ch-lead a{display:inline-block;font-size:14px;margin-left:6px;padding-block:3px}
+  .ch-join{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;padding:16px 18px}.ch-join p{color:var(--ink-2);margin:0}
+  .ch-none{margin:44px 0 60px;max-width:560px}.ch-none h2{font-size:24px;letter-spacing:-.02em;margin:0 0 8px}.ch-none p{color:var(--ink-2);margin:0 0 20px}
+  .ch-personal{scroll-margin-top:16px;border-top:1px solid var(--line);margin-top:24px;padding-top:2px}
   @media(max-width:1000px){.ch-row{flex-basis:152px;min-width:0}.ch-rows{gap:12px}}
   @media(max-width:560px){.ch-main img:not(.ch-thumb),.ch-initial{height:80px;width:80px}.ch-person .ch-rank,.ch-channel .ch-rank{right:calc(50% - 40px);top:56px}.ch-avatar{flex-basis:64px;height:64px;width:64px}.ch-head{align-items:flex-start;gap:12px}.ch-head h1{font-size:24px}.ch-row{flex-basis:140px}.ch-toolbar{gap:8px}.ch-toolbar .ch-sort{margin-left:0}.ch-page .section-head h2{font-size:17px}.ch-page .section-head{align-items:flex-start;flex-direction:column;gap:1px}.ch-controls{top:-50px}.ch-stats{gap:18px}.ch-stats .yt-stat strong{font-size:21px}.ch-stats .yt-stat{min-width:95px}.ch-stats .ch-date strong{font-size:13px}.ch-public{gap:4px 10px}.ch-directory-head .ch-search{max-width:none}}
 `;
@@ -213,7 +215,7 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
     : `<p class="ch-empty">${t.channelNothingYet}</p>`;
   let communityHtml: string;
   if (!community) {
-    communityHtml = `<section class="section"><div class="section-head"><h2>${t.channelTopViewers}</h2></div><p class="ch-empty">${t.channelJoinForCommunity} <a href="/account">${t.accountMatchingSave}</a></p></section>`;
+    communityHtml = `<section class="section"><div class="section-head"><h2>${t.channelTopViewers}</h2></div><div class="ch-join"><p>${t.channelJoinForCommunity}</p><a class="btn" href="/account#settings-privacy">${lang === 'zh' ? '前往設定好友探索' : 'Open discovery settings'}</a></div></section>`;
   } else {
     const memberRows = ranked(community.members, sort).map((member, index) => {
       const name = member.isViewer
@@ -233,12 +235,19 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
       <section class="section"><div class="section-head"><h2>${t.channelCommunityVideos}</h2><span>${html(t.channelCommunityVideosSub)}</span></div>${communityVideos.length ? shelf(communityVideos, t.channelCommunityVideos, t) : `<p class="ch-empty">${t.channelNoMembers}</p>`}</section>
       <section class="section"><div class="section-head"><h2>${t.channelTopViewers}</h2><span>${html(t.channelTopViewersSub(community.memberCount))}</span></div>${memberRows.length ? shelf(memberRows, t.channelTopViewers, t) : `<p class="ch-empty">${t.channelNoMembers}</p>`}</section>`;
   }
+  const zh = lang === 'zh';
+  // The page opens with everyone's numbers; this line answers "and me?" first.
+  const lead = mine.stats.watches
+    ? zh ? `你看了 <strong>${count(mine.stats.watches)} 次</strong>，約 <strong>${hours(mine.stats.estimatedWatchSeconds)}</strong>${channelRank === null ? '' : `，是你這段期間的第 <strong>${channelRank}</strong> 名頻道`}。`
+      : `You watched <strong>${count(mine.stats.watches)} times</strong>, about <strong>${hours(mine.stats.estimatedWatchSeconds)}</strong>${channelRank === null ? '' : `, making it your <strong>#${channelRank}</strong> channel in this period`}.`
+    : html(t.channelNothingYet);
   const body = `<style>${styles}</style><div class="ch-page ch-detail">
     <a class="ch-back" href="/channel/?range=${data.range}&sort=${sort}">← ${t.channelDirectory}</a>
     ${channelHeader(channel, t)}
     <div class="ch-toolbar">${ranges}${sortLinks}</div>
+    <p class="ch-lead">${lead} <a href="#yours">${zh ? '看我的紀錄 ↓' : 'See my history ↓'}</a></p>
     ${communityHtml}
-    <div class="ch-personal"><section class="section"><div class="section-head"><h2>${t.channelYourStats}</h2><span>${html(viewer.displayName)}</span></div>${yours}</section>
+    <div class="ch-personal" id="yours"><section class="section"><div class="section-head"><h2>${t.channelYourStats}</h2><span>${html(viewer.displayName)}</span></div>${yours}</section>
     <section class="section"><div class="section-head"><h2>${t.channelYourVideos}</h2></div>${myVideos}</section>
     ${monthlySection(mine, t, sort)}</div></div>${shelfScript}`;
   return shell(`${channel.name} · ${t.channelEyebrow}`, body, primaryNav(lang, {
@@ -280,12 +289,18 @@ export function channelDirectoryPage(viewer: ChannelPageViewer, data: ChannelDir
       });
     return `<section class="section"><div class="section-head"><h2>${html(label)}</h2></div>${rows.length ? shelf(rows, label, t) : `<p class="ch-empty">${t.channelDirectoryEmpty}</p>`}</section>`;
   };
+  const matchesQuery = (channels: YoutubeChannelSummary[]) => channels.some((channel) => YOUTUBE_CHANNEL_ID_PATTERN.test(channel.channelId ?? '')
+    && `${channel.name} ${channel.channelId}`.toLocaleLowerCase().includes(data.query.toLocaleLowerCase()));
+  const noResults = Boolean(data.query) && !matchesQuery(data.mine) && !matchesQuery(data.community ?? []);
+  const zh = lang === 'zh';
+  const nothing = `<section class="ch-none"><h2>${zh ? `找不到「${html(data.query)}」` : `Nothing matches “${html(data.query)}”`}</h2><p>${zh ? '檢查一下名稱，或把期間放寬。只會搜尋這段期間有人看過的頻道。' : 'Check the name or widen the period. Only channels watched in this period can be found.'}</p>
+    <div class="btn-row">${data.range === 'all' ? '' : `<a class="btn btn-primary" href="${html(url('all', data.sort))}">${zh ? '改搜尋全部時間' : 'Search all time'}</a>`}<a class="btn" href="/channel/?range=${data.range}&amp;sort=${data.sort}&amp;lang=${lang}">${zh ? '清除搜尋' : 'Clear search'}</a></div></section>`;
   const community = data.community === null
-    ? `<section class="section"><div class="section-head"><h2>${t.channelPopular}</h2></div><p class="ch-empty">${t.channelJoinForCommunity} <a href="/account">${t.accountMatchingSave}</a></p></section>`
+    ? `<section class="section"><div class="section-head"><h2>${t.channelPopular}</h2></div><div class="ch-join"><p>${t.channelJoinForCommunity}</p><a class="btn" href="/account#settings-privacy">${lang === 'zh' ? '前往設定好友探索' : 'Open discovery settings'}</a></div></section>`
     : section(t.channelPopular, data.community);
   const body = `<style>${styles}</style><div class="ch-page ch-directory"><div class="ch-directory-head"><div><h1>${t.channelDirectory}</h1><p class="ch-intro">${t.channelDirectoryIntro}</p></div>
     <form class="ch-search" action="/channel/" method="get"><input type="hidden" name="range" value="${data.range}"><input type="hidden" name="sort" value="${data.sort}"><input type="hidden" name="lang" value="${lang}"><input type="search" name="q" value="${html(data.query)}" maxlength="100" placeholder="${html(t.channelSearch)}" aria-label="${html(t.channelSearch)}"><button type="submit">${t.channelSearchButton}</button></form>
-    </div><div class="ch-toolbar">${controls}</div>${community}${section(t.channelYourChannels, data.mine)}</div>${shelfScript}`;
+    </div><div class="ch-toolbar">${controls}</div>${noResults ? nothing : `${community}${section(t.channelYourChannels, data.mine)}`}</div>${shelfScript}`;
   return shell(t.channelDirectory, body, primaryNav(lang, {
     active: 'channels', dashboardHref: `/${viewer.handle}`,
     languageHref: url(data.range, data.sort, lang === 'zh' ? 'en' : 'zh'),
