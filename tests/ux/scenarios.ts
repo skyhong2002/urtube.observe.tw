@@ -120,7 +120,9 @@ export const scenarios: Scenario[] = [
   { id: 'profile-edit', area: 'settings', label: '編輯個人檔案', path: '/account/profile', session: 'member' },
   { id: 'profile-saved', area: 'settings', label: '編輯個人檔案，已儲存', path: '/account/profile?saved=1', session: 'member' },
   { id: 'profile-error', area: 'settings', label: '編輯個人檔案，連結錯誤', path: '/account/profile', session: 'member', status: 400, act: async page => {
-    await page.evaluate(() => { const input = document.querySelector<HTMLInputElement>('input[name=linkUrl]')!; input.type = 'text'; input.value = 'not a link'; input.form!.noValidate = true; });
+    await page.evaluate(() => { const input = document.querySelector<HTMLInputElement>('input[name=linkUrl]')!; input.type = 'text'; input.form!.noValidate = true; });
+    // Typed, not assigned: Save only wakes up after a real edit.
+    await page.locator('input[name=linkUrl]').first().fill('not a link');
     await Promise.all([page.waitForNavigation(), page.locator('form[action="/account/profile"] button[type=submit]').first().click()]); await settle(page);
   } },
 
