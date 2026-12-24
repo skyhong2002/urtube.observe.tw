@@ -48,6 +48,8 @@ const matchesStyles = `
   .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
   .mt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .mt-card.mt-closest{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}.mt-closest .mt-person-link{gap:18px}.mt-closest img{border-radius:50%;height:80px;width:80px}.mt-closest h2{font-size:28px;margin:0}.mt-closest .mt-percent{font-size:44px;grid-column:2;grid-row:1}.mt-closest p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}.mt-closest .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
+  @media(max-width:640px){.mt-card.mt-closest{gap:10px 12px;padding:18px}.mt-closest img{height:60px;width:60px}.mt-closest h2{font-size:22px}.mt-closest .mt-percent{font-size:30px}.mt-closest .mt-percent small{display:none}.mt-closest p{font-size:15px}}
   .mt-group{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 12px;margin:26px 0 10px}.mt-group:first-child{margin-top:16px}.mt-group h2{font-size:17px;margin:0}.mt-group span{color:var(--ink-2);font-size:13px}
   .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) 340px;align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
   .mt-person-link{min-height:44px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
@@ -484,7 +486,7 @@ export function matchingCandidatePage(
   ].join('');
   // Three questions, one at a time; without scripts they follow one another.
   const tabs = [
-    { id: 'shared', title: zh ? '共同內容' : 'In common', body: shared },
+    { id: 'shared', title: zh ? '共同內容' : 'In common', body: `<p class="mt-consent-note">${t.matchesBlendNote}</p>${shared}` },
     { id: 'time', title: zh ? '時間習慣' : 'When you watch', body: rhythm },
     { id: 'figures', title: zh ? '統計' : 'Figures', body: figures },
   ];
@@ -527,7 +529,7 @@ export const comparisonStyles = `
   .mt-week{display:grid;gap:4px}.mt-week-row{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.mt-week-row>span{color:var(--muted);font-size:12px;text-align:center}
   .mt-bar{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 48px;min-width:0;outline-offset:2px}.mt-bar :is(i,b){grid-row:1}.mt-bar i{background:var(--data);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{grid-template-columns:48px minmax(0,1fr)}.mt-bar-a i{grid-column:2;justify-self:end}.mt-bar-a b{grid-column:1;text-align:right}.mt-bar-b i{background:var(--peer)}
   .mt-edges{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-edge{background:var(--raised);border-radius:10px;padding:12px 14px}.mt-edge strong{display:block;font-size:13px;margin:4px 0 2px}.mt-edge small{color:var(--muted);font-size:12px}
-  @media(max-width:620px){.mt-cell{gap:6px;grid-template-columns:minmax(0,1fr) 84px}.mt-cell-a{grid-template-columns:84px minmax(0,1fr)}.mt-cell small{margin-left:4px}.mt-row{gap:4px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:9px 0}.mt-row-main{grid-column:1/-1;padding:0}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
+  @media(max-width:620px){.mt-row .mt-cell{gap:10px;grid-template-columns:minmax(0,1fr) 92px}.mt-row .mt-cell i{grid-column:1;justify-self:start}.mt-row .mt-cell>span{grid-column:2;text-align:right}.mt-row{gap:5px;grid-template-columns:minmax(0,1fr);padding:9px 0}.mt-row-main{grid-column:1/-1;padding:0}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
 `;
 
 function cohortSection(recommendations: CohortRecommendations, lang: Lang): string {
@@ -566,16 +568,30 @@ export function matchesPage(
     // the server's ranking; only waiting requests move to the top.
     const kind = (card: ActionableMatchingCandidateCard) => card.relationship.status === 'incoming' ? 'waiting'
       : matchScore(card, lang).percentage === null ? 'pending' : card.topicMatch?.provisional ? 'provisional' : 'scored';
+    // The closest person leads, even while their request is waiting: a smaller
+    // number under "closest" would contradict the list beneath it.
+    const top = batch.page > 1 ? undefined : [...batch.cards].filter(card => ['scored', 'waiting'].includes(kind(card))).sort((x, y) => (matchScore(y, lang).percentage ?? 0) - (matchScore(x, lang).percentage ?? 0))[0];
+    const closest = (card: ActionableMatchingCandidateCard) => {
+      const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((x, y) => y.score! - x.score!)[0] : undefined;
+      const words = best?.keywords?.slice(0, 3).map(html).join(zh ? '、' : ', ');
+      const channel = card.disclosure.channel ? html(card.disclosure.channel) : '';
+      const line = best ? (zh ? `最合拍的是<b>${html(genreLabels(lang)[best.genre])}</b>${words ? `（${words}）` : ''}${channel ? `，也都看 <b>${channel}</b>` : ''}。` : `Closest on <b>${html(genreLabels(lang)[best.genre])}</b>${words ? ` (${words})` : ''}${channel ? `, and you both watch <b>${channel}</b>` : ''}.`)
+        : channel ? (zh ? `你們都看 <b>${channel}</b>。` : `You both watch <b>${channel}</b>.`) : '';
+      const compare = card.targetPublic || card.relationship.status === 'connected' ? `<a class="btn${card.relationship.status === 'incoming' ? '' : ' btn-primary'}" href="/${html(viewer.handle)}/compare/${html(card.handle)}">${html(t.memberProfileBlend)}</a>` : '';
+      return `<header class="mt-group"><h2>${zh ? '最合拍' : 'Your closest match'}</h2>${card.relationship.status === 'incoming' ? `<span>${zh ? '正在等你回覆。' : 'Waiting for your reply. '}${friendshipShares(lang)}</span>` : ''}</header>
+        <article class="mt-card mt-closest" data-compact-friendship="${card.relationship.status}" data-compatibility="${matchScore(card, lang).percentage ?? -1}"><a class="mt-person-link" href="/${html(card.handle)}"><img src="/avatar/member/${html(card.handle)}" alt="" width="88" height="88"><h2>${html(card.displayName)}</h2></a><p>${line}</p><div class="mt-percent">${matchScore(card, lang).label}<small>${html(t.matchesFit)}</small></div><div class="mt-tools">${compare}${directoryFriendship(card, lang, returnTo)}</div></article>`;
+    };
+    const lead = top ? closest(top) : '';
     const groups = ([
       ['waiting', zh ? '等你回覆' : 'Waiting for your reply', friendshipShares(lang)],
-      ['scored', zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
+      ['scored', top ? (zh ? '其他合拍的成員' : 'More matches') : zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
       ['provisional', zh ? '暫定分數' : 'Provisional scores', zh ? '興趣資料還在整理，分數可能變動' : 'Interest data is still being prepared, so scores may change'],
       ['pending', zh ? '還沒有分數' : 'No score yet', zh ? '有結果後會自動出現' : 'Scores appear on their own once ready'],
     ] as const).map(([id, title, note]) => {
-      const cards = batch.cards.filter((card) => kind(card) === id);
+      const cards = batch.cards.filter((card) => card !== top && kind(card) === id);
       return cards.length ? `<header class="mt-group"><h2>${title}</h2><span>${note}</span></header><div class="mt-grid" data-match-group="${id}">${cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>` : '';
     }).join('');
-    content = `${groups}
+    content = `${lead}${groups}
       ${batch.hasPrevious || batch.hasNext ? `<nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
         ${batch.hasPrevious ? `<a href="/matches?page=${batch.page - 1}">${t.matchesPrevious}</a>` : ''}
         <span class="mt-page">${t.matchesPage(batch.page)}</span>

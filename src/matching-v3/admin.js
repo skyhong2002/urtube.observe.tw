@@ -101,9 +101,8 @@ function render() {
   // One verdict first; the reasons follow it.
   const trouble = !fresh || attention > 0 || failedCalls > 0;
   $('attention').textContent = [
-    trouble ? t('需要留意', 'Needs attention') : t('一切正常', 'All clear'),
+    !fresh ? t('背景工作沒有回應', 'Worker not responding') : attention ? t(`${attention} 個帳號需要處理`, `${attention} accounts need attention`) : failedCalls ? t(`${failedCalls} 次操作失敗，沒有帳號受影響`, `${failedCalls} failed operations, no accounts affected`) : t('一切正常', 'All clear'),
     fresh ? t('背景工作有回應', 'worker responding') : t('尚無近期心跳，請檢查服務', 'no recent heartbeat, check the worker'),
-    attention ? t(`${attention} 個帳號失敗或等待重試`, `${attention} accounts failed or awaiting retry`) : t('沒有帳號失敗', 'no failed accounts'),
   ].join(' · ');
   $('attention').className = trouble ? 'warn' : 'good';
   $('failures').hidden = !failedCalls;

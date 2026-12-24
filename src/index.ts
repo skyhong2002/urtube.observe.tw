@@ -83,7 +83,7 @@ import { importArchive } from './archive-import.js';
 import { readMethodOffThread, readOffThread, readPoolIdle, readPoolPending, withReadPriority } from './read-pool.js';
 import { stageTimer, watchEventLoop } from './timing.js';
 import { computeTagLean, fetchTagLists, type TagLeanData } from './youtube/taglists.js';
-import { tagLeanSection } from './output/taglean.js';
+import { contentLead, tagLeanSection } from './output/taglean.js';
 import { referencePopulation as buildReferencePopulation, type ReferenceContribution } from './youtube/reference-population.js';
 import { archiveLimitLabel, sweepStaleTakeoutUploads, TakeoutUploads, UploadBusy, UploadNoSpace, UploadNotFound, UploadRejected, UploadTooLarge } from './takeout-upload.js';
 import { DEFAULT_HANDLE, timingSafeEquals, UserRegistry, type MatchableCrystal, type User } from './users.js';
@@ -728,6 +728,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       archiveEmpty: !hasData,
       topShift: crystalShifts?.shifts.length ? [...crystalShifts.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0] : undefined,
       insightsHtml: leaningsHtml,
+      shifts: crystalShifts?.shifts,
+      contentLead: leanings && leanings !== 'unavailable' ? contentLead(leanings.tagLean) : undefined,
       popularity,
       v3Html: v3DashboardSection(v3Data.profile, {
         enabled: v3.enabled, currentVersion: matchingV3Version(v3), backfillVideoLimit: v3.backfillVideoLimit,
@@ -737,6 +739,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       showRecent,
       showPrivatePages: showRecent,
       friendshipHtml,
+      joinHref: me ? undefined : '/signup',
       blendHref: !viewerOwns && (user.dashboardPublic || mutualFriends(me, user))
         ? `/blend/${user.handle}?range=${range}&lang=${lang}` : undefined,
       dashboardPrivate: !user.dashboardPublic,

@@ -605,10 +605,10 @@ describe('page layout in a real browser', () => {
       return route.abort();
     });
     const page = await context.newPage();
-    // Insights shows one chapter at a time; each is measured as its own page.
+    // A link to one answer opens the charts behind it.
     const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
     await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
-    if (chapter) assert.equal(await page.locator('[data-chapter]:visible').getAttribute('data-chapter'), chapter);
+    if (chapter) assert.equal(await page.locator(`#${chapter} [data-evidence]`).getAttribute('open'), '', `a link to ${chapter} opens its charts`);
     // Measure collapsed content too: open every <details> first.
     await page.evaluate(() => new Promise<void>(resolve => {
       for (const details of document.querySelectorAll('details')) details.open = true;
@@ -704,7 +704,6 @@ describe('page layout in a real browser', () => {
       const errors: string[] = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(ORIGIN + base + '?lang=zh');
-      await page.locator('.yt-chapters a[href="#interests"]').tap();
       await page.locator('[data-evolution-entry] a').last().tap();
       await page.locator('select[name=topic]').selectOption('music');
       await page.locator('.ev-filter button').tap();

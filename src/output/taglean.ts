@@ -211,6 +211,13 @@ function coverageSection(data: TagLeanData, t: Messages): string {
   </details>`;
 }
 
+// The leading content type, for a sentence. Political labels never lead one.
+export function contentLead(data: TagLeanData): { key: TagLeanGroup['key']; share: number; channel?: string } | undefined {
+  const lead = [...data.content].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
+  if (!lead?.estimatedWatchSeconds) return undefined;
+  return { key: lead.key, share: pct(lead.estimatedWatchSeconds, data.totals.estimatedWatchSeconds) / 100, channel: lead.topChannels[0]?.name };
+}
+
 export interface TagLeanSectionOptions {
   // Coverage detail and the uncovered-channel list stay on the owner's page.
   owner?: boolean;

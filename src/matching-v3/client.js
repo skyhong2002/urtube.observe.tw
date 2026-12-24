@@ -14,7 +14,7 @@ const genreNames = JSON.parse(document.querySelector('.mv-workspace').dataset.ge
 const genreName = genre => genreNames[genre];
 const showView = view => {
   for (const [id, value] of [['mv-directory','all'],['mv-invitations','invites'],['mv-topic','topics']]) $(id).hidden = view !== value;
-  $('mv-all').setAttribute('aria-current', String(view === 'all'));
+  $('mv-all').setAttribute('aria-current', String(view !== 'invites'));
   $('mv-invites').setAttribute('aria-current', String(view === 'invites'));
   $('topic-all').setAttribute('aria-current', String(view === 'all'));
   $('topic-current').textContent = (view === 'topics' && state?.preferences.topics.find(topic => topic.id === selectedId)?.name) || t('所有配對興趣', 'All my interests');
@@ -159,7 +159,7 @@ async function drainMatches() {
         renderMatches(data, job.result);
       } catch (err) {
         if (job.number !== requestNumber) continue;
-        job.result.replaceChildren(element('p', userError(err)));
+        job.result.replaceChildren(element('p', userError(err), 'notice'));
         const retry = element('button', t('重試配對', 'Try matching again'), 'btn btn-primary');
         retry.onclick = () => queueMatch({ genres: job.genres }, job.result);
         job.result.append(retry);

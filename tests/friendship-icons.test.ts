@@ -58,5 +58,5 @@ test('shared topic labels follow the UI language, while channel names and genre 
   assert.equal(page('.mt-clues div').first().text(), '共同興趣音樂 · 教育');
   assert.equal(page('.mt-clues div').last().text(), '共同頻道Learning');
   assert.equal(page('.mt-actions a').attr('href'), '/viewer/compare/icon-friend?genre=Music');
-  assert.match(load(candidateCard(candidate, 'viewer', 'en', true))('.mt-clues').text(), /Music · Learning/);
+  assert.match(load(candidateCard(candidate, 'viewer', 'en', true))('.mt-clues').text(), /Music · Education/);
 });
