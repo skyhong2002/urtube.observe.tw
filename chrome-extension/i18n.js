@@ -86,6 +86,7 @@ if (urtubeZh) {
   const staticZh = {
     popupTitle: 'urtube · YouTube 擷取',
     advanced: '進階連線設定',
+    openDashboard: '打開我的儀表板',
     checking: '檢查狀態中…',
     pending: '待送出',
     recording: '觀看時間',

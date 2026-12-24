@@ -99,6 +99,7 @@ async function render() {
   // Red invites a press, so it never sits on Cancel.
   historyButton.classList.toggle('secondary', true);
   sync.classList.toggle('secondary', needsConnection || busy);
+  document.querySelector('#dashboard').hidden = !configured || needsConnection;
   document.querySelector('#details').hidden = !configured;
   document.querySelector('#scan-help').hidden = !configured || busy || needsConnection;
   // Waiting records are the thing people worry about losing here.
@@ -137,6 +138,8 @@ async function runAction(statusKey, start, cancel) {
 
 document.querySelector('#connect').addEventListener('click', () =>
   chrome.tabs.create({ url: 'https://urtube.observe.tw/extension-setup' }));
+document.querySelector('#dashboard').addEventListener('click', () =>
+  chrome.tabs.create({ url: 'https://urtube.observe.tw/dashboard' }));
 document.querySelector('#sync').addEventListener('click', () => {
   return runAction('lifelogSyncStatus', 'lifelog-sync-start', 'lifelog-sync-cancel');
 });
