@@ -299,7 +299,7 @@ test('the import shows what arrived, for how long, and what runs next', () => {
     const page = (changes: Partial<GuidedOnboardingState>) => {
       const $ = load(guidedOnboardingPage(user, { step: 'processing', activeStep: 3, provisional: false, processing: idleProcessing,
         dimensions: registry.matchingDimensionsFor(user), scanStatus: null, scan: null, received: 1234, ...changes }, 'zh'));
-      const text = (status: string) => $(`.go-status .${status} strong:first-child`).toArray().map((el) => $(el).text());
+      const text = (status: string) => $(`.go-status .${status} > div > strong`).toArray().map((el) => $(el).text());
       return { all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
     };
     const scan = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), videos: 0 };

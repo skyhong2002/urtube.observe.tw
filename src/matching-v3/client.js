@@ -174,16 +174,15 @@ function renderMatches(data, result) {
   }
   const cards = element('div', undefined, 'mt-grid');
   // Server order is the ranking contract (complete before provisional, then
-  // score); never re-sort here. Only the highest score is the top match, shared
-  // by ties, and only when it is complete and positive.
-  const top = data.candidates[0];
+  // score); never re-sort here. Only complete, positive scores are top matches.
+  let position = 0;
   for (const candidate of data.candidates) {
     // HTML comes from the same escaped server renderer as the member directory.
     const template = document.createElement('template');
     template.innerHTML = candidate.memberHtml || '';
     const card = template.content.querySelector('.mt-card');
     if (!card) continue;
-    if (top.provisional === false && candidate.provisional === false && typeof candidate.score === 'number' && candidate.score > 0 && candidate.score === top.score) {
+    if (position++ < 3 && candidate.provisional === false && typeof candidate.score === 'number' && candidate.score > 0) {
       const name = card.querySelector('.mt-person-link > div');
       if (name) name.append(element('span', lang === 'zh' ? '最佳拍檔' : 'Top match', 'mt-partner'));
     }
