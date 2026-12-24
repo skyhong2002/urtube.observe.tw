@@ -288,12 +288,12 @@ test('/matches removes governed channels and recomputes an anonymous cohort afte
     const degradedResponse = await app.request('/matches', { headers: { cookie } });
     const degraded = await degradedResponse.text();
     assert.equal(degradedResponse.status, 200);
-    assert.match(degraded, />Gaming</);
+    assert.match(degraded, />Games</);
     assert.doesNotMatch(degraded, /Discovery Channel|Blocked Politics Channel/);
 
     registry.setMatchingPreferences(neighbors[0]!.handle, false, 'topics_only');
     const afterOptOut = await (await app.request('/matches', { headers: { cookie } })).text();
-    assert.doesNotMatch(afterOptOut, /Popular with people who share your interests|Discovery Channel|>Gaming</);
+    assert.doesNotMatch(afterOptOut, /Popular with people who share your interests|Discovery Channel|>Games</);
 
     assert.match(matchesPage(
       { handle: 'viewer', displayName: 'Viewer' },
