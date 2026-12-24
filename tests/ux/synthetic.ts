@@ -186,7 +186,7 @@ const PEOPLE: { handle: string; name: string; weights: number[]; taste: number; 
   { handle: 'demo-nodata', name: '新朋友', weights: [], taste: 0, isPublic: true, genres: [], relation: 'none', profile: 'none' },
 ];
 
-export type Session = 'member' | 'empty' | 'pending' | 'dateonly' | 'fresh' | 'scanning' | 'reading' | 'paused' | 'signedout' | 'retry' | 'processing' | 'consent' | 'evolution' | 'admin' | 'private' | 'optedout';
+export type Session = 'member' | 'empty' | 'pending' | 'dateonly' | 'fresh' | 'scanning' | 'reading' | 'updating' | 'paused' | 'signedout' | 'retry' | 'processing' | 'consent' | 'evolution' | 'admin' | 'private' | 'optedout';
 export interface SyntheticWorld { app: ReturnType<typeof createApp>; registry: UserRegistry; sessions: Record<Session, { handle: string; token: string }>; pendingSignup: string; dashboardKeyFor(handle: string): string }
 
 // `lonely` has no other public member, for the states a busy site never shows.
@@ -243,7 +243,7 @@ export function syntheticWorld(kind: 'busy' | 'lonely' = 'busy'): SyntheticWorld
   seedHistory(registry, dateonly, { seed: 22, count: 220, days: 160, weights: memberWeights, dateOnly: true, topics: false }); complete(dateonly.handle, false, false);
   const fresh = create('demo-fresh', '剛註冊的帳號');
   const scanned = (handle: string, name: string, endReason: string | null, minutes = 60, user = create(handle, name)) => {
-    registry.repositoryFor(user).ingestYoutubeProgress({ scanId: `synthetic-${handle}`, observedAt: new Date(NOW - minutes * 60_000).toISOString(), items: [], complete: Boolean(endReason),
+    registry.repositoryFor(user).ingestYoutubeProgress({ scanId: `synthetic-${handle}-${minutes}`, observedAt: new Date(NOW - minutes * 60_000).toISOString(), items: [], complete: Boolean(endReason),
       ...(endReason ? { summary: { mode: 'deep', videos: 0, passes: 1, endReason, oldestWatchedAt: null, newestWatchedAt: null, error: null, landedUrl: null } } : {}) } as unknown as Parameters<ReturnType<UserRegistry['repositoryFor']>['ingestYoutubeProgress']>[0]);
     return user;
   };
@@ -251,6 +251,10 @@ export function syntheticWorld(kind: 'busy' | 'lonely' = 'busy'): SyntheticWorld
   const reading = create('demo-reading', '讀到一半的帳號');
   seedHistory(registry, reading, { seed: 26, count: 640, days: 200, weights: memberWeights, analysed: false });
   scanned('demo-reading', '讀到一半的帳號', null, 18, reading);
+  const updating = create('demo-updating', '更新中的帳號');
+  seedHistory(registry, updating, { seed: 27, count: 60, days: 30, weights: memberWeights, analysed: false });
+  scanned('demo-updating', '更新中的帳號', 'history-start', 180, updating);
+  scanned('demo-updating', '更新中的帳號', null, 3, updating);
   const paused = scanned('demo-paused', '紀錄暫停的帳號', 'history-paused');
   const signedout = scanned('demo-signedout', '登出的帳號', 'signed-out');
   const retry = scanned('demo-retry', '需要重試的帳號', 'stalled');
@@ -280,7 +284,7 @@ export function syntheticWorld(kind: 'busy' | 'lonely' = 'busy'): SyntheticWorld
   const session = (user: User) => ({ handle: user.handle, token: registry.createSession(registry.userByHandle(user.handle)!) });
   return {
     app, registry,
-    sessions: { member: session(member), empty: session(empty), pending: session(pending), dateonly: session(dateonly), fresh: session(fresh), scanning: session(scanning), reading: session(reading), paused: session(paused), signedout: session(signedout), retry: session(retry), processing: session(processing), consent: session(consent), evolution: session(evolution), admin: session(admin), private: session(quiet), optedout: session(optedout) },
+    sessions: { member: session(member), empty: session(empty), pending: session(pending), dateonly: session(dateonly), fresh: session(fresh), scanning: session(scanning), reading: session(reading), updating: session(updating), paused: session(paused), signedout: session(signedout), retry: session(retry), processing: session(processing), consent: session(consent), evolution: session(evolution), admin: session(admin), private: session(quiet), optedout: session(optedout) },
     pendingSignup: registry.createPendingSignup('synthetic-new', 'new.member@example.com', null),
     dashboardKeyFor: handle => keys.get(handle)!,
   };

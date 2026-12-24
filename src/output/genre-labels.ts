@@ -1,13 +1,29 @@
-import type { Genre } from '../matching-v3/model.js';
+import { GENRES, type Genre } from '../matching-v3/model.js';
+import { PERSONAL_TOPICS } from '../youtube/personal-taxonomy.js';
 import type { Lang } from './i18n.js';
+
+// Overview and Insights name topics from the personal taxonomy. Matching and
+// comparison classify separately, but the same subject carries the same name.
+export function personalTopicName(slug: string, lang: Lang): string {
+  const topic = PERSONAL_TOPICS.find((item) => item.slug === slug);
+  if (!topic) throw new Error(`Unknown topic: ${slug}`);
+  return lang === 'zh' ? topic.nameZh : topic.name;
+}
 
 // API enums are stable identifiers; people see natural names in their selected language.
 export function genreLabels(lang: Lang): Record<Genre, string> {
-  return lang === 'zh' ? {
-    Politic: '政治', Music: '音樂', Sport: '運動', Education: '教育',
-    'Video gaming': '遊戲', Streaming: '直播', News: '新聞', Podcast: 'Podcast', 'channel type': '其他類別',
-  } : {
-    Politic: 'Politics', Music: 'Music', Sport: 'Sports', Education: 'Education',
-    'Video gaming': 'Gaming', Streaming: 'Streaming', News: 'News', Podcast: 'Podcasts', 'channel type': 'Other interests',
+  const zh = lang === 'zh';
+  return {
+    Politic: zh ? '政治' : 'Politics', Music: personalTopicName('music', lang), Sport: personalTopicName('sports', lang),
+    Education: personalTopicName('learning', lang), 'Video gaming': personalTopicName('gaming', lang),
+    Streaming: zh ? '直播' : 'Streaming', News: zh ? '新聞' : 'News', Podcast: zh ? 'Podcast' : 'Podcasts',
+    'channel type': zh ? '其他類別' : 'Other interests',
   };
 }
+
+// A category is never its own keyword, under this or any earlier name.
+export function genreNames(genre: Genre): string[] {
+  const earlier: Partial<Record<Genre, string[]>> = { Education: ['教育'], 'Video gaming': ['Gaming'] };
+  return [genre, genreLabels('zh')[genre], genreLabels('en')[genre], ...earlier[genre] ?? []];
+}
+export const allGenreNames = (): string[] => GENRES.flatMap(genreNames);

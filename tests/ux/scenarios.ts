@@ -47,6 +47,7 @@ export const scenarios: Scenario[] = [
   { id: 'onboarding-setup', area: 'onboarding', label: '開始匯入', path: '/onboarding', session: 'fresh' },
   { id: 'onboarding-scanning', area: 'onboarding', label: '匯入掃描中', path: '/onboarding', session: 'scanning' },
   { id: 'onboarding-reading', area: 'onboarding', label: '掃描中，已收到部分紀錄', path: '/onboarding', session: 'reading', act: settle },
+  { id: 'onboarding-updating', area: 'onboarding', label: '已匯入，正在更新', path: '/onboarding', session: 'updating', act: settle },
   { id: 'onboarding-paused', area: 'onboarding', label: 'YouTube 紀錄已暫停', path: '/onboarding', session: 'paused' },
   { id: 'onboarding-signedout', area: 'onboarding', label: 'YouTube 未登入', path: '/onboarding', session: 'signedout' },
   { id: 'onboarding-retry', area: 'onboarding', label: '掃描中斷，需要重試', path: '/onboarding', session: 'retry' },
@@ -135,7 +136,7 @@ export const scenarios: Scenario[] = [
 
   { id: 'popup-setup', area: 'extension', label: '擴充功能，尚未連結', path: '/__extension/popup.html', only: 'popup', storage: { captureSettings: { enabled: true } } },
   { id: 'popup-ready', area: 'extension', label: '擴充功能，已同步', path: '/__extension/popup.html', only: 'popup', storage: { ...connected, lifelogSyncStatus: { state: 'complete', lastSuccessAt: '2026-12-23T01:20:00.000Z' }, historyImportStatus: { state: 'complete', endReason: 'end-of-history', events: 1100 } } },
-  { id: 'popup-syncing', area: 'extension', label: '擴充功能，掃描中', path: '/__extension/popup.html', only: 'popup', storage: { ...connected, captureQueue: [1, 2, 3], lifelogSyncStatus: { state: 'running', stage: 'activity', events: 420 }, historyImportStatus: { state: 'running', mode: 'deep', events: 380, currentEvents: 40 } } },
+  { id: 'popup-syncing', area: 'extension', label: '擴充功能，掃描中', path: '/__extension/popup.html', only: 'popup', storage: { ...connected, captureQueue: [1, 2, 3], lifelogSyncStatus: { state: 'running', stage: 'progress', syncId: 'synthetic', videos: 420 }, historyImportStatus: { state: 'running', mode: 'full', parentSyncId: 'synthetic', videos: 420 } } },
   { id: 'popup-error', area: 'extension', label: '擴充功能，同步失敗且有新版', path: '/__extension/popup.html', only: 'popup', storage: { ...connected, latestExtensionVersion: '2.2.0', captureStatus: { pending: 12 }, lifelogSyncStatus: { state: 'error', lastError: 'HTTP 401', lastSuccessAt: '2026-12-20T01:20:00.000Z' } } },
   { id: 'extension-options', area: 'extension', label: '擴充功能設定', path: '/__extension/options.html', only: 'desktop', storage: connected },
   { id: 'extension-options-error', area: 'extension', label: '擴充功能設定，連結碼錯誤', path: '/__extension/options.html', only: 'desktop', storage: { captureSettings: { enabled: true, autoSync: true } }, act: async page => { await page.evaluate(() => { document.querySelector('form')!.noValidate = true; }); await page.locator('#token').fill('short'); await page.locator('button[type=submit]').click(); await settle(page); } },

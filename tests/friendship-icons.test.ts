@@ -55,7 +55,7 @@ test('shared topic labels follow the UI language, while channel names and genre 
   const candidate = { ...base, targetPublic: true, disclosure: { topics: ['Music', 'Learning'], channel: 'Learning' },
     topicMatch: { score: 0.49, provisional: false, reasons: [], detailsVisible: true, selected: ['Music' as const] } };
   const page = load(candidateCard(candidate, 'viewer', 'zh', true));
-  assert.equal(page('.mt-clues div').first().text(), '共同興趣音樂 · 教育');
+  assert.equal(page('.mt-clues div').first().text(), '共同興趣音樂 · 知識與教育');
   assert.equal(page('.mt-clues div').last().text(), '共同頻道Learning');
   assert.equal(page('.mt-actions a').attr('href'), '/viewer/compare/icon-friend?genre=Music');
   assert.match(load(candidateCard(candidate, 'viewer', 'en', true))('.mt-clues').text(), /Music · Education/);

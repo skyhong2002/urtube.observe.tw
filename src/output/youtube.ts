@@ -568,7 +568,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .in-mix{display:flex;gap:4px}.in-mix>div{flex-basis:0;min-width:0}.in-mix i{background:var(--data);border-radius:6px;display:block;height:44px}.in-mix span{color:var(--ink-2);display:block;font-size:14px;line-height:1.4;margin-top:6px;overflow-wrap:anywhere}.in-mix b{color:var(--ink);display:block}
   .in-faces{display:grid;gap:12px}.in-faces>div{align-items:center;display:flex;gap:14px}.in-faces :is(img,.yt-channel-avatar){background:var(--raised);border-radius:50%;display:grid;height:44px;object-fit:cover;place-items:center;width:44px}.in-faces small{color:var(--ink-2);display:block;font-size:14px}
   @media(max-width:700px){.in-answer{gap:16px;grid-template-columns:minmax(0,1fr);padding:26px 0}.in-mix{display:grid;gap:8px}.in-mix>div{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 130px}.in-mix i{height:16px;width:var(--w)}.in-mix span{margin:0}.in-mix b{display:inline}}
-  .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
+  .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>:is(summary,h3){font-size:15px;font-weight:650}.yt-secondary>h3{margin:16px 0 8px}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
   .yt-recap-save:not([hidden]){align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:20px 32px;grid-template-columns:minmax(0,230px) minmax(0,1fr);margin-top:14px;padding:22px}.yt-recap-save canvas{border:1px solid var(--line-strong);border-radius:12px;height:auto;width:100%}.yt-recap-save h2{font-size:22px;margin:0 0 6px}.yt-recap-save p{color:var(--ink-2);font-size:14px;margin:0 0 16px;max-width:460px}@media(max-width:560px){.yt-recap-save:not([hidden]){grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.yt-recap-save canvas{max-width:240px}}
   .yt-recap-still{border-radius:14px;display:block;height:auto;margin-top:20px;max-width:380px;object-fit:cover;width:100%}
   .yt-recap-cover{align-items:end;display:flex;gap:3px;height:96px;margin:22px -26px -24px}.yt-recap-cover i{background:#ffffff38;border-radius:3px 3px 0 0;flex:1 1 0;min-width:1px}
@@ -577,6 +577,11 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--data);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i.partial{opacity:.45}.yt-hero-trend-bars i:hover{background:var(--data-hover)}
   .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:13px;gap:4px 10px;justify-content:space-between;margin-top:6px}.yt-hero-trend-axis span:nth-child(odd){white-space:nowrap}.yt-hero-trend-axis span:nth-child(2){text-align:center}@media(max-width:480px){.yt-hero-trend-axis{flex-wrap:wrap}.yt-hero-trend-axis span:nth-child(2){flex-basis:100%;order:1;text-align:left}}
   .yt-hero-stats{display:grid;gap:14px 20px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}.yt-hero-stats .yt-stat span{font-weight:500;letter-spacing:0;text-transform:none}
+  .yt-dashboard-content .yt-hero{background:radial-gradient(120% 150% at 100% 0,#4b2f7c 0,#2d2257 42%,#17142a 88%);border:1px solid #4d4187;border-radius:22px;margin-top:14px;padding:24px}
+  .yt-hero :is(.yt-hero-figure>span,.yt-hero-lately,.yt-stat span,.yt-hero-trend-axis,.yt-hero-foot,.yt-hero-foot summary,.yt-hero-figure strong em){color:#d8d2ee}.yt-hero-trend-bars{border-color:#6a5da8}.yt-hero-trend-bars i,.yt-hero-trend-bars i:hover{background:#d9ceff}
+  .yt-hero .yt-highlight{background:rgba(13,13,12,.42);border-color:#51468a}.yt-hero .yt-highlight small,.yt-hero .yt-highlight span span{color:#d8d2ee}.yt-highlight img.wide{aspect-ratio:16/9;border-radius:8px;flex-basis:84px;height:auto;width:84px}
+  .yt-highlight strong{-webkit-box-orient:vertical;-webkit-line-clamp:2;display:-webkit-box;overflow:hidden}
+  @media(max-width:560px){.yt-dashboard-content .yt-hero{border-radius:16px;padding:18px 16px}}
   .yt-hero-foot{color:var(--muted);font-size:14px;margin-top:10px}
   .yt-finding{color:var(--ink-2);font-size:15px;margin:-6px 0 16px}.yt-finding strong{color:var(--ink)}
   .yt-chart-max{color:var(--muted);font-size:13px;margin-bottom:4px}
@@ -663,7 +668,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-taxonomy{display:block}.yt-taxonomy>section{margin-top:18px}
   .yt-topic-list{display:grid;gap:12px}
   .yt-topic{background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
-  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:104px minmax(0,1fr) 158px}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:var(--data);border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
+  .yt-topic{align-items:center;display:grid;gap:2px 14px;grid-template-columns:minmax(104px,190px) minmax(0,1fr) 158px}.yt-topic strong{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.yt-topic-track{background:var(--raised);border-radius:99px;height:8px}.yt-topic-track i{background:var(--data);border-radius:99px;display:block;height:100%}.yt-topic>span:last-child{font-variant-numeric:tabular-nums;text-align:right}
   .yt-topics-pair{display:grid;gap:0 48px}
   .yt-topic span{color:var(--muted);font-size:13px}
   .yt-keywords{align-content:center;align-items:center;display:flex;flex-wrap:wrap;gap:8px 14px;justify-content:center;min-height:190px;padding:8px}
@@ -693,11 +698,12 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-recap-figure>strong{-webkit-box-orient:vertical;-webkit-line-clamp:3;display:-webkit-box;overflow:hidden;font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 8px;overflow-wrap:anywhere;padding-bottom:.14em}.yt-recap-chapter h2.eyebrow{color:var(--ink-2);font-size:14px;font-weight:600;letter-spacing:0;margin:0;text-transform:none}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
   .yt-recap-grid .yt-recap-chapter.section.is-lead{background:radial-gradient(120% 160% at 100% 0,#7a3fa8 0,#5b3ea3 38%,#2c2250 78%);border-color:#6b55b8;padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
   .yt-recap-thumb{display:block;height:210px;margin:-22px -22px 20px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
+  .yt-recap-grid .yt-recap-chapter.section:not(.is-lead,:has(.yt-recap-avatar,.yt-recap-thumb)){justify-content:flex-start}
   .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:24px;height:64px;object-fit:cover;place-items:center;width:64px}
   @media(min-width:900px){
     .yt-hero{align-items:end;display:grid;gap:14px 64px;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}
     .yt-hero-trend{margin-top:0}
-    .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-hero>.yt-highlights{margin-top:14px}.yt-highlights{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .yt-hero-foot,.yt-hero>.yt-highlights{grid-column:1/-1;margin-top:0}.yt-hero>.yt-highlights{margin-top:14px}.yt-highlights{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
     .yt-topics-pair{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
     [id=when] [data-evidence][open]{align-items:start;display:grid;gap:0 56px;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}[id=when] [data-evidence]>:is(summary,.yt-secondary){grid-column:1/-1}
     .yt-rhythm-clock svg{max-width:320px}
@@ -1017,9 +1023,12 @@ export function youtubeDashboardPage(
     zh ? `占已分類時間 ${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}%` : `${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}% of classified time`) : '';
   const hourHighlight = peakHour?.estimatedWatchSeconds ? highlight(`${insightsHref}#when`, zh ? '最常看的時段' : 'Favorite hour', t.hourRange(peakHour.hour),
     zh ? `這個時段共 ${hoursText(peakHour.estimatedWatchSeconds, t)}` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour`) : '';
+  const topVideo = [...data.topVideos].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds).find((video) => video.videoId && video.thumbnailUrl);
   const highlights = [
     byTime ? highlight(byTime.channelId ? `/channel/${byTime.channelId}` : `${insightsHref}#sources`, zh ? '看最久的頻道' : 'Most watched channel', byTime.name,
       `${hoursText(byTime.estimatedWatchSeconds, t)} · ${t.plays(byTime.watches)}`, channelAvatar(byTime)) : '',
+    topVideo ? highlight(`https://www.youtube.com/watch?v=${encodeURIComponent(topVideo.videoId ?? '')}`, zh ? '看最久的影片' : 'Most watched video', topVideo.title,
+      `${hoursText(topVideo.estimatedWatchSeconds, t)} · ${t.plays(topVideo.watches)}`, `<img class="wide" src="${html(topVideo.thumbnailUrl ?? '')}" alt="" loading="lazy">`) : '',
     topicHighlight, hourHighlight,
   ].join('');
   const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);
@@ -1166,7 +1175,7 @@ export function youtubeDashboardPage(
     </section>` : '';
   // Insights answers three questions; the bar stays in reach so nobody has to
   // scroll through one long page to find theirs.
-  const secondary = (title: string, body: string) => body ? `<details class="yt-secondary"><summary>${title}</summary>${body}</details>` : '';
+  const secondary = (title: string, body: string) => body ? `<section class="yt-secondary"><h3>${title}</h3>${body}</section>` : '';
   const chapters: { id: string; title: string; question: string; body: string }[] = page !== 'insights' ? [] : [
     { id: 'when', title: zh ? '時間' : 'Time', question: zh ? '什麼時候看、看多久' : 'When you watch, and for how long',
       body: rhythmSection(data, t, options.viewerOwns) + shortFormSection(data, t, options.shortFormVariant) + secondary(t.lengthMix, distribution) },
@@ -1206,12 +1215,13 @@ export function youtubeDashboardPage(
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
     : ''
-      + answer('interests', zh ? '主要在看什麼？' : 'What gets watched most?', topicLead ? (zh ? `最多時間花在 <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>，占 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Mostly <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>, ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of watch time.`) : '', mix, evolution + more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
+      + answer('interests', zh ? '主要在看什麼？' : 'What gets watched most?', topicLead ? (zh ? `最多時間花在 <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>，占 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Mostly <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>, ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of watch time.`) : '', mix, more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
         `<p class="in-missing">${zh ? '影片主題還在分析，完成後會自動出現。' : 'Video topics are still being analyzed and appear on their own.'}</p>`)
       + answer('when', zh ? '什麼時候看？' : 'When?', peakHour?.estimatedWatchSeconds ? (zh ? `最常在 <b>${t.hourRange(peakHour.hour)}</b>，${evening}% 的時間在晚上六點後。` : `Mostly <b>${t.hourRange(peakHour.hour)}</b>; ${evening}% is after 6 pm.`) : '', day, more(zh ? '時段、趨勢與影片長度' : 'Hours, trend and video length', evidence.when ?? ''),
         hoursReliable ? '' : `<p class="in-missing">${zh ? '這批紀錄大多只有日期，沒有時間。' : 'Most of these records have a date but no time.'}</p>${options.viewerOwns ? `<a class="btn" href="/account#account-takeout">${zh ? '匯入 Takeout 補上時間' : 'Add times with Takeout'}</a>` : ''}`)
       + answer('sources', zh ? '看的是哪種頻道？' : 'What kind of channels?', byTime ? (zh ? `看最久的是 <b>${html(byTime.name)}</b>${options.contentLead ? `；${share(options.contentLead.share)} 的時間在「${html(t.tagGroups[options.contentLead.key])}」類型的頻道` : ''}。` : `<b>${html(byTime.name)}</b> leads${options.contentLead ? `; ${share(options.contentLead.share)} of watch time is on “${html(t.tagGroups[options.contentLead.key])}” channels` : ''}.`) : '', faces, more(zh ? '近期熱度、頻道分類與規模' : 'Recent heat, channel labels and size', evidence.sources ?? ''))
       + (changed ? answer('changed', zh ? '最近有什麼變了？<span class="in-fixed">固定比較最近 28 天與再前 28 天</span>' : 'What changed lately?<span class="in-fixed">Always the last 28 days against the 28 before</span>', changed, slope, more(zh ? `全部 ${moves.length} 項變化` : `All ${moves.length} changes`, options.shiftsHtml ?? '')) : '')
+      + evolution
       + `<script>(()=>{const open=()=>{const target=document.getElementById(location.hash.slice(1));if(!target?.matches('.in-answer'))return;const box=target.querySelector('[data-evidence]');if(box)box.open=true;target.scrollIntoView()};addEventListener('hashchange',open,{signal:window.urtubePageController?.signal});document.readyState==='loading'?addEventListener('DOMContentLoaded',open,{once:true}):open()})();</script>`;
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t, options.archiveEmpty);

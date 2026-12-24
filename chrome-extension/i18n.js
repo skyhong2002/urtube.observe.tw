@@ -7,7 +7,7 @@ const urtubeZh = (navigator.language || '').toLowerCase().startsWith('zh');
 // The narrow popup presents status and next steps as separate sentences for easier scanning.
 const urtubeT = urtubeZh ? {
   pendingSafe: (count) => `有 ${count} 筆觀看時間還沒送出，都保存在這個瀏覽器，重新連接後會自動送出。`,
-  connect: '連接 urtube', reconnect: '重新連接 urtube', ready: '觀看紀錄已同步。', pendingSync: '已連接 urtube，可以開始同步。', syncing: '正在同步', scanning: '正在掃描觀看紀錄',
+  connect: '連接 urtube', reconnect: '重新連接 urtube', ready: '觀看紀錄已同步。', readyAt: (time) => `${time} 已同步`, pendingSync: '已連接 urtube，可以開始同步。', syncing: '正在同步', scanning: '正在掃描觀看紀錄',
   invalidEndpoint: '請填寫 urtube 的完整擷取網址。', invalidToken: '請輸入至少 32 個字元的連線碼。', saving: '正在儲存…',
   paused: '觀看時間記錄已暫停',
   active: '正在記錄觀看時間',
@@ -44,7 +44,7 @@ const urtubeT = urtubeZh ? {
   updateAvailable: (v) => `有新版 v${v} 可用，查看更新方式`,
 } : {
   pendingSafe: (count) => `${count} watch-time records are waiting. They are kept in this browser and sent once you reconnect.`,
-  connect: 'Connect to urtube', reconnect: 'Reconnect to urtube', ready: 'Your watch history is up to date.', pendingSync: 'Connected to urtube and ready to sync.', syncing: 'Syncing', scanning: 'Scanning watch history',
+  connect: 'Connect to urtube', reconnect: 'Reconnect to urtube', ready: 'Your watch history is up to date.', readyAt: (time) => `Up to date · ${time}`, pendingSync: 'Connected to urtube and ready to sync.', syncing: 'Syncing', scanning: 'Scanning watch history',
   invalidEndpoint: 'Enter the full urtube capture URL.', invalidToken: 'Enter a connection code of at least 32 characters.', saving: 'Saving…',
   paused: 'Watch-time recording paused',
   active: 'Recording watch time',
@@ -84,7 +84,7 @@ const urtubeT = urtubeZh ? {
 // Static zh overrides: keys match data-i18n attributes in popup/options HTML.
 if (urtubeZh) {
   const staticZh = {
-    popupTitle: 'urtube · YouTube 擷取',
+    popupTitle: 'urtube YouTube Capture',
     advanced: '進階連線設定',
     openDashboard: '打開我的儀表板',
     detailsLabel: '詳細狀態',
@@ -98,8 +98,8 @@ if (urtubeZh) {
     rescanAll: urtubeT.rescanAll,
     settings: '設定',
     scanHelp: '立即同步會檢查新增紀錄。重新掃描會再次檢查全部歷史紀錄。',
-    optionsTitle: 'urtube YouTube 擷取設定',
-    optionsHeader: 'urtube YouTube 擷取',
+    optionsTitle: 'urtube YouTube Capture 設定',
+    optionsHeader: 'urtube YouTube Capture',
     optionsSub: '私人連線設定',
     endpointLabel: '伺服器網址',
     tokenLabel: '連線碼',

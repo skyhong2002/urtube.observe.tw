@@ -4,11 +4,11 @@ import { html } from './pages.js';
 import { processingMonitor } from './processing-monitor.js';
 
 export const v3ProcessingStyles = `
-.yt-v3-processing{background:rgba(250,178,25,.07);border:1px solid rgba(250,178,25,.28);border-radius:12px;margin:0 0 18px;padding:14px 16px}
+.yt-v3-processing{background:var(--raised);border:1px solid var(--line);border-radius:12px;margin:0 0 18px;padding:14px 16px}
 .yt-v3-processing header{align-items:baseline;display:flex;flex-wrap:wrap;gap:6px 14px}
 .yt-v3-processing strong{color:var(--ink);font-size:14px}.yt-v3-processing header span{color:var(--muted);font-size:13px}
 .yt-v3-processing p{color:var(--ink-2);font-size:14px;line-height:1.55;margin:8px 0 0}
-.yt-v3-processing progress{accent-color:#e7ae35;display:block;height:6px;margin-top:8px;width:100%}
+.yt-v3-processing progress{accent-color:var(--data);display:block;height:6px;margin-top:8px;width:100%}
 .yt-monitor-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.yt-monitor-controls button{background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;color:var(--ink);cursor:pointer;font:inherit;padding:8px 12px;min-height:44px}.yt-monitor-controls span{color:var(--muted);font-size:13px}.yt-monitor-genres{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2fr);gap:6px 14px;font-size:14px}.yt-monitor-genres dd{margin:0;color:var(--ink-2)}.yt-monitor-error{overflow-wrap:anywhere}.yt-processing-monitor details{margin-top:12px}.yt-processing-monitor summary{cursor:pointer;font-size:14px}
 [data-processing-live] [data-v3-static]{display:none}.yt-pipeline-stage{border-top:1px solid var(--line);padding:8px 0;min-width:0}.yt-pipeline-stage h3{font-size:14px;margin:0}.yt-pipeline-stage p{font-size:13px}.yt-pipeline-stage progress{height:5px;margin-top:5px}.yt-pipeline-stage p{margin:4px 0 0}.yt-pipeline-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.yt-pipeline-heading h3{font-size:14px}.yt-pipeline-heading span{font-size:13px;color:var(--muted)}.yt-processing-monitor [data-monitor-content]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}.yt-monitor-details{grid-column:1/-1}.yt-monitor-controls{margin-top:4px}.yt-monitor-details h3{font-size:14px}@media(max-width:900px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:minmax(0,1fr)}}
 .yt-v3-processing a{color:var(--ink);font-weight:600}

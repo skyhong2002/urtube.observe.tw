@@ -203,7 +203,11 @@ function openEditor(kind, topic) {
   $('form-error').textContent = ''; $('choices').replaceChildren();
   const checked = kind === 'interests' ? state.preferences.genres : topic?.genres || [];
   const options = kind === 'interests' ? state.genres : state.preferences.genres;
-  options.forEach(genre => {
+  // What a video is about, then the form it takes.
+  const formats = options.filter(genre => ['Streaming', 'Podcast'].includes(genre));
+  const subjects = options.filter(genre => !formats.includes(genre));
+  [...subjects, ...formats].forEach(genre => {
+    if (formats.length && subjects.length && (genre === subjects[0] || genre === formats[0])) $('choices').append(element('p', genre === formats[0] ? t('形式', 'Format') : t('主題', 'Subject'), 'choice-group'));
     const label = element('label'), input = document.createElement('input'); input.type = 'checkbox'; input.value = genre; input.checked = checked.includes(genre); input.onchange = count;
     label.append(input, document.createTextNode(genreName(genre)));
     if (genre === 'Politic') label.append(element('small', t('依觀看內容分類，不代表個人立場。', 'Describes viewing topics, not personal political views.'))); $('choices').append(label);

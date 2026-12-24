@@ -1,5 +1,5 @@
 import { GENRES, type Genre, type Profile } from '../matching-v3/model.js';
-import { genreLabels } from './genre-labels.js';
+import { genreLabels, genreNames } from './genre-labels.js';
 import { html } from './pages.js';
 import type { Lang } from './i18n.js';
 import { isVisibleKeyword } from './keyword-display.js';
@@ -35,7 +35,7 @@ export function v3DashboardSection(profile: Profile | null, options: {
     : `Based on up to ${options.backfillVideoLimit.toLocaleString('en')} recent videos, independently of the date filter above. Videos may belong to multiple categories.`;
   const cloud = (genre: Genre) => {
     const counts = new Map<string, number>();
-    const categoryNames = [genre, genreLabels('zh')[genre], genreLabels('en')[genre]];
+    const categoryNames = genreNames(genre);
     for (const cluster of current?.genres[genre]?.clusters ?? []) for (const tag of cluster.tags) {
       if (!isVisibleKeyword(tag.text, categoryNames)) continue;
       const count = tag.count - tag.generatedCount;

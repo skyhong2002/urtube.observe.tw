@@ -93,8 +93,11 @@ async function render() {
   connect.hidden = !needsConnection;
   connect.textContent = configured ? urtubeT.reconnect : urtubeT.connect;
   // Neither can work until the account is connected again.
-  sync.hidden = !configured || needsConnection;
-  historyButton.hidden = !configured || needsConnection;
+  // One stop for one job: a scan this sync started ends with the sync, and
+  // neither can start while the other runs.
+  const ownScan = lifelogRunning && running && Boolean(history.parentSyncId) && history.parentSyncId === lifelog.syncId;
+  sync.hidden = !configured || needsConnection || (running && !lifelogRunning);
+  historyButton.hidden = !configured || needsConnection || (lifelogRunning && !running) || ownScan;
   // Preserve both independent cancel actions when a history scan and sync overlap.
   // Red invites a press, so it never sits on Cancel.
   historyButton.classList.toggle('secondary', true);
@@ -118,7 +121,7 @@ async function render() {
     : running ? urtubeT.scanning + ' · ' + document.querySelector('#history-state').textContent
     : failed ? (error.textContent ? '' : urtubeT.syncFailed)
     : !settings.enabled ? urtubeT.paused
-    : lifelog.state === 'complete' ? urtubeT.ready : urtubeT.pendingSync;
+    : lifelog.state === 'complete' ? lifelog.lastSuccessAt ? urtubeT.readyAt(new Date(lifelog.lastSuccessAt).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : urtubeT.ready : urtubeT.pendingSync;
 }
 
 async function runAction(statusKey, start, cancel) {

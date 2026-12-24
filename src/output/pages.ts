@@ -105,7 +105,7 @@ const styles = `
   [data-navigation-status]:not(:empty){padding:8px 12px}
   code{background:var(--raised);border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(12px,.92em);padding:1px 5px}
 
-  .site-header{align-items:center;display:flex;gap:24px;justify-content:space-between;padding:18px max(22px,calc((100% - 1180px)/2))}
+  .site-header{align-items:center;display:flex;gap:24px;justify-content:space-between;padding:18px max(22px,calc((100% - 1180px)/2 + 22px))}
   .site-brand{align-items:center;color:var(--ink);display:flex;flex:0 0 auto;gap:11px;min-height:44px;text-decoration:none}
   .site-brand svg{display:block;height:30px;width:30px}
   .site-brand strong{font-size:15px;letter-spacing:.01em}

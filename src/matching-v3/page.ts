@@ -29,6 +29,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
 .mv-editor-body{overflow:auto;padding:20px 20px 4px}.mv-editor h2{font-size:21px;margin:0 0 12px}
 .mv-editor .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0}
 .mv-editor .choices label{align-items:center;border:1px solid var(--line-strong);border-radius:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;min-height:48px;padding:10px;overflow-wrap:anywhere;cursor:pointer}
+.mv-editor .choices .choice-group{color:var(--ink-2);font-size:14px;font-weight:650;grid-column:1/-1;margin:4px 0 0}
 .mv-editor .choices label:has(:checked){background:var(--ink);color:var(--bg)}.mv-editor input[type=checkbox]{accent-color:var(--bg);width:18px;height:18px;margin:0}
 .mv-editor .actions{border-top:1px solid var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom));justify-content:flex-end;align-items:center}
 .mv-editor #selection-count{margin:0 auto 0 0;font-size:14px}.mv-editor .small{font-size:14px;overflow-wrap:anywhere}.mv-editor .choices small{grid-column:1/-1;font-size:13px}

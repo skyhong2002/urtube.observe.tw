@@ -298,11 +298,11 @@ test('the import shows what arrived, for how long, and what runs next', () => {
     const user = registry.createUser('journey', 'Journey');
     const now = Date.now();
     // Every state is derived from a stored scan, as the page does.
-    const page = (scan: Partial<YoutubeProgressImportRow> | null, input: { received?: number; crystal?: RegistryMatchingCrystal } = {}) => {
+    const page = (scan: Partial<YoutubeProgressImportRow> | null, input: { received?: number; crystal?: RegistryMatchingCrystal; imported?: boolean } = {}) => {
       const latestScan: YoutubeProgressImportRow | null = scan && { scanId: 'journey', observedAt: new Date(now - 12 * 60_000).toISOString(), startedAt: new Date(now).toISOString(),
         completedAt: new Date(now).toISOString(), mode: 'full', videos: 0, passes: 1, endReason: null, oldestWatchedAt: null, newestWatchedAt: null, error: null, landedUrl: null, ...scan };
       const $ = load(guidedOnboardingPage(user, guidedOnboardingState({ user, watchEvents: input.received ?? 1234, processing: idleProcessing,
-        dimensions: registry.matchingDimensionsFor(user), matchingCrystal: input.crystal ?? null, latestScan }), 'zh'));
+        dimensions: registry.matchingDimensionsFor(user), matchingCrystal: input.crystal ?? null, latestScan, imported: input.imported }), 'zh'));
       const text = (status: string) => $(`.go-status .${status} > div > strong`).toArray().map((el) => $(el).text());
       return { $, title: $('.go-card h2').first().text(), step: $('.go-progress .current').text(), all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
     };
@@ -331,14 +331,58 @@ test('the import shows what arrived, for how long, and what runs next', () => {
         ['匯入還沒完成', '匯入紀錄', ['擴充功能已連接'], ['上次讀取沒有完成']], endReason);
       visibleAlways(stopped);
       // An update only runs after a full scan, so its failure takes nothing back.
-      const update = page({ endReason, mode: 'incremental' });
+      const update = page({ endReason, mode: 'incremental' }, { imported: true });
       assert.deepEqual([update.title, update.step, update.done, update.stopped],
         ['觀看紀錄已匯入', '資料分析', ['擴充功能已連接', '觀看紀錄已匯入'], ['最近一次更新沒有完成']], endReason);
       visibleAlways(update);
     }
+    // The mode is stored only when a scan ends, so these are told apart by the
+    // earlier full read alone: updating, and a browser closed during an update.
+    const updating = page({ ...open, mode: null }, { imported: true });
+    assert.deepEqual([updating.title, updating.step, updating.done, updating.current, updating.stopped],
+      ['觀看紀錄已匯入', '資料分析', ['擴充功能已連接', '觀看紀錄已匯入'], ['正在更新最近的紀錄', '分析主題與配對'], []]);
+    const longAgo = { ...open, mode: null, observedAt: new Date(now - 90 * 60_000).toISOString() };
+    const cutOff = page(longAgo, { imported: true });
+    assert.deepEqual([cutOff.title, cutOff.step, cutOff.stopped], ['觀看紀錄已匯入', '資料分析', ['最近一次更新沒有完成']]);
+    const firstCutOff = page(longAgo);
+    assert.deepEqual([firstCutOff.title, firstCutOff.step, firstCutOff.stopped], ['匯入還沒完成', '匯入紀錄', ['上次讀取沒有完成']]);
+    assert.match(firstCutOff.all, /超過一小時沒有回報/);
     assert.equal(page({ endReason: 'no-content' }, { received: 0 }).title, '還沒有找到紀錄');
     const crystal = eligibleCrystal();
     assert.match(page(open, { crystal }).$('.go-note[role=status]').text(), /還在讀取紀錄/);
-    assert.equal(page({ endReason: 'history-start' }, { crystal }).$('.go-note[role=status]').length, 0);
+    assert.match(page({ endReason: 'stalled' }, { crystal }).$('.go-note[role=status]').text(), /上次讀取沒有完成/);
+    for (const [scan, imported] of [[{ endReason: 'history-start' }, true], [open, true], [{ endReason: 'stalled' }, true]] as const) {
+      assert.equal(page(scan, { crystal, imported }).$('.go-note[role=status]').length, 0, 'an update never interrupts the sharing step');
+    }
+  } finally { registry.close(); }
+});
+
+test('the onboarding page reads coverage once, and only the page does', async () => {
+  const registry = new UserRegistry(':memory:');
+  const app = createApp(registry);
+  try {
+    const user = registry.createUser('coverage', 'Coverage');
+    const repository = registry.repositoryFor(user);
+    const now = Date.now();
+    const scan = (scanId: string, minutesAgo: number, endReason: 'history-start' | null) => repository.ingestYoutubeProgress({
+      scanId, observedAt: new Date(now - minutesAgo * 60_000).toISOString(), items: [], complete: Boolean(endReason),
+      ...(endReason ? { summary: { mode: 'full', videos: 1, passes: 1, endReason, oldestWatchedAt: null, newestWatchedAt: null, error: null, landedUrl: null } } : {}),
+    } as Parameters<typeof repository.ingestYoutubeProgress>[0]);
+    repository.ingestYoutubeArchive({ archiveHash: 'coverage', source: 'takeout', searches: [], watches: [{ eventId: 'coverage-1', videoId: 'COVERAGE001', title: 'Synthetic',
+      url: 'https://www.youtube.com/watch?v=COVERAGE001', channelTitle: 'Synthetic', channelUrl: null, channelId: null, watchedAt: '2026-09-01T04:00:00.000Z', actualWatchedSeconds: null, activityType: 'video' }] });
+    const headers = { cookie: `urtube_session=${registry.createSession(user)}` };
+    const title = async () => load(await (await app.request('/onboarding?lang=zh', { headers })).text())('.go-card h2').first().text();
+    scan('first-scan-0001', 5, null);
+    assert.equal(await title(), '正在匯入觀看紀錄');
+    scan('first-scan-0001', 5, 'history-start');
+    scan('second-scan-001', 1, null);
+    assert.equal(await title(), '觀看紀錄已匯入');
+    let reads = 0;
+    const shared = registry.repositoryFor(user), original = shared.youtubeHistoryCoverage.bind(shared);
+    shared.youtubeHistoryCoverage = () => { reads++; return original(); };
+    await app.request('/onboarding', { headers });
+    assert.equal(reads, 1);
+    await app.request('/onboarding/finish', { method: 'POST', headers });
+    assert.equal(reads, 1, 'submitting reads nothing extra');
   } finally { registry.close(); }
 });

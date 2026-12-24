@@ -8,7 +8,7 @@ import { html, primaryNav, shell } from './pages.js';
 import { processingVisibilitySetting } from './processing-visibility.js';
 import { v3ProcessingNotice, v3ProcessingStyles } from './v3-processing.js';
 import type { V3ProcessingStatus } from '../youtube/v3-processing.js';
-import { collectionNotice, collectionStyles, discoveryExample, publicContents, sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
+import { collectionBrief, collectionNotice, collectionStyles, discoveryExample, publicContents, sharingPreview, sharingPreviewScript, sharingPreviewStyles } from './sharing-preview.js';
 import { config } from '../config.js';
 import { archiveLimitLabel } from '../takeout-upload.js';
 import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.js';
@@ -125,7 +125,7 @@ function signupPreparation(lang: Lang): string {
   return `<section class="ob-prep" id="import-methods" aria-labelledby="signup-prep"><h2 id="signup-prep">${zh ? '開始前先知道' : 'Before you start'}</h2><p>${zh ? '登入後選一種方式匯入 YouTube 觀看紀錄，兩種都可以使用。' : 'After signing in, choose how to import your YouTube watch history. You can use both.'}</p>
     <div class="ob-methods">${methods.map(([title, tag, items]) => `<article class="ob-method"><h3>${title}</h3><span class="ob-method-tag">${tag}</span><ul>${items.map(item => `<li>${item}</li>`).join('')}</ul></article>`).join('')}</div>
     <p class="ob-phone">${zh ? '<strong>用手機？</strong>可以先在手機申請 Google Takeout 匯出，檔案準備好時 Google 會寄信通知。安裝擴充功能和上傳較大的 ZIP 在電腦上比較方便；之後在電腦用同一個 Google 帳號登入即可繼續。' : '<strong>On a phone?</strong> You can request your Google Takeout export now; Google emails you when the ZIP is ready. Installing the extension and uploading a large ZIP are easiest on a computer, where you can sign in later with the same Google account.'}</p>
-    <ul class="ob-checklist">${checklist.map(item => `<li><span>${item}</span></li>`).join('')}</ul>
+    <details class="ob-more"><summary>${zh ? '匯入時間、隱私與刪除' : 'Import time, privacy and deletion'}</summary><ul class="ob-checklist">${checklist.map(item => `<li><span>${item}</span></li>`).join('')}</ul></details>
     <a class="ob-privacy-link" href="/privacy">${zh ? '閱讀資料與隱私說明 →' : 'Read how we handle your data →'}</a></section>`;
 }
 
@@ -137,7 +137,7 @@ export function signupStartPage(error = '', lang: Lang = 'en'): string {
   const body = `<style>${formStyles}${signupStartStyles}${collectionStyles}</style><div class="ob-start"><section class="ob-intro"><div class="eyebrow">${t.signupEyebrow}</div><h1>${t.signupTitle}</h1>
     <p>${t.signupStartPara}</p></section>
     <div class="ob-card">${error ? `<div class="ob-error" role="alert">${html(error)}</div>` : ''}
-    ${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p>${signupPrepSummary(lang)}${collectionNotice(lang)}</div>
+    ${googleButton(t.signinGoogle)}<p class="ob-google-note">${note}</p>${signupPrepSummary(lang)}${collectionBrief(lang)}</div>
     ${signupPreparation(lang)}</div>`;
   return shell(t.signupTitle, body, signupNav(lang), '', lang, '/signup');
 }
@@ -453,8 +453,10 @@ const guidedStyles = `
   .go-card .btn-row{margin-top:14px}.go-note{background:var(--raised);border-radius:10px;color:var(--ink-2);font-size:14px;margin:0 0 18px;padding:14px}.go-note.warn{color:#f5c95e}
   .go-live progress{accent-color:var(--ink);display:block;height:8px;width:100%}.go-live p{font-size:16px;margin:10px 0 16px}.go-live strong{color:var(--ink);font-variant-numeric:tabular-nums}.go-saved{list-style:none;margin:0 0 18px;padding:0}.go-saved li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}.go-saved strong{flex:0 0 96px}.go-saved span{color:var(--ink-2)}
   .go-narrow{display:none}@media(max-width:600px){.go-wide{display:none}.go-narrow{display:inline}}
+  @media(max-width:600px){.go-phone~.go-other{display:none}}
   .go-takeout .btn+.btn{margin-top:10px}
   .go-phone{display:none}@media(max-width:600px){.go-phone{background:var(--raised);border-radius:12px;display:grid;gap:10px;padding:14px}.go-phone~.btn-row .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-phone .btn{background:var(--accent);border-color:var(--accent);color:#fff;justify-self:start}}
+  .go-status .yt-v3-processing{background:none;border:0;margin:10px 0 0;padding:0}.go-status .yt-v3-processing header{display:none}
   .go-status{list-style:none;margin:16px 0;padding:0}.go-status li{display:grid;gap:14px;grid-template-columns:28px minmax(0,1fr);padding-bottom:20px;position:relative}.go-status li::before{background:var(--raised);border:2px solid var(--line-strong);border-radius:50%;content:'';height:24px;width:24px;z-index:1}.go-status li:not(:last-child)::after{background:var(--line-strong);bottom:0;content:'';left:13px;position:absolute;top:26px;width:2px}.go-status .done::before{align-content:center;background:#1c3a2b;border-color:#4f9c78;color:#a5e3c6;content:'✓';font-size:14px;font-weight:700;text-align:center}.go-status .stopped::before{align-content:center;border-color:#d9a441;color:#f5c95e;content:'!';font-size:13px;font-weight:700;text-align:center}.go-status .current::before{border-color:var(--data);border-top-color:transparent;animation:go-turn 1.2s linear infinite}.go-status strong{font-size:16px}.go-status p{color:var(--ink-2);margin:3px 0 0}.go-status p strong{color:var(--ink);font-size:inherit}.go-status .next strong{color:var(--ink-2);font-weight:600}@keyframes go-turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.go-status .current::before{animation:none;border-top-color:var(--data)}}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
@@ -466,13 +468,26 @@ const guidedStyles = `
   @media(max-width:600px){.go-methods{grid-template-columns:1fr}.go-methods .go-takeout{order:-1}.go-methods article .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-methods .go-takeout .go-request{background:var(--accent);border-color:var(--accent);color:#fff}.go-card{padding:16px}.go-page .ob-intro h1{font-size:26px}.go-progress{gap:4px}.go-methods article{padding:12px}}
 `;
 
-function guidedScanMessage(status: GuidedScanStatus, lang: Lang): string {
+function scanStopped(reason: string | null | undefined, lang: Lang): string {
+  const zh = lang === 'zh';
+  switch (reason) {
+    case 'time-limit': return zh ? '紀錄很多，這次讀到時間上限還沒讀完。' : 'There is a lot of history, and this read reached its time limit.';
+    case 'stalled': return zh ? 'YouTube 停止載入，但後面還有紀錄。' : 'YouTube stopped loading while more history was available.';
+    case 'segment-limit': return zh ? '紀錄很多，這次先讀完較新的部分。' : 'There is a lot of history; this read covered the newer part.';
+    case 'cancelled': return zh ? '這次讀取被停止了。' : 'This read was stopped.';
+    case 'no-receiver': return zh ? 'YouTube 紀錄分頁沒有回應，可能被關掉了。' : 'The YouTube History tab did not respond; it may have been closed.';
+    case 'abandoned': return zh ? '超過一小時沒有回報，瀏覽器或分頁可能關掉了。' : 'Nothing was reported for over an hour; the browser or tab may have been closed.';
+    default: return zh ? '讀取時發生錯誤。' : 'Something went wrong while reading.';
+  }
+}
+
+function guidedScanMessage(status: GuidedScanStatus, lang: Lang, reason?: string | null): string {
   const t = messages(lang);
   if (status === 'running') return t.onboardingScanRunning;
   if (status === 'history-paused') return t.onboardingScanPaused;
   if (status === 'signed-out') return t.onboardingScanSignedOut;
   if (status === 'empty') return t.onboardingScanEmpty;
-  if (status === 'retry') return t.onboardingScanRetry;
+  if (status === 'retry') return `${scanStopped(reason, lang)} ${t.onboardingScanRetry}`;
   return '';
 }
 
@@ -489,39 +504,42 @@ function journeySteps(active: number, lang: Lang): string {
 const scanFailed = (state: GuidedOnboardingState): boolean =>
   state.scanStatus !== null && state.scanStatus !== 'running';
 // A failed update leaves the history that was already imported.
-const importUnfinished = (state: GuidedOnboardingState): boolean => scanFailed(state) && !state.scan?.incremental;
+const importUnfinished = (state: GuidedOnboardingState): boolean => scanFailed(state) && !state.scan?.update;
+// Only a first import holds up the rest of the journey.
+const importRunning = (state: GuidedOnboardingState): boolean => state.scanStatus === 'running' && !state.scan?.update;
 
 // Said once for the heading and the list. Only a finished scan can call the
 // history imported: a Takeout upload may be one of several, and the extension
 // sends activity before it opens its first scan.
 function importTitle(state: GuidedOnboardingState, lang: Lang): string {
   const zh = lang === 'zh';
-  if (state.scanStatus === 'running') return zh ? '正在匯入觀看紀錄' : 'Importing your watch history';
+  if (importRunning(state)) return zh ? '正在匯入觀看紀錄' : 'Importing your watch history';
   if (importUnfinished(state)) return zh ? '匯入還沒完成' : 'The import has not finished';
   return state.scan ? messages(lang).onboardingProcessingTitle : zh ? '已收到觀看紀錄' : 'Watch history received';
 }
 
 // One list answers "is it working, how far, what next" from the first scan to
 // the finished analysis, using only what this account has already stored.
-function journeyStatus(state: GuidedOnboardingState, lang: Lang): string {
+function journeyStatus(state: GuidedOnboardingState, lang: Lang, analysis = ''): string {
   const zh = lang === 'zh';
   const number = (value: number) => value.toLocaleString(zh ? 'zh-TW' : 'en');
-  const running = state.scanStatus === 'running';
+  const running = importRunning(state);
   const received = state.received ?? 0;
   const minutes = state.scan ? Math.max(0, Math.floor((Date.now() - Date.parse(state.scan.startedAt)) / 60_000)) : 0;
   const count = received ? (zh ? `帳號裡目前有 <strong>${number(received)}</strong> 筆觀看` : `<strong>${number(received)}</strong> watches in your account so far`)
     : zh ? '還沒收到第一批紀錄' : 'No records received yet';
-  const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string) => `<li class="${status}"><div><strong>${title}</strong><p>${note}</p></div></li>`;
+  const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string, more = '') => `<li class="${status}"><div><strong>${title}</strong><p>${note}</p>${more}</div></li>`;
   // A Takeout upload has no extension behind it, so none is claimed.
   return `<ol class="go-status">${state.scan ? item('done', zh ? '擴充功能已連接' : 'Extension connected', zh ? '紀錄會傳到你的帳號，分享設定不變。' : 'Records go to your account. Your sharing settings stay as they are.') : ''}
     ${running
       ? item('current', zh ? '正在讀取 YouTube 紀錄' : 'Reading your YouTube history', `${count} · ${minutes < 1 ? (zh ? '剛開始' : 'just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}<br>${zh ? '紀錄多時可能要一小時。請讓電腦上的 YouTube 紀錄分頁開著。太久沒完成時，這裡會說明怎麼繼續。' : 'A long history can take up to an hour. Keep the YouTube History tab open on your computer. If it takes too long, this page explains how to continue.'}`)
       : importUnfinished(state)
-        ? item('stopped', zh ? '上次讀取沒有完成' : 'The last read did not finish', `${count}<br>${guidedScanMessage(state.scanStatus, lang)}`)
+        ? item('stopped', zh ? '上次讀取沒有完成' : 'The last read did not finish', `${count}<br>${guidedScanMessage(state.scanStatus, lang, state.scan?.reason)}`)
         : state.scan ? item('done', zh ? '觀看紀錄已匯入' : 'History imported', count)
-            + (scanFailed(state) ? item('stopped', zh ? '最近一次更新沒有完成' : 'The latest update did not finish', guidedScanMessage(state.scanStatus, lang)) : '')
+            + (state.scanStatus === 'running' ? item('current', zh ? '正在更新最近的紀錄' : 'Adding recent records', `${minutes < 1 ? (zh ? '剛開始' : 'Just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}`) : '')
+            + (scanFailed(state) ? item('stopped', zh ? '最近一次更新沒有完成' : 'The latest update did not finish', guidedScanMessage(state.scanStatus, lang, state.scan?.reason)) : '')
           : item('done', zh ? '已收到觀看紀錄' : 'History received', `${count}<br>${zh ? '如果還在匯入，新的紀錄會繼續加進來。' : 'If an import is still going, new records keep arriving.'}`)}
-    ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.')}</ol>`;
+    ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.', analysis)}</ol>`;
 }
 
 export function guidedOnboardingPage(
@@ -533,19 +551,19 @@ export function guidedOnboardingPage(
   const t = messages(lang);
   const dashboardHref = `/${user.handle}`;
   // Records may already be arriving, but importing is not done while a scan runs.
-  const progress = journeySteps(state.step === 'processing' && (state.scanStatus === 'running' || importUnfinished(state)) ? 2 : state.activeStep, lang);
+  const progress = journeySteps(state.step === 'processing' && (importRunning(state) || importUnfinished(state)) ? 2 : state.activeStep, lang);
   const provisional = state.provisional
     ? `<div class="go-note warn" data-processing-status>${t.onboardingProvisional}</div>` : '';
   let content: string;
   if (state.step === 'setup') {
-    const scan = guidedScanMessage(state.scanStatus, lang);
+    const scan = guidedScanMessage(state.scanStatus, lang, state.scan?.reason);
     const zh = lang === 'zh';
     const history = state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out' || state.scanStatus === 'empty';
     const fix = history ? `<a class="btn btn-primary" href="https://www.youtube.com/feed/history" target="_blank" rel="noopener noreferrer">${zh ? '開啟 YouTube 觀看紀錄' : 'Open YouTube History'}</a>` : '';
     const retry = state.scanStatus === 'retry';
     const refresh = `<a class="btn" href="/onboarding">${t.onboardingRefresh}</a>`;
     const facts = (rows: string[][]) => `<dl>${rows.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
-    const methods = `${collectionNotice(lang)}<div class="go-methods">
+    const methods = `<div class="go-methods">
       <article><h3>${zh ? 'Chrome 擴充功能' : 'Chrome extension'}<span class="go-wide">${zh ? '建議' : 'Recommended'}</span><span class="go-narrow">${zh ? '需要電腦' : 'Needs a computer'}</span></h3>
         ${facts(zh ? [['適合', '手邊有電腦版 Chrome'], ['需要', '第一次掃描，分頁要開著'], ['會得到', '現有紀錄，之後自動更新']] : [['Best if', 'You have desktop Chrome at hand'], ['Takes', 'One first scan with the tab open'], ['You get', 'Current history, then automatic updates']])}
         <a class="btn btn-primary" href="/extension-setup">${zh ? '安裝並連接' : 'Install and connect'}</a>
@@ -561,25 +579,24 @@ export function guidedOnboardingPage(
         <button class="btn go-carry" type="button" hidden>${zh ? '把上傳連結帶到電腦' : 'Take the upload link to a computer'}</button><p class="go-help" data-carried role="status"></p>
         <script>(()=>{const button=document.currentScript.parentElement.querySelector('.go-carry'),note=document.currentScript.parentElement.querySelector('[data-carried]'),url=location.origin+'/auth/google?next='+encodeURIComponent('/account#account-takeout');if(!matchMedia('(pointer:coarse),(max-width:600px)').matches||!navigator.share&&!navigator.clipboard)return;button.hidden=false;button.addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:'urtube',url});else{await navigator.clipboard.writeText(url);note.textContent=${JSON.stringify(zh ? '已複製。Google 寄信通知後，在電腦打開這個連結，用同一個 Google 帳號登入，就能上傳 ZIP。' : 'Copied. When Google emails you, open this link on a computer, sign in with the same Google account and upload the ZIP.')}}}catch(error){if(error?.name!=='AbortError')note.textContent=${JSON.stringify(zh ? '沒辦法複製。請在電腦打開：' : 'Could not copy. On a computer, open: ')}+url}})})()</script>
       </article>
-    </div>`;
+    </div>${collectionBrief(lang)}`;
     const running = state.scanStatus === 'running';
     const progressNote = running ? `<h2>${zh ? '正在匯入觀看紀錄' : 'Importing your watch history'}</h2>${journeyStatus(state, lang)}` : '';
     content = scan
       ? `${progressNote || `<h2>${state.scanStatus === 'history-paused' ? (zh ? 'YouTube 觀看紀錄已暫停' : 'YouTube history is paused') : state.scanStatus === 'signed-out' ? (zh ? 'YouTube 尚未登入' : 'Not signed in to YouTube') : state.scanStatus === 'retry' ? (zh ? '上次匯入中斷了' : 'The last import stopped') : (zh ? '還沒有找到紀錄' : 'No history found yet')}</h2>`}${running ? '' : `<div class="go-note warn" role="status">${scan}</div>`}
-          ${running ? '' : `<p class="go-phone">${zh ? '這些步驟要在裝了擴充功能的電腦上完成。用手機的話，可以改用 Google Takeout。' : 'These steps need the computer with the extension. On a phone, use Google Takeout instead.'} <a class="btn" href="/account#account-takeout">${zh ? '改用 Takeout' : 'Use Takeout'}</a></p>`}${running ? '' : `<details class="go-steps" open><summary>${zh ? '在電腦上繼續的步驟' : 'Steps to continue on a computer'}</summary><ol class="ob-steps">${history ? `<li>${state.scanStatus === 'history-paused' ? (zh ? '在 YouTube 紀錄頁開啟觀看紀錄' : 'Turn watch history on in YouTube History') : (zh ? '在 YouTube 登入要分析的 Google 帳號' : 'Sign in to YouTube with the account to analyze')}</li>` : ''}<li>${zh ? '在電腦版 Chrome 點工具列上的 urtube 圖示' : 'In desktop Chrome, click the urtube icon in the toolbar'}</li><li>${zh ? '在開啟的小視窗按「立即同步」，會從中斷處繼續' : 'In the window that opens, choose Sync now to continue where it stopped'}</li><li>${zh ? '找不到圖示或要求重新連接，就從下方重新連接' : 'No icon, or asked to reconnect? Reconnect below'}</li></ol></details><script>if(matchMedia('(max-width:600px)').matches)document.currentScript.previousElementSibling.open=false</script>`}<div class="btn-row">${retry ? `<a class="btn btn-primary" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>` : fix}${refresh}</div>
-          <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
+          ${running ? '' : `<p class="go-phone">${zh ? '這些步驟要在裝了擴充功能的電腦上完成。用手機的話，可以改用 Google Takeout。' : 'These steps need the computer with the extension. On a phone, use Google Takeout instead.'} <a class="btn" href="/account#account-takeout">${zh ? '改用 Takeout' : 'Use Takeout'}</a></p>`}${running ? '' : `<details class="go-steps" open><summary>${zh ? '在電腦上繼續的步驟' : 'Steps to continue on a computer'}</summary><ol class="ob-steps">${history ? `<li>${state.scanStatus === 'history-paused' ? (zh ? '在 YouTube 紀錄頁開啟觀看紀錄' : 'Turn watch history on in YouTube History') : (zh ? '在 YouTube 登入要分析的 Google 帳號' : 'Sign in to YouTube with the account to analyze')}</li>` : ''}<li>${zh ? '在裝了擴充功能的電腦上，按「重新連接並同步」' : 'On the computer with the extension, choose Reconnect and sync'}</li><li>${zh ? '按「連接擴充功能」，同步會自動開始' : 'Choose Connect extension; syncing starts on its own'}</li><li>${zh ? 'YouTube 分頁保持開著，直到這裡顯示完成' : 'Keep the YouTube tab open until this page says it is done'}</li></ol></details><script>if(matchMedia('(max-width:600px)').matches)document.currentScript.previousElementSibling.open=false</script>`}<div class="btn-row">${retry ? `<a class="btn btn-primary" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>` : running ? '' : `${fix}<a class="btn" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>`}${refresh}</div>
+          <details class="go-other"><summary>${zh ? '其他匯入方式' : 'Other ways to import'}</summary>${methods}</details>`
       : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
          <p>${zh ? '兩種方式都可以用。匯入不會改變你的分享設定。' : 'You can use both methods. Importing does not change what you share.'}</p>
          ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
     // Hiding processing notes must not hide what someone has to fix.
-    content = `<div${scanFailed(state) ? '' : ' data-processing-status'}><h2>${importTitle(state, lang)}</h2>${journeyStatus(state, lang)}</div>
-      ${notice || `<div class="go-note warn" data-processing-status>${t.onboardingMoreData}</div>`}
+    content = `<div${scanFailed(state) ? '' : ' data-processing-status'}><h2>${importTitle(state, lang)}</h2>${journeyStatus(state, lang, notice || `<div class="go-note" data-processing-status>${t.onboardingMoreData}</div>`)}</div>
       <div class="btn-row"><a class="btn btn-primary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>
       <details><summary>${lang === 'zh' ? '再匯入更多紀錄' : 'Import more history'}</summary><div class="btn-row"><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="/account#account-takeout">${lang === 'zh' ? '上傳 Takeout ZIP' : 'Upload a Takeout ZIP'}</a></div></details>`;
   } else if (state.step === 'consent') {
-    content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}${state.scanStatus === 'running' ? `<div class="go-note" role="status">${lang === 'zh' ? '擴充功能還在讀取紀錄，請讓 YouTube 紀錄分頁開著。這一步可以先做。' : 'The extension is still reading your history, so keep the YouTube History tab open. You can do this step meanwhile.'}</div>` : ''}
+    content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}${importUnfinished(state) ? `<div class="go-note" role="status">${lang === 'zh' ? '上次讀取沒有完成，已收到的紀錄都會保留。這一步可以先做，之後再同步。' : 'The last read did not finish; records already received are kept. You can do this step now and sync again later.'}</div>` : importRunning(state) ? `<div class="go-note" role="status">${lang === 'zh' ? '擴充功能還在讀取紀錄，請讓 YouTube 紀錄分頁開著。這一步可以先做。' : 'The extension is still reading your history, so keep the YouTube History tab open. You can do this step meanwhile.'}</div>` : ''}
       <p><a href="${dashboardHref}">${lang === 'zh' ? '先查看我的分析結果，再決定分享' : 'Review my results before choosing what to share'}</a></p>
       <form method="post" action="/onboarding/finish" class="ob-form">
         <input type="hidden" name="preferencesSubmitted" value="1">
@@ -593,14 +610,14 @@ export function guidedOnboardingPage(
   } else {
     const zh = lang === 'zh';
     const saved = (label: string, on: boolean, yes: string, no: string) => `<li><strong>${label}</strong><span>${on ? yes : no}</span></li>`;
-    content = `<h2>${t.onboardingCompleteTitle}</h2><p>${t.onboardingCompletePara}</p>
+    content = `<p>${t.onboardingCompletePara}</p>
       <ul class="go-saved">${saved(zh ? '個人頁面' : 'Profile', user.dashboardPublic, zh ? '公開，任何人都能看總覽與洞察' : 'Public: anyone can see Overview and Insights', zh ? '私人' : 'Private')}
         ${saved(zh ? '好友探索' : 'Friend discovery', user.matchingOptIn, zh ? '開啟，其他成員可以找到你' : 'On: members can find you', zh ? '關閉，其他成員找不到你' : 'Off: members cannot find you')}</ul>
       <div class="btn-row">${user.matchingOptIn ? `<a class="btn btn-primary" href="/matches">${t.onboardingOpenMatches}</a>` : ''}<a class="btn${user.matchingOptIn ? '' : ' btn-primary'}" href="${dashboardHref}">${t.onboardingOpenDashboard}</a><a class="btn" href="/account#settings-privacy">${zh ? '調整分享設定' : 'Change sharing'}</a></div>`;
   }
   const refresh = state.step === 'processing' || (state.step === 'setup' && state.scanStatus === 'running')
     ? '<script>setTimeout(()=>location.reload(),15000)</script>' : '';
-  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><div class="go-page"><section class="ob-intro"><h1>${t.onboardingTitle}</h1>${state.step === 'complete' ? '' : `<p>${t.onboardingPara}</p>`}</section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section></div>${refresh}`;
+  const body = `<style>${formStyles}${v3ProcessingStyles}${guidedStyles}${sharingPreviewStyles}</style><div class="go-page"><section class="ob-intro"><h1>${state.step === 'complete' ? t.onboardingCompleteTitle : t.onboardingTitle}</h1>${state.step === 'complete' ? '' : `<p>${t.onboardingPara}</p>`}</section>${progress}<section class="go-card">${content}${state.step === 'setup' || state.step === 'processing' ? `<p><a href="/account#settings-privacy">${t.onboardingSharingSettings}</a></p>` : ''}</section></div>${refresh}`;
   return shell(t.onboardingTitle, body, primaryNav(lang, {
     dashboardHref,
     languageHref: `/onboarding?lang=${lang === 'zh' ? 'en' : 'zh'}`,

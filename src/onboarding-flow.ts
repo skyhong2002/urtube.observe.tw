@@ -24,8 +24,8 @@ export interface GuidedOnboardingState {
   dimensions: MatchingDimensions;
   scanStatus: GuidedScanStatus;
   // What the extension has reported so far; the setup page shows progress.
-  // An incremental scan only runs once the whole history has been covered.
-  scan?: { videos: number | null; startedAt: string; incremental?: boolean } | null;
+  // update: the whole history was read before, so this scan only adds to it.
+  scan?: { videos: number | null; startedAt: string; update?: boolean; reason?: string | null } | null;
   // Watches already stored; the journey shows them as they arrive.
   received?: number;
 }
@@ -37,6 +37,8 @@ export interface GuidedOnboardingInput {
   dimensions: MatchingDimensions;
   matchingCrystal: RegistryMatchingCrystal | null;
   latestScan: YoutubeProgressImportRow | null;
+  // The whole history has been read once (youtubeHistoryCoverage).
+  imported?: boolean;
   now?: number;
 }
 
@@ -76,7 +78,8 @@ export function guidedOnboardingState(input: GuidedOnboardingInput): GuidedOnboa
     scanStatus: scanStatus(input.latestScan, input.watchEvents, input.now),
     received: input.watchEvents,
     // The scan's own start, as scanAbandoned uses; startedAt is when it was stored.
-    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.observedAt, incremental: input.latestScan.mode === 'incremental' } : null,
+    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.observedAt, update: input.imported ?? false,
+      reason: scanAbandoned(input.latestScan, input.now) ? 'abandoned' : input.latestScan.endReason } : null,
   };
   // Existing sharing preferences alone do not prove completion of this step.
   if (input.user.onboardingCompletedAt) {

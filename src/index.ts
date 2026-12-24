@@ -411,7 +411,9 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     ...state,
     v3Processing: v3DataFor(user).processing,
   });
-  const onboardingStateFor = (user: User): GuidedOnboardingState => {
+  // Only the page itself reads coverage: it tells an update of a finished
+  // import from a first import. Redirects and the form need no such wording.
+  const onboardingStateFor = (user: User, page = false): GuidedOnboardingState => {
     const repository = registry.repositoryFor(user);
     return guidedOnboardingState({
       user,
@@ -420,6 +422,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       dimensions: registry.matchingDimensionsFor(user),
       matchingCrystal: registry.matchingCrystalFor(user.handle),
       latestScan: repository.youtubeProgressImports(1)[0] ?? null,
+      imported: page && repository.youtubeHistoryCoverage() !== null,
     });
   };
   const onboardingDestinationFor = (user: User): string =>
@@ -975,7 +978,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     if (!me) return c.redirect('/auth/google?next=%2Fonboarding');
     c.header('Cache-Control', 'no-store');
     c.header('X-Robots-Tag', 'noindex');
-    return c.html(guidedOnboardingPage(me, onboardingStateFor(me), langOf(c), v3DataFor(me).processing));
+    return c.html(guidedOnboardingPage(me, onboardingStateFor(me, true), langOf(c), v3DataFor(me).processing));
   });
 
   app.post('/onboarding/finish', async (c) => {

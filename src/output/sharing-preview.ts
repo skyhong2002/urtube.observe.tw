@@ -18,6 +18,13 @@ export function publicContents(lang: Lang): string {
 
 // Said before anything is read, next to the button that starts it: searches
 // are more personal than watches, and "history" alone does not name them.
+// The full notice stands where records are handed over. Earlier steps say it in
+// one line, with the rest a tap away.
+export function collectionBrief(lang: Lang): string {
+  const zh = lang === 'zh';
+  return `<details class="sp-brief"><summary><span>${zh ? '會讀取<strong>觀看與搜尋紀錄</strong>，搜尋詞加密保存' : 'Reads <strong>watch and search history</strong>; search terms are encrypted'}</span></summary>${collectionNotice(lang)}</details>`;
+}
+
 export function collectionNotice(lang: Lang): string {
   const zh = lang === 'zh';
   return `<ul class="sp-collect"><li>${zh ? '會讀取你的 YouTube <strong>觀看紀錄與搜尋紀錄</strong>。' : 'urtube reads your YouTube <strong>watch history and search history</strong>.'}</li>
@@ -70,7 +77,7 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
 }
 
 export const collectionStyles = `
-.sp-collect{background:var(--raised);border-radius:12px;color:var(--ink);font-size:14px;line-height:1.6;list-style:none;margin:14px 0;padding:12px 16px}.sp-collect li{padding:3px 0 3px 22px;position:relative}.sp-collect li::before{color:#88d5b4;content:"✓";left:0;position:absolute}
+.sp-collect{background:var(--raised);border-radius:12px;color:var(--ink);font-size:14px;line-height:1.6;list-style:none;margin:14px 0;padding:12px 16px}.sp-collect li{padding:3px 0 3px 22px;position:relative}.sp-collect li::before{color:var(--ink-2);content:"•";left:6px;position:absolute}.sp-brief{margin:14px 0}.sp-brief>summary{color:var(--ink-2);font-size:14px}.sp-brief>summary strong{color:var(--ink)}
 .sp-example{margin:10px 0}.sp-example small{color:var(--ink-2);display:block;font-size:13px;margin-bottom:6px}.sp-example>div{align-items:center;background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 12px}.sp-example>div>span:first-child{background:#5b4da8;border-radius:50%;color:#fff;display:grid;font-weight:700;height:30px;place-items:center;width:30px}.sp-example>div>span:last-child{color:var(--ink-2);font-size:14px}
 `;
 export const sharingPreviewStyles = `${collectionStyles}

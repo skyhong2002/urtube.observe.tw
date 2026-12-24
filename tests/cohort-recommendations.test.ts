@@ -278,7 +278,7 @@ test('/matches removes governed channels and recomputes an anonymous cohort afte
     const first = await (await app.request('/matches', { headers: { cookie } })).text();
     const section = first.match(/<section class="mt-cohort">[\s\S]*?<\/section>/)?.[0] ?? '';
     assert.match(section, /Popular with people who share your interests/);
-    assert.match(section, /Gaming/);
+    assert.match(section, /Games/);
     assert.match(section, /Discovery Channel/);
     assert.doesNotMatch(section, /Blocked Politics Channel/);
     assert.doesNotMatch(section, /Seen Outside Projection/);
