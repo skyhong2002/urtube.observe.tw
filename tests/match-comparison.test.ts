@@ -282,7 +282,9 @@ test('the compare page is a stats.fm style side-by-side that unlocks on mutual c
     assert.match(unlockedHtml, /Remove friend/);
     // "Watches more" must agree with the hours printed under it.
     const points = load(unlockedHtml)('.mt-points li').toArray().map(item => load(unlockedHtml)(item).text());
-    for (const text of points.filter(value => /watches? more/.test(value))) {
+    const compared = points.filter(value => /watch(es)? more/.test(value));
+    assert.ok(compared.length > 0, 'at least one point compares hours');
+    for (const text of compared) {
       const [mine, theirs] = [...text.matchAll(/([\d.]+) (hours?|min)/g)].map(match => Number(match[1]) * (match[2] === 'min' ? 1 : 60));
       assert.ok(/^You watch more/.test(text) ? mine! > theirs! : theirs! > mine!, text);
     }

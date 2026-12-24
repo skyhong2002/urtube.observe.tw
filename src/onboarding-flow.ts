@@ -34,6 +34,7 @@ export interface GuidedOnboardingInput {
   dimensions: MatchingDimensions;
   matchingCrystal: RegistryMatchingCrystal | null;
   latestScan: YoutubeProgressImportRow | null;
+  now?: number;
 }
 
 const RETRY_SCAN_REASONS: ReadonlySet<YoutubeScanEndReason> = new Set([
@@ -45,9 +46,16 @@ const RETRY_SCAN_REASONS: ReadonlySet<YoutubeScanEndReason> = new Set([
   'no-receiver',
 ]);
 
-function scanStatus(latest: YoutubeProgressImportRow | null): GuidedScanStatus {
+// observedAt is when a scan began and never moves, so this measures age, not
+// silence. A full scan may run for 60 minutes (chrome-extension/content.js).
+const SCAN_ABANDONED_MS = 75 * 60_000;
+export function scanAbandoned(scan: { completedAt: string | null; observedAt?: string }, now = Date.now()): boolean {
+  return !scan.completedAt && Boolean(scan.observedAt) && now - Date.parse(scan.observedAt!) > SCAN_ABANDONED_MS;
+}
+
+function scanStatus(latest: YoutubeProgressImportRow | null, now?: number): GuidedScanStatus {
   if (!latest) return null;
-  if (!latest.completedAt) return 'running';
+  if (!latest.completedAt) return scanAbandoned(latest, now) ? 'retry' : 'running';
   if (latest.endReason === 'history-paused') return 'history-paused';
   if (latest.endReason === 'signed-out') return 'signed-out';
   if (latest.endReason === 'no-content' || latest.endReason === 'end-of-history') return 'empty';
@@ -60,7 +68,7 @@ export function guidedOnboardingState(input: GuidedOnboardingInput): GuidedOnboa
     provisional: input.processing.pending > 0,
     processing: input.processing,
     dimensions: input.dimensions,
-    scanStatus: scanStatus(input.latestScan),
+    scanStatus: scanStatus(input.latestScan, input.now),
     scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.startedAt } : null,
   };
   // Existing sharing preferences alone do not prove completion of this step.

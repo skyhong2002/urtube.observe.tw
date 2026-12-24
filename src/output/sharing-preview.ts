@@ -41,8 +41,8 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     const profile = zh ? '姓名、頭像、個人簡介、總覽與洞察' : 'Name, avatar, bio, Overview and Insights';
     const hidden = zh ? '看不到你的個人頁面' : 'Cannot view your profile';
     const member = publicPage ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}`
-      : matching ? (zh ? '探索名單中的姓名、頭像、合拍度與共同興趣，並可送好友邀請。頻道頁的觀看排行會列出你的姓名、時數、次數與名次。'
-        : 'Name, avatar, match and shared interests in discovery, and can send friend requests. Channel pages show your name, hours and watches in their viewing rankings.') : hidden;
+      : matching ? (zh ? '探索名單中的姓名、頭像、合拍度與共同興趣，並可送好友邀請。頻道頁的觀看排行會列出你的姓名、時數、次數與名次，也會列出成員看過的影片與合計次數；如果只有你看過，等於顯示你看了哪些影片。'
+        : 'Name, avatar, match and shared interests in discovery, and can send friend requests. Channel pages show your name, hours and watches in their viewing rankings, and list the videos members watched with combined counts; if only you watched, that shows which videos you watched.') : hidden;
     const friend = publicPage || matching ? `${profile}${zh ? '，並可查看合拍分析' : ', and can compare with you'}` : hidden;
     return `<div data-sharing-variant="${key}"${current ? '' : ' hidden'}>
       <p><strong>${matching || publicPage ? `${html(user.displayName)} · @${html(user.handle)}` : zh ? '你的檔案保持私人' : 'Your archive stays private'}</strong></p>
@@ -52,7 +52,7 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
         <div><dt>${zh ? '雙方同意的好友' : 'Mutual friends'}</dt><dd>${friend}</dd></div>
       </dl>
       ${matching ? discoveryExample(user.displayName, lang) : ''}
-      ${matching && publicPage ? `<p>${zh ? '好友探索也會讓你出現在成員探索名單；頻道頁會列出你的姓名、時數、次數與排名。' : 'Discovery also lists you to members, and channel pages show your name, hours, watches and rank.'}</p>` : ''}
+      ${matching && publicPage ? `<p>${zh ? '好友探索也會讓你出現在成員探索名單；頻道頁會列出你的姓名、時數、次數與排名，以及成員看過的影片。如果只有你看過，等於顯示你看了哪些影片。' : 'Discovery also lists you to members. Channel pages show your name, hours, watches and rank, and the videos members watched; if only you watched, that shows which videos you watched.'}</p>` : ''}
       ${!matching && user.matchingOptIn ? `<p class="sp-warning">${zh ? '儲存關閉好友探索後，現有好友關係與邀請會撤銷。' : 'Saving with discovery off removes existing friendships and requests.'}</p>` : ''}
     </div>`;
   })).join('');

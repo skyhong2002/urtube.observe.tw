@@ -174,15 +174,18 @@ test('scan diagnostics and provisional readiness are derived without a second st
       error: null,
       landedUrl: null,
     });
-    const state = (latestScan: YoutubeProgressImportRow | null) => guidedOnboardingState({
+    const state = (latestScan: YoutubeProgressImportRow | null, minutes = 1) => guidedOnboardingState({
       user,
       watchEvents: 0,
       processing: idleProcessing,
       dimensions,
       matchingCrystal: null,
       latestScan,
+      now: Date.parse('2026-09-05T10:00:00.000Z') + minutes * 60_000,
     });
     assert.equal(state(scan(null, null)).scanStatus, 'running');
+    assert.equal(state(scan(null, null), 59).scanStatus, 'running', 'a full scan may take an hour');
+    assert.equal(state(scan(null, null), 90).scanStatus, 'retry', 'a closed browser never reports an end');
     const paused = state(scan('history-paused', '2026-09-05T10:01:00.000Z'));
     assert.equal(paused.scanStatus, 'history-paused');
     assert.match(guidedOnboardingPage(user, paused), /YouTube watch history is paused/);

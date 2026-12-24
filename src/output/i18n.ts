@@ -511,7 +511,7 @@ const en = {
   accountVisibilityToggle: "Make Overview and Insights public",
   accountVisibilitySave: 'Save visibility',
   accountMatching: "Friend discovery and channel rankings",
-  accountMatchingPara: "Members see your name, picture, match and shared interests in discovery. On channel pages they see your name with your hours, watches and rank for that channel.",
+  accountMatchingPara: "Members see your name, picture, match and shared interests in discovery. On channel pages they see your name with your hours, watches and rank for that channel. Channel pages also list the videos members watched with combined counts; if only you watched, that shows which videos you watched.",
   accountMatchingOptIn: "Enable friend discovery and channel rankings",
   // Turning discovery off removes relationships, so keep this consequence at the setting.
   accountMatchingOptInHelp: "Appear in discovery and channel viewing rankings, and receive friend requests. Friends can view your Overview, Insights and your comparison. Turning this off removes invitations and friendships. A public profile stays public.",
@@ -1115,7 +1115,7 @@ const zh: typeof en = {
   accountVisibilityToggle: "公開總覽與洞察",
   accountVisibilitySave: '儲存可見度',
   accountMatching: "好友探索與頻道排行",
-  accountMatchingPara: "其他成員會在探索名單看到你的名字、頭像、合拍度與共同興趣；在頻道頁會看到你的名字，以及你在那個頻道的觀看時數、次數與排名。",
+  accountMatchingPara: "其他成員會在探索名單看到你的名字、頭像、合拍度與共同興趣；在頻道頁會看到你的名字，以及你在那個頻道的觀看時數、次數與排名。頻道頁也會列出成員看過的影片與合計次數；如果只有你看過，等於顯示你看了哪些影片。",
   accountMatchingOptIn: "開啟好友探索與頻道排行",
   accountMatchingOptInHelp: "你會出現在探索名單與頻道觀看排行，並可收到好友邀請。好友可查看總覽、洞察與合拍分析。關閉會撤銷邀請及好友關係。若你的頁面已公開，仍會保持公開。",
   accountMatchingFriends: "登入電子郵件與搜尋詞不會提供給其他成員。你自行填寫的個人簡介與社群連結會顯示在個人檔案中。",

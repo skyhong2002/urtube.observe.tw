@@ -153,8 +153,8 @@ function matchScore(card: ActionableMatchingCandidateCard, lang: Lang) {
   return { percentage, label };
 }
 
-// Accepting is a sharing decision. profileAccess() gives mutual friends the
-// Overview and Insights, and nothing else; say so before the button.
+// Accepting is a sharing decision. Mutual friends get Overview,
+// Insights and the comparison, and nothing else; say so before the button.
 export function friendshipShares(lang: Lang): string {
   return lang === 'zh' ? '接受或加好友後，彼此能看到總覽、洞察（包含頻道分類）與合拍分析（包含共同影片，以及第一部和最近一部觀看的影片），看不到歷史頁與回顧。'
     : 'Friends can see each other’s Overview, Insights (including channel labels) and comparison (including shared videos and the first and most recent watch), but not History or Recap.';
@@ -428,11 +428,11 @@ export function matchingCandidatePage(
   // hours, never about rank or share. Nothing is recommended: this page only
   // knows channels both people already watch.
   const gap = (item: CommonChannel) => item.seconds.value.b - item.seconds.value.a;
-  const byGap = [...channels].sort((a, b) => gap(b) - gap(a));
   // Without an interest score the first point is already a shared channel.
   const said = best.length ? undefined : channels[0];
-  const theirs = byGap[0] && byGap[0] !== said && gap(byGap[0]) >= 1800 ? byGap[0] : undefined;
-  const yours = byGap.at(-1) && byGap.at(-1) !== said && gap(byGap.at(-1)!) <= -1800 ? byGap.at(-1) : undefined;
+  const byGap = channels.filter((item) => item !== said).sort((a, b) => gap(b) - gap(a));
+  const theirs = byGap[0] && gap(byGap[0]) >= 1800 ? byGap[0] : undefined;
+  const yours = byGap.at(-1) && gap(byGap.at(-1)!) <= -1800 ? byGap.at(-1) : undefined;
   const other = html(card.displayName);
   const channelLink = (item: CommonChannel) => { const href = channelHref(item); return `<a href="${html(href)}"${href.startsWith('/') ? ' data-channel-preview aria-haspopup="dialog"' : ' rel="noopener" target="_blank"'}>${html(item.name)}</a>`; };
   const both = (item: CommonChannel) => zh ? `你 ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}` : `You ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}`;

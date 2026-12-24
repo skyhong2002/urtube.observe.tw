@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from 'cheerio';
 import { accountPage, extensionSetupPage, guidedOnboardingPage, signupStartPage } from '../src/output/onboarding.js';
-import { collectionNotice, publicContents } from '../src/output/sharing-preview.js';
+import { collectionNotice, publicContents, sharingPreview } from '../src/output/sharing-preview.js';
 import { UserRegistry } from '../src/users.js';
 
 // Search history is the more personal half of an import. Every page that can
@@ -46,5 +46,15 @@ test('the sync summary does not deny live records or call a closed scan running'
   assert.equal(summary({ lastImportAt: null, lastScan: null, videoCount: 12 }), 'Receiving watch records');
   const scan = (minutes: number) => ({ completedAt: null, endReason: null, observedAt: new Date(Date.now() - minutes * 60_000).toISOString() });
   assert.equal(summary({ lastImportAt: null, lastScan: scan(2), videoCount: 12 }), 'Scanning your history now');
+  assert.equal(summary({ lastImportAt: null, lastScan: scan(45), videoCount: 12 }), 'Scanning your history now', 'a full scan may take an hour');
   assert.equal(summary({ lastImportAt: null, lastScan: scan(90), videoCount: 12 }), 'Last scan did not finish');
+  const stopped = load(accountPage(user, { lastImportAt: null, lastScan: scan(90), videoCount: 12 }, 'en'));
+  assert.deepEqual(stopped('.st-group > summary .st-warn').toArray().map(node => stopped(node).closest('details').attr('id')), ['settings-sync'], 'only the sync group warns');
+  assert.match(stopped('.st-sync.st-warn').text(), /Open the extension popup/);
+});
+
+test('the discovery choice says that channel pages list videos', () => {
+  const user = { displayName: 'A', handle: 'a', matchingOptIn: true, dashboardPublic: false };
+  assert.match(load(sharingPreview(user, 'zh'))('[data-sharing-variant="10"]').text(), /成員看過的影片.*如果只有你看過/s);
+  assert.match(load(sharingPreview(user, 'en'))('[data-sharing-variant="10"]').text(), /videos members watched.*if only you watched/s);
 });

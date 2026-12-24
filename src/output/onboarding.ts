@@ -1,4 +1,5 @@
 import type { GuidedOnboardingState, GuidedScanStatus } from '../onboarding-flow.js';
+import { scanAbandoned } from '../onboarding-flow.js';
 import { DEFAULT_HANDLE, type User } from '../users.js';
 import type { YoutubeImportResult } from '../youtube/types.js';
 import type { YoutubeProcessingStatus } from '../youtube/processing.js';
@@ -303,13 +304,11 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
   const when = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'Asia/Taipei', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
   const scan = state.lastScan;
   // The same outcomes guided setup treats as finished or as needing help.
-  const scanProblem = Boolean(scan?.completedAt && scan.endReason
+  const scanProblem = Boolean(scan && scanAbandoned(scan)) || Boolean(scan?.completedAt && scan.endReason
     && ['history-paused', 'signed-out', 'time-limit', 'stalled', 'segment-limit', 'cancelled', 'error', 'no-receiver'].includes(scan.endReason));
-  // A scan reports as it goes. One that went quiet was closed, not running.
-  const scanStopped = Boolean(scan && !scan.completedAt && scan.observedAt && Date.now() - Date.parse(scan.observedAt) > 30 * 60_000);
   const syncSummary = state.lastImportAt === undefined ? undefined
-    : scan && !scan.completedAt && !scanStopped ? (zh ? '正在掃描觀看紀錄' : 'Scanning your history now')
-      : scanProblem || scanStopped ? (zh ? `上次掃描沒有完成${state.lastImportAt ? ` · 最後收到紀錄 ${when(state.lastImportAt)}` : ''}` : `Last scan did not finish${state.lastImportAt ? ` · last records ${when(state.lastImportAt)}` : ''}`)
+    : scan && !scan.completedAt && !scanProblem ? (zh ? '正在掃描觀看紀錄' : 'Scanning your history now')
+      : scanProblem ? (zh ? `上次掃描沒有完成${state.lastImportAt ? ` · 最後收到紀錄 ${when(state.lastImportAt)}` : ''}` : `Last scan did not finish${state.lastImportAt ? ` · last records ${when(state.lastImportAt)}` : ''}`)
         : state.lastImportAt ? (zh ? `最後收到紀錄 ${when(state.lastImportAt)}` : `Last records received ${when(state.lastImportAt)}`)
           // Live capture adds videos without an import to date them.
           : videoCount > 0 ? (zh ? '已收到觀看紀錄' : 'Receiving watch records')
@@ -326,7 +325,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     'settings-advanced': zh ? '重設金鑰或刪除帳號' : 'Reset keys or delete account',
   };
   const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
-    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem || scanStopped ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
+    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
   const body = `<style>${formStyles}${v3ProcessingStyles}${sharingPreviewStyles}
     .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
     .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:13px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:13px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
