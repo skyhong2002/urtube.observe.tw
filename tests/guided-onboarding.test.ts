@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from 'cheerio';
-import { guidedOnboardingState, type GuidedOnboardingState } from '../src/onboarding-flow.js';
+import { guidedOnboardingState } from '../src/onboarding-flow.js';
 import { createApp } from './browser-app.js';
 import { matchesPage } from '../src/output/matches.js';
 import { guidedOnboardingPage } from '../src/output/onboarding.js';
@@ -296,35 +296,49 @@ test('the import shows what arrived, for how long, and what runs next', () => {
   const registry = new UserRegistry(':memory:');
   try {
     const user = registry.createUser('journey', 'Journey');
-    const page = (changes: Partial<GuidedOnboardingState>) => {
-      const $ = load(guidedOnboardingPage(user, { step: 'processing', activeStep: 3, provisional: false, processing: idleProcessing,
-        dimensions: registry.matchingDimensionsFor(user), scanStatus: null, scan: null, received: 1234, ...changes }, 'zh'));
+    const now = Date.now();
+    // Every state is derived from a stored scan, as the page does.
+    const page = (scan: Partial<YoutubeProgressImportRow> | null, input: { received?: number; crystal?: RegistryMatchingCrystal } = {}) => {
+      const latestScan: YoutubeProgressImportRow | null = scan && { scanId: 'journey', observedAt: new Date(now - 12 * 60_000).toISOString(), startedAt: new Date(now).toISOString(),
+        completedAt: new Date(now).toISOString(), mode: 'full', videos: 0, passes: 1, endReason: null, oldestWatchedAt: null, newestWatchedAt: null, error: null, landedUrl: null, ...scan };
+      const $ = load(guidedOnboardingPage(user, guidedOnboardingState({ user, watchEvents: input.received ?? 1234, processing: idleProcessing,
+        dimensions: registry.matchingDimensionsFor(user), matchingCrystal: input.crystal ?? null, latestScan }), 'zh'));
       const text = (status: string) => $(`.go-status .${status} > div > strong`).toArray().map((el) => $(el).text());
       return { $, title: $('.go-card h2').first().text(), step: $('.go-progress .current').text(), all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
     };
-    const scan = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), videos: 0 };
-    const running = page({ scan, scanStatus: 'running' });
+    const open = { completedAt: null };
+    const running = page(open);
     assert.match(running.all, /帳號裡目前有 1,234 筆觀看 · 已進行 12 分鐘/);
     assert.deepEqual([running.done, running.current, running.next], [['擴充功能已連接'], ['正在讀取 YouTube 紀錄'], ['分析主題與配對']]);
     assert.equal(running.step, '匯入紀錄', 'the step bar agrees that importing goes on');
-    assert.equal(page({ scan }).step, '資料分析');
-    const waiting = page({ step: 'setup', activeStep: 2, scan, scanStatus: 'running', received: 0 });
+    const waiting = page(open, { received: 0 });
     assert.match(waiting.all, /還沒收到第一批紀錄/);
     assert.doesNotMatch(waiting.all, /現在就能看/);
-    assert.deepEqual(page({ scan }).done, ['擴充功能已連接', '觀看紀錄已匯入']);
-    assert.deepEqual(page({ scan, scanStatus: 'empty' }).done, ['擴充功能已連接', '觀看紀錄已匯入'], 'reaching the end is a finished scan');
-    // A Takeout upload never claims an extension, and a broken-off scan never claims to be done.
-    // The first activity also arrives before any scan exists, so nothing says imported.
-    const received = page({});
+    for (const endReason of ['history-start', 'covered', 'end-of-history'] as const) {
+      const finished = page({ endReason });
+      assert.deepEqual([finished.title, finished.step, finished.done, finished.stopped],
+        ['觀看紀錄已匯入', '資料分析', ['擴充功能已連接', '觀看紀錄已匯入'], []], endReason);
+    }
+    // A Takeout upload never claims an extension, and the first activity also
+    // arrives before any scan exists, so nothing says imported.
+    const received = page(null);
     assert.deepEqual([received.title, received.done], ['已收到觀看紀錄', ['已收到觀看紀錄']]);
     assert.doesNotMatch(received.all, /已匯入/);
-    for (const scanStatus of ['retry', 'history-paused', 'signed-out'] as const) {
-      const stopped = page({ scan, scanStatus });
+    const visibleAlways = (result: ReturnType<typeof page>) => assert.equal(result.$('.go-status').closest('[data-processing-status]').length, 0, 'hiding processing notes keeps the fix visible');
+    for (const endReason of ['stalled', 'history-paused', 'signed-out', 'no-content'] as const) {
+      const stopped = page({ endReason });
       assert.deepEqual([stopped.title, stopped.step, stopped.done, stopped.stopped],
-        ['匯入還沒完成', '匯入紀錄', ['擴充功能已連接'], ['上次讀取沒有完成']], scanStatus);
-      assert.equal(stopped.$('.go-status').closest('[data-processing-status]').length, 0, 'hiding processing notes keeps the fix visible');
+        ['匯入還沒完成', '匯入紀錄', ['擴充功能已連接'], ['上次讀取沒有完成']], endReason);
+      visibleAlways(stopped);
+      // An update only runs after a full scan, so its failure takes nothing back.
+      const update = page({ endReason, mode: 'incremental' });
+      assert.deepEqual([update.title, update.step, update.done, update.stopped],
+        ['觀看紀錄已匯入', '資料分析', ['擴充功能已連接', '觀看紀錄已匯入'], ['最近一次更新沒有完成']], endReason);
+      visibleAlways(update);
     }
-    assert.match(page({ step: 'consent', activeStep: 4, scan, scanStatus: 'running' }).$('.go-note[role=status]').text(), /還在讀取紀錄/);
-    assert.equal(page({ step: 'consent', activeStep: 4, scan }).$('.go-note[role=status]').length, 0);
+    assert.equal(page({ endReason: 'no-content' }, { received: 0 }).title, '還沒有找到紀錄');
+    const crystal = eligibleCrystal();
+    assert.match(page(open, { crystal }).$('.go-note[role=status]').text(), /還在讀取紀錄/);
+    assert.equal(page({ endReason: 'history-start' }, { crystal }).$('.go-note[role=status]').length, 0);
   } finally { registry.close(); }
 });

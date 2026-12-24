@@ -24,7 +24,8 @@ export interface GuidedOnboardingState {
   dimensions: MatchingDimensions;
   scanStatus: GuidedScanStatus;
   // What the extension has reported so far; the setup page shows progress.
-  scan?: { videos: number | null; startedAt: string } | null;
+  // An incremental scan only runs once the whole history has been covered.
+  scan?: { videos: number | null; startedAt: string; incremental?: boolean } | null;
   // Watches already stored; the journey shows them as they arrive.
   received?: number;
 }
@@ -55,12 +56,14 @@ export function scanAbandoned(scan: { completedAt: string | null; observedAt?: s
   return !scan.completedAt && Boolean(scan.observedAt) && now - Date.parse(scan.observedAt!) > SCAN_ABANDONED_MS;
 }
 
-function scanStatus(latest: YoutubeProgressImportRow | null, now?: number): GuidedScanStatus {
+function scanStatus(latest: YoutubeProgressImportRow | null, received: number, now?: number): GuidedScanStatus {
   if (!latest) return null;
   if (!latest.completedAt) return scanAbandoned(latest, now) ? 'retry' : 'running';
   if (latest.endReason === 'history-paused') return 'history-paused';
   if (latest.endReason === 'signed-out') return 'signed-out';
-  if (latest.endReason === 'no-content' || latest.endReason === 'end-of-history') return 'empty';
+  if (latest.endReason === 'no-content') return 'empty';
+  // Only extensions before 2026-09-05 sent this, for finished scans too.
+  if (latest.endReason === 'end-of-history') return received ? null : 'empty';
   if (latest.endReason && RETRY_SCAN_REASONS.has(latest.endReason)) return 'retry';
   return null;
 }
@@ -70,10 +73,10 @@ export function guidedOnboardingState(input: GuidedOnboardingInput): GuidedOnboa
     provisional: input.processing.pending > 0,
     processing: input.processing,
     dimensions: input.dimensions,
-    scanStatus: scanStatus(input.latestScan, input.now),
+    scanStatus: scanStatus(input.latestScan, input.watchEvents, input.now),
     received: input.watchEvents,
     // The scan's own start, as scanAbandoned uses; startedAt is when it was stored.
-    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.observedAt } : null,
+    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.observedAt, incremental: input.latestScan.mode === 'incremental' } : null,
   };
   // Existing sharing preferences alone do not prove completion of this step.
   if (input.user.onboardingCompletedAt) {

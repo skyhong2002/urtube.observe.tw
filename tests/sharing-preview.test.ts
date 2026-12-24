@@ -18,7 +18,7 @@ test('sharing preview updates all audiences locally, without publishing or expos
     const form = { elements: { namedItem: (name: string) => name === 'matchingOptIn' ? matching : publicPage },
       addEventListener: (name: string, callback: () => void) => { assert.equal(name, 'change'); change = callback; } };
     // The server always sends the list; only the script hides it.
-    assert.equal($('[data-sharing-contents]').attr('hidden'), undefined);
+    assert.equal($('[data-sharing-contents]:not([hidden])').length, 1);
     const contents = { hidden: false };
     const preview = { closest: () => form, querySelectorAll: () => panels };
     runInNewContext(sharingPreviewScript.replace(/^<script>|<\/script>$/g, ''), {

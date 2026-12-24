@@ -805,15 +805,23 @@ describe('page layout in a real browser', () => {
       const setup = guidedOnboardingPage(user, { step: 'setup', activeStep: 2, provisional: false, scanStatus: null, scan: null, received: 0,
         processing: { stage: 'done', pending: 0, metadata: null, topics: null, estimatedMinutes: null, lastImportAt: null, lastCycleAt: null, lastError: null },
         dimensions: registry.matchingDimensionsFor(user) }, 'en');
-      for (const [mode, expected] of [['copies', /^Copied\./], ['fails', /^Could not copy\. On a computer, open: .*\/auth\/google\?next=%2Faccount$/]] as const) {
+      for (const [mode, expected] of [['copies', /^Copied\./], ['fails', /^Could not copy\. On a computer, open: .*\/auth\/google\?next=%2Faccount%23account-takeout$/]] as const) {
         const phone = await context.newPage();
         pages[`/${mode}`] = setup.replace('<head>', `<head><script>Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(${mode === 'fails'})throw new Error('blocked');window.copied=text}}})</script>`);
         await phone.goto(`${ORIGIN}/${mode}`);
         await phone.locator('.go-carry').tap();
         await phone.locator('[data-carried]:not(:empty)').waitFor();
         assert.match(await phone.locator('[data-carried]').innerText(), expected);
-        if (mode === 'copies') assert.match(await phone.evaluate(() => (window as unknown as { copied: string }).copied), /\/auth\/google\?next=%2Faccount$/);
+        if (mode === 'copies') assert.match(await phone.evaluate(() => (window as unknown as { copied: string }).copied), /\/auth\/google\?next=%2Faccount%23account-takeout$/);
       }
+      // The phone's own share sheet comes first, and closing it is not a failure.
+      pages['/shares'] = setup.replace('<head>', `<head><script>Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data.url;throw new DOMException('closed','AbortError')}})</script>`);
+      const sharing = await context.newPage();
+      await sharing.goto(`${ORIGIN}/shares`);
+      await sharing.locator('.go-carry').tap();
+      await sharing.waitForFunction(() => 'shared' in window);
+      assert.match(await sharing.evaluate(() => (window as unknown as { shared: string }).shared), /next=%2Faccount%23account-takeout$/);
+      assert.equal(await sharing.locator('[data-carried]').textContent(), '');
     } finally { await context.close(); registry.close(); }
   });
 
