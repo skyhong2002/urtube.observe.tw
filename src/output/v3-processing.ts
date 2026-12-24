@@ -92,7 +92,7 @@ export function v3ProcessingNotice(status: V3ProcessingStatus | undefined, lang:
     : 'Imported history is ready to explore now; analysis fills in on its own. You can leave this page.';
   const collapse = problem || (Boolean(options.ownerDetails) && !['done', 'disabled'].includes(status.state));
   const body = collapse
-    ? `<p class="yt-v3-summary">${problem ? summary : waiting}</p>${problem ? '' : meter.replace('<progress', '<progress class="yt-v3-lead"')}<details class="yt-v3-more"><summary>${zh ? '處理細節' : 'Processing details'}</summary>${facts}</details>`
+    ? `<p class="yt-v3-summary">${problem ? summary : waiting}</p><details class="yt-v3-more"><summary>${zh ? '處理細節' : 'Processing details'}</summary>${facts}</details>`
     : facts;
   return `<aside class="yt-v3-processing" role="status" aria-live="polite" data-v3-processing="${status.state}"${options.ownerDetails ? ' data-processing-loading="true"' : ''}><header><strong>${zh ? '資料處理狀態' : 'Data processing status'}</strong><span data-v3-state-label>${label}</span></header>${body}${link}</aside>`;
 }

@@ -216,7 +216,7 @@ export interface AccountPageState {
   extensionVersion?: string;
   // The account's own last import and scan, for the sync summary.
   lastImportAt?: string | null;
-  lastScan?: { completedAt: string | null; endReason: string | null } | null;
+  lastScan?: { completedAt: string | null; endReason: string | null; observedAt?: string } | null;
   takeoutResult?: YoutubeImportResult;
   takeoutError?: string;
   // Background work still owed to this archive; shown right after an import
@@ -305,10 +305,14 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
   // The same outcomes guided setup treats as finished or as needing help.
   const scanProblem = Boolean(scan?.completedAt && scan.endReason
     && ['history-paused', 'signed-out', 'time-limit', 'stalled', 'segment-limit', 'cancelled', 'error', 'no-receiver'].includes(scan.endReason));
+  // A scan reports as it goes. One that went quiet was closed, not running.
+  const scanStopped = Boolean(scan && !scan.completedAt && scan.observedAt && Date.now() - Date.parse(scan.observedAt) > 30 * 60_000);
   const syncSummary = state.lastImportAt === undefined ? undefined
-    : scan && !scan.completedAt ? (zh ? '正在掃描觀看紀錄' : 'Scanning your history now')
-      : scanProblem ? (zh ? `上次掃描沒有完成${state.lastImportAt ? ` · 最後收到紀錄 ${when(state.lastImportAt)}` : ''}` : `Last scan did not finish${state.lastImportAt ? ` · last records ${when(state.lastImportAt)}` : ''}`)
+    : scan && !scan.completedAt && !scanStopped ? (zh ? '正在掃描觀看紀錄' : 'Scanning your history now')
+      : scanProblem || scanStopped ? (zh ? `上次掃描沒有完成${state.lastImportAt ? ` · 最後收到紀錄 ${when(state.lastImportAt)}` : ''}` : `Last scan did not finish${state.lastImportAt ? ` · last records ${when(state.lastImportAt)}` : ''}`)
         : state.lastImportAt ? (zh ? `最後收到紀錄 ${when(state.lastImportAt)}` : `Last records received ${when(state.lastImportAt)}`)
+          // Live capture adds videos without an import to date them.
+          : videoCount > 0 ? (zh ? '已收到觀看紀錄' : 'Receiving watch records')
           : (zh ? '還沒有收到任何紀錄' : 'No records received yet');
   const summaries = {
     'settings-profile': '@' + user.handle,
@@ -322,7 +326,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     'settings-advanced': zh ? '重設金鑰或刪除帳號' : 'Reset keys or delete account',
   };
   const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
-    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
+    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem || scanStopped ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
   const body = `<style>${formStyles}${v3ProcessingStyles}${sharingPreviewStyles}
     .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
     .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:13px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:13px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
@@ -334,7 +338,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
     #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
     #settings-privacy form details{order:1;width:100%;font-size:13px}
     #settings-privacy .ob-switch,#settings-privacy .ob-check,#settings-privacy .ob-switches{margin:0;padding:0;background:none;border:0;align-items:center;font-size:14px}
-    #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{color:var(--muted)}#settings-feedback{color:#88d5b4}#settings-feedback:focus-visible{outline-color:#88d5b4}
+    #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{color:var(--muted)}#settings-feedback{color:#88d5b4}#settings-feedback.ob-warn{color:#ffd99c}#settings-feedback:focus-visible{outline-color:#88d5b4}
     #settings-privacy h2:not(:first-child){padding-top:18px;border-top:1px solid var(--line)}
     #account-delete{border:1px solid #926939;border-radius:10px;padding:6px 14px 12px;background:#211b13}
     #account-delete summary,#account-delete button{color:#ffd99c;font-weight:700}#account-delete button{border-color:#926939}
@@ -520,7 +524,7 @@ export function guidedOnboardingPage(
           ${running ? '' : `<p class="go-phone">${zh ? '這些步驟要在裝了擴充功能的電腦上完成。用手機的話，可以改用 Google Takeout。' : 'These steps need the computer with the extension. On a phone, use Google Takeout instead.'} <a class="btn" href="/account#account-takeout">${zh ? '改用 Takeout' : 'Use Takeout'}</a></p>`}${running ? '' : `<details class="go-steps" open><summary>${zh ? '在電腦上繼續的步驟' : 'Steps to continue on a computer'}</summary><ol class="ob-steps">${history ? `<li>${state.scanStatus === 'history-paused' ? (zh ? '在 YouTube 紀錄頁開啟觀看紀錄' : 'Turn watch history on in YouTube History') : (zh ? '在 YouTube 登入要分析的 Google 帳號' : 'Sign in to YouTube with the account to analyze')}</li>` : ''}<li>${zh ? '在電腦版 Chrome 點工具列上的 urtube 圖示' : 'In desktop Chrome, click the urtube icon in the toolbar'}</li><li>${zh ? '在開啟的小視窗按「立即同步」，會從中斷處繼續' : 'In the window that opens, choose Sync now to continue where it stopped'}</li><li>${zh ? '找不到圖示或要求重新連接，就從下方重新連接' : 'No icon, or asked to reconnect? Reconnect below'}</li></ol></details><script>if(matchMedia('(max-width:600px)').matches)document.currentScript.previousElementSibling.open=false</script>`}<div class="btn-row">${retry ? `<a class="btn btn-primary" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>` : fix}${refresh}</div>
           <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
       : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
-         <p>${zh ? '兩種方式都可以用。匯入不會公開你的紀錄。' : 'You can use both methods. Importing keeps your history private.'}</p>
+         <p>${zh ? '兩種方式都可以用。匯入不會改變你的分享設定。' : 'You can use both methods. Importing does not change what you share.'}</p>
          ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
@@ -635,7 +639,7 @@ export function dashboardSetupSection(user: User, hasData: boolean, lang: Lang =
   return `<style>${formStyles}
     .su{max-width:760px}.su h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.025em;line-height:1.2;margin:0 0 8px}.su>p{color:var(--ink-2);margin:0 0 20px}.su .btn-row{margin:0 0 22px}.su details{border-top:1px solid var(--line)}.su details>summary{font-size:14px;font-weight:600}</style><div class="ob-card su">
     <h2>${t.setupTitle}</h2>
-    <p>${zh ? '會看到觀看時數、常看的頻道、興趣和回顧。匯入不會公開任何內容。' : 'You will see your hours, top channels, interests and a recap. Importing never makes anything public.'}</p>
+    <p>${zh ? '會看到觀看時數、常看的頻道、興趣和回顧。匯入不會改變你的分享設定。' : 'You will see your hours, top channels, interests and a recap. Importing does not change what you share.'}</p>
     <div class="btn-row"><a class="btn btn-primary" href="/onboarding">${zh ? '選擇匯入方式' : 'Choose how to import'}</a><a class="btn" href="/account#account-takeout">${zh ? '我有 Takeout ZIP' : 'I have a Takeout ZIP'}</a></div>
     <details><summary>${zh ? '用 Chrome 擴充功能匯入的步驟' : 'Steps with the Chrome extension'}</summary><ol class="ob-steps">
       ${steps}

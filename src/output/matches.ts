@@ -156,8 +156,8 @@ function matchScore(card: ActionableMatchingCandidateCard, lang: Lang) {
 // Accepting is a sharing decision. profileAccess() gives mutual friends the
 // Overview and Insights, and nothing else; say so before the button.
 export function friendshipShares(lang: Lang): string {
-  return lang === 'zh' ? '接受或加好友後，彼此能看到總覽與洞察（包含頻道分類），看不到歷史與回顧。'
-    : 'Friends can see each other’s Overview and Insights, including channel labels, but not History or Recap.';
+  return lang === 'zh' ? '接受或加好友後，彼此能看到總覽、洞察（包含頻道分類）與合拍分析（包含共同影片，以及第一部和最近一部觀看的影片），看不到歷史頁與回顧。'
+    : 'Friends can see each other’s Overview, Insights (including channel labels) and comparison (including shared videos and the first and most recent watch), but not History or Recap.';
 }
 
 // The comparison must score the interests this card was scored on.
@@ -429,8 +429,10 @@ export function matchingCandidatePage(
   // knows channels both people already watch.
   const gap = (item: CommonChannel) => item.seconds.value.b - item.seconds.value.a;
   const byGap = [...channels].sort((a, b) => gap(b) - gap(a));
-  const theirs = byGap[0] && gap(byGap[0]) >= 1800 ? byGap[0] : undefined;
-  const yours = byGap.at(-1) && gap(byGap.at(-1)!) <= -1800 ? byGap.at(-1) : undefined;
+  // Without an interest score the first point is already a shared channel.
+  const said = best.length ? undefined : channels[0];
+  const theirs = byGap[0] && byGap[0] !== said && gap(byGap[0]) >= 1800 ? byGap[0] : undefined;
+  const yours = byGap.at(-1) && byGap.at(-1) !== said && gap(byGap.at(-1)!) <= -1800 ? byGap.at(-1) : undefined;
   const other = html(card.displayName);
   const channelLink = (item: CommonChannel) => { const href = channelHref(item); return `<a href="${html(href)}"${href.startsWith('/') ? ' data-channel-preview aria-haspopup="dialog"' : ' rel="noopener" target="_blank"'}>${html(item.name)}</a>`; };
   const both = (item: CommonChannel) => zh ? `你 ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}` : `You ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}`;
@@ -524,7 +526,7 @@ export const comparisonStyles = `
   .mt-cell-a{grid-template-columns:118px minmax(0,1fr)}.mt-cell-a i{background:var(--data);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--peer);grid-column:1}.mt-cell-b>span{grid-column:2}
   .mt-legend{display:flex;gap:22px;margin:16px 0 0}.mt-vs .mt-profile-actions{grid-column:1/-1;justify-content:center}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--data)}.mt-key-b::before{background:var(--peer)}
   .mt-clocks>:nth-child(2) .yt-rhythm-sector{fill:var(--peer)}.mt-why>p{margin-top:-6px}
-  .mt-rank{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;line-height:1.2}.mt-rank b{color:var(--ink);font-size:14px}.mt-rank small{color:var(--muted);font-size:12px}.mt-row>.mt-rank:last-child{align-items:flex-end;text-align:right}
+  
   .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--ink)}.mt-row-main small{color:var(--muted);display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
   .mt-row-main img,.mt-row-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;flex:0 0 36px;font-size:13px;font-weight:700;height:36px;object-fit:cover;place-items:center;width:36px}
   .mt-channel-avatar-link{flex:0 0 36px;text-decoration:none}
@@ -577,7 +579,7 @@ export function matchesPage(
       : matchScore(card, lang).percentage === null ? 'pending' : card.topicMatch?.provisional ? 'provisional' : 'scored';
     // The closest person leads, even while their request is waiting: a smaller
     // number under "closest" would contradict the list beneath it.
-    const top = batch.page > 1 ? undefined : [...batch.cards].filter(card => ['scored', 'waiting'].includes(kind(card))).sort((x, y) => (matchScore(y, lang).percentage ?? 0) - (matchScore(x, lang).percentage ?? 0))[0];
+    const top = batch.page > 1 ? undefined : [...batch.cards].filter(card => !card.topicMatch?.provisional && (matchScore(card, lang).percentage ?? 0) > 0).sort((x, y) => (matchScore(y, lang).percentage ?? 0) - (matchScore(x, lang).percentage ?? 0))[0];
     const closest = (card: ActionableMatchingCandidateCard) => {
       const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((x, y) => y.score! - x.score!)[0] : undefined;
       const words = best?.keywords?.slice(0, 3).map(html).join(zh ? '、' : ', ');

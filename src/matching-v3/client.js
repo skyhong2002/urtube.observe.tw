@@ -283,11 +283,8 @@ document.addEventListener('submit', async event => {
     const directory = page.getElementById('mv-directory');
     const invitations = page.getElementById('mv-invitations');
     if (!directory || !invitations) throw new Error('session_changed');
-    const replacements = new Map([...directory.querySelectorAll('.mt-card')].map(card => [card.querySelector('.mt-person-link')?.getAttribute('href'), card]));
-    for (const card of $('mv-directory').querySelectorAll('.mt-card')) {
-      const replacement = replacements.get(card.querySelector('.mt-person-link')?.getAttribute('href'));
-      if (replacement) card.replaceWith(document.importNode(replacement, true));
-    }
+    // Replace the whole list: a reply also moves the person to another group.
+    $('mv-directory').replaceChildren(...[...directory.childNodes].map(node => document.importNode(node, true)));
     $('mv-invitations').replaceChildren(...[...invitations.childNodes].map(node => document.importNode(node, true)));
     const count = invitations.querySelectorAll('.mt-card').length;
     $('mv-count').textContent = count || '';

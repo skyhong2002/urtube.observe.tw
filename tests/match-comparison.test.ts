@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { load } from 'cheerio';
 import { Repository } from '../src/data/database.js';
 import { createApp } from './browser-app.js';
 import { UserRegistry, type User } from '../src/users.js';
@@ -279,6 +280,13 @@ test('the compare page is a stats.fm style side-by-side that unlocks on mutual c
     })).text();
     assert.doesNotMatch(unlockedHtml, /You are friends|More shared interests unlocked/);
     assert.match(unlockedHtml, /Remove friend/);
+    // "Watches more" must agree with the hours printed under it.
+    const points = load(unlockedHtml)('.mt-points li').toArray().map(item => load(unlockedHtml)(item).text());
+    for (const text of points.filter(value => /watches? more/.test(value))) {
+      const [mine, theirs] = [...text.matchAll(/([\d.]+) (hours?|min)/g)].map(match => Number(match[1]) * (match[2] === 'min' ? 1 : 60));
+      assert.ok(/^You watch more/.test(text) ? mine! > theirs! : theirs! > mine!, text);
+    }
+    assert.doesNotMatch(unlockedHtml, /Recommend to/);
     // Stats block: Alice 4 events, Bob 3; distinct channels 2 and 2.
     assert.match(unlockedHtml, /<div class="mt-stat-row"><strong>4<\/strong><span>Watch events<\/span><strong>3<\/strong><\/div>/);
     assert.match(unlockedHtml, /<strong>2<\/strong><span>Distinct channels<\/span><strong>2<\/strong>/);

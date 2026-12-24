@@ -18,7 +18,6 @@ export const dashboardFlatStyles = `
 .yt-dashboard-content .yt-v3-scope{margin:6px 0}
 .yt-dashboard-content :is(.yt-rhythm-quality,.yt-v3-processing,.yt-processing){padding:10px 0;margin-bottom:12px}
 .yt-dashboard-content :is(.yt-channel-row,.yt-top-video):hover{background:transparent}
-.yt-dashboard-content .yt-overview-dynamics{gap:18px}
 .yt-dashboard-content .yt-keywords{align-content:start;justify-content:flex-start;min-height:0;padding:4px 0}
 .yt-dashboard-content .section .section{margin-top:10px;padding:10px 0}
 `;

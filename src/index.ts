@@ -726,7 +726,6 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       statsProvisional: v3Data.processing.metadata.enabled && v3Data.processing.metadata.videosPendingMetadata > 0,
       shiftsHtml: crystalHtml,
       archiveEmpty: !hasData,
-      topShift: crystalShifts?.shifts.length ? [...crystalShifts.shifts].sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))[0] : undefined,
       insightsHtml: leaningsHtml,
       shifts: crystalShifts?.shifts,
       contentLead: leanings && leanings !== 'unavailable' ? contentLead(leanings.tagLean) : undefined,

@@ -6,10 +6,14 @@ import { html } from './pages.js';
 // political-channel split is named because it is the most sensitive part.
 export function publicContents(lang: Lang): string {
   const zh = lang === 'zh';
-  return `<div class="sp-contents"><div><strong>${zh ? '總覽與洞察會顯示' : 'Overview and Insights show'}</strong><ul>${(zh
+  const list = (title: string, items: string[]) => `<div><strong>${title}</strong><ul>${items.map(item => `<li>${item}</li>`).join('')}</ul></div>`;
+  return `<div class="sp-contents">${list(zh ? '總覽與洞察會顯示' : 'Overview and Insights show', zh
     ? ['觀看時數、次數與時段', '最常看的頻道與影片名稱', '興趣主題與關鍵字', '頻道分類，包含政治標籤頻道的觀看分布']
-    : ['Hours, watch counts and times of day', 'Names of your most watched channels and videos', 'Interest topics and keywords', 'Channel labels, including how viewing splits across politically labeled channels']).map(item => `<li>${item}</li>`).join('')}</ul></div>
-    <div><strong>${zh ? '永遠不會顯示' : 'Never shown'}</strong><ul>${(zh ? ['逐筆觀看紀錄與最近觀看', '搜尋紀錄', '回顧與興趣演化史', '登入 Email'] : ['Individual watches or recent videos', 'Searches', 'Recap and Interest history', 'Your sign-in email']).map(item => `<li>${item}</li>`).join('')}</ul></div></div>`;
+    : ['Hours, watch counts and times of day', 'Names of your most watched channels and videos', 'Interest topics and keywords', 'Channel labels, including how viewing splits across politically labeled channels'])}
+    ${list(zh ? '能看合拍分析的成員還會看到' : 'Members who can compare with you also see', zh
+    ? ['你們都看過的頻道與影片，以及各自的時數與次數', '你第一部和最近一部觀看的影片名稱與日期']
+    : ['Channels and videos you both watched, with each person’s hours and counts', 'The title and date of your first and most recent watch'])}
+    ${list(zh ? '永遠不會顯示' : 'Never shown', zh ? ['歷史頁的完整觀看紀錄', '搜尋紀錄', '回顧與興趣演化史', '登入 Email'] : ['Your full watch history', 'Searches', 'Recap and Interest history', 'Your sign-in email'])}</div>`;
 }
 
 // Said before anything is read, next to the button that starts it: searches
@@ -18,7 +22,7 @@ export function collectionNotice(lang: Lang): string {
   const zh = lang === 'zh';
   return `<ul class="sp-collect"><li>${zh ? '會讀取你的 YouTube <strong>觀看紀錄與搜尋紀錄</strong>。' : 'urtube reads your YouTube <strong>watch history and search history</strong>.'}</li>
     <li>${zh ? '搜尋詞加密保存，不會給其他成員看，也不會送交 AI。' : 'Search terms are stored encrypted, never shown to other members and never sent to AI.'}</li>
-    <li>${zh ? '匯入不會公開任何內容，可以隨時匯出或刪除。' : 'Importing publishes nothing. Export or delete it at any time.'}</li></ul>`;
+    <li>${zh ? '匯入不會改變你的分享設定；已經分享的頁面會包含新紀錄。可以隨時匯出或刪除。' : 'Importing does not change what you share; pages you already share will include the new records. Export or delete it at any time.'}</li></ul>`;
 }
 
 // What a stranger actually sees on a channel page, drawn rather than described.
@@ -57,7 +61,7 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     <p>${zh ? '按下「完成設定」才會儲存。' : 'These choices take effect when you finish setup.'}</p>
     <div aria-live="polite" aria-atomic="true" data-sharing-preview>${variants}</div>
     ${publicContents(lang)}
-    <p>${zh ? '觀看紀錄與回顧不會因以上選項而公開，仍限本人或持有私人存取金鑰的人查看。請勿分享金鑰。' : 'These choices never publish History or Recap. Access still requires your account or private access key. Do not share that key.'}</p>
+    <p>${zh ? '歷史頁與回顧不會因以上選項而公開，仍限本人或持有私人存取金鑰的人查看。請勿分享金鑰。' : 'These choices never publish History or Recap. Access still requires your account or private access key. Do not share that key.'}</p>
     <details><summary>${zh ? '資料如何儲存與分析' : 'How storage and analysis work'}</summary>
     <p>${zh ? '配對內容取決於雙方的分享選擇與可用資料。' : 'Matching depends on both members’ sharing choices and available data.'}</p>
     <p>${zh ? '私人是對其他使用者的可見範圍：紀錄仍儲存在 urtube 伺服器，公開影片資訊會交由 AI 服務分析。' : 'Private describes visibility to other users: records are still stored on urtube servers, and public video information is processed by AI services.'} <a href="/privacy">${zh ? '資料與隱私說明' : 'Data and privacy'}</a></p></details>

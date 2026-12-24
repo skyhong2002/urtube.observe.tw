@@ -56,6 +56,12 @@ test('overview routes load stable topics and both races with scoped topic frames
     assert.equal(insights('[data-rank-race="topics"]').length, 1);
     assert.equal(insights('[data-rank-race="channels"]').length, 1);
     assert.equal(insights('.yt-stable-topics').length, 0);
+    // Bars are drawn from the shares written beside them.
+    const dashboard = repository.youtubeDashboard('all');
+    const sized = (slug: string, seconds: number) => ({ ...dashboard.topics[0]!, slug, name: slug, estimatedWatchSeconds: seconds });
+    const scaled = load(youtubeDashboardPage('Fixture', { ...dashboard, topics: [sized('music', 500), sized('gaming', 250), sized('travel', 150), sized('food', 100)] }, 'duration', { page: 'insights', lang: 'zh' }));
+    assert.deepEqual(scaled('.in-mix i').toArray().map(bar => /--w:([\d.]+)%/.exec(scaled(bar).attr('style')!)![1]), ['100.0', '50.0', '30.0', '20.0']);
+    assert.deepEqual(scaled('.in-mix b').toArray().map(label => scaled(label).text()), ['50%', '25%', '15%', '10%']);
     assert.equal(insights('.yt-topic-details').length, 1);
     assert.equal(insights('.yt-keywords').length, 1);
     assert.match(insights('.yt-keywords').text(), /astronomy/);
@@ -77,11 +83,4 @@ test('shared race scales to the leader of each frame, empty periods and safe lab
   assert.equal($('.yt-chase-label strong').text(), '<script>bad()</script>');
   assert.equal($('script').length, 2);
   for (const script of $('script:not([type])').toArray()) assert.doesNotThrow(() => Function($(script).text()));
-});
-
-test('topic bars in Insights are drawn to scale at every width', async () => {
-  const { readFileSync } = await import('node:fs');
-  const source = readFileSync(new URL('../src/output/youtube.ts', import.meta.url), 'utf8');
-  assert.match(source, /--w:\$\{\(part\.seconds \/ widest \* 100\)/);
-  assert.match(source, /\.in-mix i\{height:16px;width:var\(--w\)\}/);
 });

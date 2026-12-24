@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from 'cheerio';
 import { accountPage, extensionSetupPage, guidedOnboardingPage, signupStartPage } from '../src/output/onboarding.js';
+import { collectionNotice, publicContents } from '../src/output/sharing-preview.js';
 import { UserRegistry } from '../src/users.js';
 
 // Search history is the more personal half of an import. Every page that can
@@ -23,4 +24,27 @@ test('every way to start an import says that searches are read too', t => {
       assert.match(notice.text(), lang === 'zh' ? /搜尋紀錄.*加密保存/s : /search history.*encrypted/s, `${name} (${lang})`);
     }
   }
+});
+
+// What the comparison page shows, the sharing text has to say.
+test('sharing text names what a comparison reveals and claims nothing it breaks', () => {
+  assert.match(publicContents('zh'), /都看過的頻道與影片.*最近一部觀看的影片/s);
+  assert.match(publicContents('en'), /both watched.*most recent watch/s);
+  for (const lang of ['zh', 'en'] as const) {
+    const never = load(publicContents(lang))('.sp-contents > div').last().text();
+    assert.doesNotMatch(never, /最近觀看|recent/i);
+    assert.doesNotMatch(collectionNotice(lang), /不會公開任何|publishes nothing/);
+  }
+});
+
+test('the sync summary does not deny live records or call a closed scan running', t => {
+  const registry = new UserRegistry(':memory:');
+  t.after(() => registry.close());
+  const user = registry.createUser('sync-owner', 'Synthetic owner');
+  const summary = (state: Parameters<typeof accountPage>[1]) => load(accountPage(user, state, 'en'))('#settings-sync > summary span').text();
+  assert.equal(summary({ lastImportAt: null, lastScan: null, videoCount: 0 }), 'No records received yet');
+  assert.equal(summary({ lastImportAt: null, lastScan: null, videoCount: 12 }), 'Receiving watch records');
+  const scan = (minutes: number) => ({ completedAt: null, endReason: null, observedAt: new Date(Date.now() - minutes * 60_000).toISOString() });
+  assert.equal(summary({ lastImportAt: null, lastScan: scan(2), videoCount: 12 }), 'Scanning your history now');
+  assert.equal(summary({ lastImportAt: null, lastScan: scan(90), videoCount: 12 }), 'Last scan did not finish');
 });
