@@ -566,6 +566,7 @@ const dashboardStyles = `${rhythmClockStyles}
   @media(max-width:700px){.in-answer{gap:16px;grid-template-columns:minmax(0,1fr);padding:26px 0}.in-mix{display:grid;gap:8px}.in-mix>div{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 130px}.in-mix i{height:16px;width:var(--w)}.in-mix span{margin:0}.in-mix b{display:inline}}
   .yt-secondary{border-top:1px solid var(--line);margin-top:18px}.yt-secondary>summary{font-size:15px;font-weight:650}.yt-secondary .section-head h2{font-size:16px}.yt-more-link{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
   .yt-recap-save:not([hidden]){align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:grid;gap:20px 32px;grid-template-columns:minmax(0,230px) minmax(0,1fr);margin-top:14px;padding:22px}.yt-recap-save canvas{border:1px solid var(--line-strong);border-radius:12px;height:auto;width:100%}.yt-recap-save h2{font-size:22px;margin:0 0 6px}.yt-recap-save p{color:var(--ink-2);font-size:14px;margin:0 0 16px;max-width:460px}@media(max-width:560px){.yt-recap-save:not([hidden]){grid-template-columns:minmax(0,1fr);justify-items:center;text-align:center}.yt-recap-save canvas{max-width:240px}}
+  .yt-recap-still{border-radius:14px;display:block;height:auto;margin-top:20px;max-width:380px;object-fit:cover;width:100%}
   .yt-recap-cover{align-items:end;display:flex;gap:3px;height:96px;margin:22px -26px -24px}.yt-recap-cover i{background:#ffffff38;border-radius:3px 3px 0 0;flex:1 1 0;min-width:1px}
   .yt-hero-lately{color:var(--ink-2);font-size:16px;line-height:1.5;margin:14px 0 0}.yt-hero-lately strong{color:var(--ink);display:inline;font-size:inherit;letter-spacing:0;line-height:inherit}
   .yt-hero-lead{font-size:17px;line-height:1.55;margin:14px 0 0}.yt-hero-lead strong{display:inline;font-weight:700;letter-spacing:0}.yt-hero-lead a{color:inherit;text-decoration-color:var(--muted);text-underline-offset:3px}
@@ -691,7 +692,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-recap-figure>strong{-webkit-box-orient:vertical;-webkit-line-clamp:3;display:-webkit-box;overflow:hidden;font-size:clamp(26px,3vw,36px);letter-spacing:-.035em;line-height:1.12;margin:4px 0 8px;overflow-wrap:anywhere;padding-bottom:.14em}.yt-recap-chapter h2.eyebrow{color:var(--ink-2);font-size:14px;font-weight:600;letter-spacing:0;margin:0;text-transform:none}.yt-recap-chapter p{color:var(--ink-2);font-size:14px;margin:0;overflow-wrap:anywhere}
   .yt-recap-grid .yt-recap-chapter.section.is-lead{background:radial-gradient(120% 160% at 100% 0,#7a3fa8 0,#5b3ea3 38%,#2c2250 78%);border-color:#6b55b8;padding:26px 26px 24px}.yt-recap-chapter.is-lead :is(.eyebrow,p,h2,strong){color:#fff}.yt-recap-chapter.is-lead .yt-recap-figure>strong{font-size:clamp(60px,9vw,104px);line-height:1}
   .yt-recap-thumb{display:block;height:210px;margin:-22px -22px 20px;max-width:none;object-fit:cover;width:calc(100% + 44px)}
-  .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:34px;height:132px;object-fit:cover;place-items:center;width:132px}
+  .yt-recap-avatar{margin-bottom:auto;padding-bottom:20px}.yt-recap-avatar :is(img,span){background:var(--raised);border-radius:50%;display:grid;font-size:24px;height:64px;object-fit:cover;place-items:center;width:64px}
   @media(min-width:900px){
     .yt-hero{align-items:end;display:grid;gap:14px 64px;grid-template-columns:minmax(300px,.85fr) minmax(0,1.15fr)}
     .yt-hero-trend{margin-top:0}
@@ -704,7 +705,7 @@ const dashboardStyles = `${rhythmClockStyles}
     .yt-mix{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-history-day-rows{column-gap:28px;grid-template-columns:repeat(2,minmax(0,1fr))}
     .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel,.is-half){grid-column:span 3}
-    .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:48px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-cover{height:190px;margin:0 -26px -24px 0}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
+    .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:48px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-still{justify-self:end;margin:0}.yt-recap-cover{height:190px;margin:0 -26px -24px 0}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
   }
   @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:8px;grid-template-columns:32px minmax(0,1fr) auto}.yt-video-copy p{display:none}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
 `;
@@ -875,13 +876,13 @@ function recapSection(data: YoutubeDashboardData, t: Messages, archiveEmpty = fa
   const cover = coverBars.length < 3 ? '' : `<div class="yt-recap-cover" aria-hidden="true">${coverBars.map((bar) => `<i style="height:${Math.max(3, bar.estimatedWatchSeconds / coverMax * 100).toFixed(1)}%"></i>`).join('')}</div>`;
   const chapters = [
     topVideo && topVideo.watches > 1
-      ? chapter(t.recapVideoTitle, zh ? `${topVideo.watches} 次` : `${topVideo.watches} times`, zh ? `你一再回到《${topVideo.title}》，共 ${hoursText(topVideo.estimatedWatchSeconds, t)}。` : `You kept coming back to “${topVideo.title}”, ${hoursText(topVideo.estimatedWatchSeconds, t)} in total.`, '', 'lead', cover)
+      ? chapter(t.recapVideoTitle, zh ? `${topVideo.watches} 次` : `${topVideo.watches} times`, zh ? `你一再回到《${topVideo.title}》，共 ${hoursText(topVideo.estimatedWatchSeconds, t)}。` : `You kept coming back to “${topVideo.title}”, ${hoursText(topVideo.estimatedWatchSeconds, t)} in total.`, '', 'lead', topVideo.thumbnailUrl ? `<img class="yt-recap-still" src="${html(topVideo.thumbnailUrl)}" alt="" width="480" height="270">` : '')
       : chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead', cover),
     topChannel ? chapter(t.recapChannelTitle, topChannel.name, zh ? `${topChannel.watches} 次，共 ${hoursText(topChannel.estimatedWatchSeconds, t)}。` : `${topChannel.watches} watches, ${hoursText(topChannel.estimatedWatchSeconds, t)} in total.`,
       `<div class="yt-recap-avatar">${channelAvatar(topChannel)}</div>`, 'channel') : '',
+    topVideo && topVideo.watches > 1 ? chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'half') : '',
     riser ? chapter(zh ? '後半段看得更多' : 'More in the second half', riser.name, moveCopy(riser), '', 'half') : '',
     faller ? chapter(zh ? '後半段看得更少' : 'Less in the second half', faller.name, moveCopy(faller), '', 'half') : '',
-    topVideo && topVideo.watches > 1 ? chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'half') : '',
     peakDay ? chapter(t.recapPeakTitle, day(peakDay.day), zh ? `一天看了 ${hoursText(peakDay.estimatedWatchSeconds, t)}。` : `${hoursText(peakDay.estimatedWatchSeconds, t)} in a single day.`) : '',
     peakHour ? chapter(t.recapRhythmTitle, t.hourRange(peakHour.hour), zh ? `這個時段累積 ${hoursText(peakHour.estimatedWatchSeconds, t)}。` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour.`) : '',
     knownSeconds ? chapter(zh ? '短影音占比' : 'Short-form share', shortFigure, zh ? `約 ${hoursText(shortSeconds, t)}，以片長 3 分鐘內推估。` : `About ${hoursText(shortSeconds, t)}, estimated from videos up to 3 minutes.`) : '',
@@ -1193,7 +1194,7 @@ export function youtubeDashboardPage(
   const evening = Math.round(data.hourly.filter((entry) => entry.hour >= 18).reduce((sum, entry) => sum + entry.estimatedWatchSeconds, 0) / Math.max(1, hourTotal) * 100);
   const hourTop = Math.max(1, ...data.hourly.map((entry) => entry.estimatedWatchSeconds));
   const day = `<div class="in-day" aria-hidden="true">${Array.from({ length: 24 }, (_, hour) => { const seconds = data.hourly.find((entry) => entry.hour === hour)?.estimatedWatchSeconds ?? 0; return `<i${hour === peakHour?.hour ? ' class="peak"' : ''} style="height:${Math.max(3, seconds / hourTop * 100).toFixed(0)}%"></i>`; }).join('')}</div><div class="in-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
-  const leaders = [...data.topics].sort((x, y) => y.estimatedWatchSeconds - x.estimatedWatchSeconds).slice(0, 4);
+  const leaders = [...data.topics].sort((x, y) => y.estimatedWatchSeconds - x.estimatedWatchSeconds).slice(0, 3);
   const rest = Math.max(0, topicTotal - leaders.reduce((sum, topic) => sum + topic.estimatedWatchSeconds, 0));
   const parts = [...leaders.map((topic, index) => ({ name: localizedTopicName(topic.slug, topic.name), seconds: topic.estimatedWatchSeconds, look: `opacity:${1 - index * 0.2}` })),
     ...(rest / Math.max(1, topicTotal) >= 0.01 ? [{ name: zh ? '其他' : 'Other', seconds: rest, look: 'background:#45423d' }] : [])];
