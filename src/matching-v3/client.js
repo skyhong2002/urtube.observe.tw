@@ -288,13 +288,6 @@ document.addEventListener('submit', async event => {
     $('mv-invitations').replaceChildren(...[...invitations.childNodes].map(node => document.importNode(node, true)));
     const count = invitations.querySelectorAll('.mt-card').length;
     $('mv-count').textContent = count || '';
-    // The menu's own count, with its spoken text.
-    for (const badge of document.querySelectorAll('.nav-count')) {
-      const spoken = badge.nextElementSibling;
-      if (!count) { spoken?.remove(); badge.remove(); continue; }
-      badge.textContent = count;
-      if (spoken) spoken.textContent = t(`，${count} 個好友邀請`, `, ${count} friend ${count === 1 ? 'request' : 'requests'}`);
-    }
     feedback.textContent = lang === 'zh' ? '好友邀請狀態已更新。' : 'Friend request updated.';
     // A topic result can include someone outside the current directory page.
     // Refresh that selection through the normal ranking and consent checks.

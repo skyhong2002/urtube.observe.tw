@@ -300,11 +300,11 @@ test('the import shows what arrived, for how long, and what runs next', () => {
       const $ = load(guidedOnboardingPage(user, { step: 'processing', activeStep: 3, provisional: false, processing: idleProcessing,
         dimensions: registry.matchingDimensionsFor(user), scanStatus: null, scan: null, received: 1234, ...changes }, 'zh'));
       const text = (status: string) => $(`.go-status .${status} > div > strong`).toArray().map((el) => $(el).text());
-      return { step: $('.go-progress .current').text(), all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
+      return { $, title: $('.go-card h2').first().text(), step: $('.go-progress .current').text(), all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
     };
     const scan = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), videos: 0 };
     const running = page({ scan, scanStatus: 'running' });
-    assert.match(running.all, /1,234 筆觀看 · 已進行 12 分鐘/);
+    assert.match(running.all, /帳號裡目前有 1,234 筆觀看 · 已進行 12 分鐘/);
     assert.deepEqual([running.done, running.current, running.next], [['擴充功能已連接'], ['正在讀取 YouTube 紀錄'], ['分析主題與配對']]);
     assert.equal(running.step, '匯入紀錄', 'the step bar agrees that importing goes on');
     assert.equal(page({ scan }).step, '資料分析');
@@ -314,8 +314,17 @@ test('the import shows what arrived, for how long, and what runs next', () => {
     assert.deepEqual(page({ scan }).done, ['擴充功能已連接', '觀看紀錄已匯入']);
     assert.deepEqual(page({ scan, scanStatus: 'empty' }).done, ['擴充功能已連接', '觀看紀錄已匯入'], 'reaching the end is a finished scan');
     // A Takeout upload never claims an extension, and a broken-off scan never claims to be done.
-    assert.deepEqual(page({}).done, ['觀看紀錄已匯入']);
-    const stopped = page({ scan, scanStatus: 'retry' });
-    assert.deepEqual([stopped.done, stopped.stopped], [['擴充功能已連接'], ['上次讀取沒有完成']]);
+    // The first activity also arrives before any scan exists, so nothing says imported.
+    const received = page({});
+    assert.deepEqual([received.title, received.done], ['已收到觀看紀錄', ['已收到觀看紀錄']]);
+    assert.doesNotMatch(received.all, /已匯入/);
+    for (const scanStatus of ['retry', 'history-paused', 'signed-out'] as const) {
+      const stopped = page({ scan, scanStatus });
+      assert.deepEqual([stopped.title, stopped.step, stopped.done, stopped.stopped],
+        ['匯入還沒完成', '匯入紀錄', ['擴充功能已連接'], ['上次讀取沒有完成']], scanStatus);
+      assert.equal(stopped.$('.go-status').closest('[data-processing-status]').length, 0, 'hiding processing notes keeps the fix visible');
+    }
+    assert.match(page({ step: 'consent', activeStep: 4, scan, scanStatus: 'running' }).$('.go-note[role=status]').text(), /還在讀取紀錄/);
+    assert.equal(page({ step: 'consent', activeStep: 4, scan }).$('.go-note[role=status]').length, 0);
   } finally { registry.close(); }
 });

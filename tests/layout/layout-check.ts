@@ -30,7 +30,9 @@ import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { seedEvolution } from '../evolution-fixture.js';
 import { createApp } from '../../src/index.js';
+import { historyPage } from '../../src/output/history.js';
 import { messages, type Lang } from '../../src/output/i18n.js';
+import { guidedOnboardingPage } from '../../src/output/onboarding.js';
 import { landingContent } from '../../src/output/landing.js';
 import { primaryNav, shell, type ShellNavItem } from '../../src/output/pages.js';
 import { UserRegistry, type User } from '../../src/users.js';
@@ -771,6 +773,48 @@ describe('page layout in a real browser', () => {
       assert.doesNotMatch(await page.content(), /Synthetic concert/);
       assert.deepEqual(errors, []);
     } finally { await context.close(); }
+  });
+
+  test('history groups repeats on the page and puts them back; the upload link reaches a computer or shows itself', async () => {
+    const registry = new UserRegistry(':memory:');
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+    try {
+      const entry = (id: string, video: string, day: string) => ({ eventId: id, videoId: video, title: `Synthetic ${video}`, url: `https://www.youtube.com/watch?v=${video}`,
+        channelId: null, channelTitle: 'Synthetic', thumbnailUrl: '', durationSeconds: null, actualWatchedSeconds: null, watchedAt: `${day}T04:00:00.000Z`, watchCount: 1, precision: 'exact' as const });
+      const markup = historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: true, nav: [], lang: 'en',
+        result: { entries: [entry('1', 'AAAAAAAAAAA', '2026-09-18'), entry('2', 'BBBBBBBBBBB', '2026-09-18'), entry('3', 'AAAAAAAAAAA', '2026-09-17')],
+          filters: { range: 'all', q: '', from: '', to: '' }, olderCursor: null, newerCursor: null } });
+      const pages: Record<string, string> = { '/history': markup };
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== ORIGIN) return route.abort();
+        const body = pages[url.pathname];
+        return body ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }) : route.fulfill({ status: 404 });
+      });
+      const page = await context.newPage();
+      await page.goto(ORIGIN + '/history');
+      const visible = async () => [await page.locator('.hs-rows>li:visible').count(), await page.locator('.hs-day:visible').count(), await page.locator('.hs-times').allTextContents()];
+      assert.deepEqual(await visible(), [3, 2, []]);
+      await page.locator('[data-merge]').tap();
+      assert.deepEqual(await visible(), [2, 1, ['2 times on this page']]);
+      assert.equal(await page.locator('[data-merge]').getAttribute('aria-pressed'), 'true');
+      await page.locator('[data-merge]').tap();
+      assert.deepEqual(await visible(), [3, 2, []]);
+
+      const user = registry.createUser('layout-carry', 'Synthetic');
+      const setup = guidedOnboardingPage(user, { step: 'setup', activeStep: 2, provisional: false, scanStatus: null, scan: null, received: 0,
+        processing: { stage: 'done', pending: 0, metadata: null, topics: null, estimatedMinutes: null, lastImportAt: null, lastCycleAt: null, lastError: null },
+        dimensions: registry.matchingDimensionsFor(user) }, 'en');
+      for (const [mode, expected] of [['copies', /^Copied\./], ['fails', /^Could not copy\. On a computer, open: .*\/auth\/google\?next=%2Faccount$/]] as const) {
+        const phone = await context.newPage();
+        pages[`/${mode}`] = setup.replace('<head>', `<head><script>Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(${mode === 'fails'})throw new Error('blocked');window.copied=text}}})</script>`);
+        await phone.goto(`${ORIGIN}/${mode}`);
+        await phone.locator('.go-carry').tap();
+        await phone.locator('[data-carried]:not(:empty)').waitFor();
+        assert.match(await phone.locator('[data-carried]').innerText(), expected);
+        if (mode === 'copies') assert.match(await phone.evaluate(() => (window as unknown as { copied: string }).copied), /\/auth\/google\?next=%2Faccount$/);
+      }
+    } finally { await context.close(); registry.close(); }
   });
 
   // Runs last. Browser requests for other origins were aborted, never sent;

@@ -120,7 +120,6 @@ const styles = `
   .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;min-width:0;flex-direction:column;font-size:13px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
   .site-tabs svg{display:block;fill:none;height:22px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:22px}
   .site-tabs a[aria-current=page]{color:var(--ink)}
-  .nav-count{background:#f5c95e;border-radius:99px;color:#191407;display:inline-block;font-size:13px;font-variant-numeric:tabular-nums;line-height:18px;margin-left:6px;min-width:18px;padding:0 5px;text-align:center}.site-tabs a{position:relative}.site-tabs .nav-count{left:calc(50% + 8px);margin:0;position:absolute;top:2px}.site-tabs a .sr-only{height:1px;width:1px}
   .site-tabs a span{border-radius:999px;display:grid;height:28px;place-items:center;width:52px}
   .site-tabs a[aria-current=page] span{background:var(--ink);color:#111}
   .site-main{margin:0 auto;max-width:1180px;padding:26px 22px 90px}
@@ -230,8 +229,6 @@ const tooltipScript = `(()=>{
 export const brandMark = `<svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#d03b3b"/><ellipse cx="64" cy="64" rx="46" ry="16" fill="none" stroke="#fcfcfb" stroke-width="6" transform="rotate(-24 64 64)"/><path d="M52 40 L90 64 L52 88 Z" fill="#c23535" stroke="#c23535" stroke-width="14" stroke-linejoin="round"/><path d="M52 40 L90 64 L52 88 Z" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
 export interface ShellNavItem {
-  // Trusted markup placed after the label.
-  mark?: string;
   label: string;
   href: string;
   active?: boolean;
@@ -272,7 +269,7 @@ const tabIcons: Record<string, string> = {
 function bottomTabs(nav: ShellNavItem[], label: string): string {
   const icon = (href: string) => tabIcons[href === '/account' ? 'account' : href === '/matches' ? 'matches' : href === '/channel/' ? 'channels' : 'dashboard'];
   return `<nav class="site-tabs" aria-label="${html(label)}">${nav.filter(item => !item.language).map(item =>
-    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.label)}${item.mark ?? ''}</a>`).join('')}</nav>`;
+    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.label)}</a>`).join('')}</nav>`;
 }
 
 // Page tabs and period in one sticky row. Phones fold the five periods behind
@@ -302,14 +299,6 @@ export interface PrimaryNavOptions {
 // the viewer is signed in; anonymous viewers get the combined account entry
 // and a safe public example instead. The brand already links home, so the
 // menu does not spend scarce mobile space on a duplicate Home item.
-// Replaced with the number of waiting friend requests just before the page is
-// sent (src/index.ts), so page templates need not know the viewer's inbox.
-export const NAV_REQUESTS = '<!--requests-->';
-export function withRequestCount(page: string, count: number): string {
-  const lang = /<html lang="zh/.test(page) ? 'zh' : 'en';
-  return page.replaceAll(NAV_REQUESTS, count > 0 ? `<b class="nav-count" aria-hidden="true">${count}</b><span class="sr-only">${lang === 'zh' ? `，${count} 個好友邀請` : `, ${count} friend ${count === 1 ? 'request' : 'requests'}`}</span>` : '');
-}
-
 export function primaryNav(lang: Lang, options: PrimaryNavOptions = {}): ShellNavItem[] {
   const t = messages(lang);
   const language = {
@@ -321,7 +310,7 @@ export function primaryNav(lang: Lang, options: PrimaryNavOptions = {}): ShellNa
     return [
       { label: t.navDashboard, shortLabel: t.navDashboardShort, ariaLabel: t.navDashboardAria, href: options.dashboardHref, active: options.active === 'dashboard' },
       { label: t.channelDirectory, href: '/channel/', active: options.active === 'channels' },
-      { label: t.navMatches, href: '/matches', active: options.active === 'matches', mark: NAV_REQUESTS },
+      { label: t.navMatches, href: '/matches', active: options.active === 'matches' },
       { label: t.navAccount, href: '/account', active: options.active === 'account' },
       language,
     ];
@@ -345,7 +334,7 @@ export function shell(rawTitle: string, body: string, nav: ShellNavItem[] = [], 
   const links = nav.map((item) => {
     const label = item.shortLabel && item.ariaLabel && item.shortLabel !== item.label
       ? `<span class="nav-full">${html(item.label)}</span><span class="nav-short">${html(item.shortLabel)}</span>`
-      : html(item.label) + (item.mark ?? '');
+      : html(item.label);
     return `<a href="${html(item.href)}"${item.language ? ' class="nav-lang"' : ''}${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}>${label}</a>`;
   }).join('');
   // Query-free canonical (?range/?sort/?lang/?key variants all collapse onto

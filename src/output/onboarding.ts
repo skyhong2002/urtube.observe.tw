@@ -485,6 +485,21 @@ function journeySteps(active: number, lang: Lang): string {
   }).join('')}</ol>`;
 }
 
+// A scan that broke off. 'empty' is not one: it also covers a scan that
+// reached the end of the history normally.
+const scanInterrupted = (state: GuidedOnboardingState): boolean =>
+  state.scanStatus === 'retry' || state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out';
+
+// Said once for the heading and the list. Only a finished scan can call the
+// history imported: a Takeout upload may be one of several, and the extension
+// sends activity before it opens its first scan.
+function importTitle(state: GuidedOnboardingState, lang: Lang): string {
+  const zh = lang === 'zh';
+  if (state.scanStatus === 'running') return zh ? '正在匯入觀看紀錄' : 'Importing your watch history';
+  if (scanInterrupted(state)) return zh ? '匯入還沒完成' : 'The import has not finished';
+  return state.scan ? messages(lang).onboardingProcessingTitle : zh ? '已收到觀看紀錄' : 'Watch history received';
+}
+
 // One list answers "is it working, how far, what next" from the first scan to
 // the finished analysis, using only what this account has already stored.
 function journeyStatus(state: GuidedOnboardingState, lang: Lang): string {
@@ -493,18 +508,17 @@ function journeyStatus(state: GuidedOnboardingState, lang: Lang): string {
   const running = state.scanStatus === 'running';
   const received = state.received ?? 0;
   const minutes = state.scan ? Math.max(0, Math.floor((Date.now() - Date.parse(state.scan.startedAt)) / 60_000)) : 0;
-  const count = received ? (zh ? `已收到 <strong>${number(received)}</strong> 筆觀看` : `<strong>${number(received)}</strong> watches received`)
+  const count = received ? (zh ? `帳號裡目前有 <strong>${number(received)}</strong> 筆觀看` : `<strong>${number(received)}</strong> watches in your account so far`)
     : zh ? '還沒收到第一批紀錄' : 'No records received yet';
   const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string) => `<li class="${status}"><div><strong>${title}</strong><p>${note}</p></div></li>`;
-  // 'empty' also covers a scan that reached the end of the history normally.
-  const interrupted = state.scanStatus === 'retry' || state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out';
   // A Takeout upload has no extension behind it, so none is claimed.
   return `<ol class="go-status">${state.scan ? item('done', zh ? '擴充功能已連接' : 'Extension connected', zh ? '紀錄會傳到你的帳號，分享設定不變。' : 'Records go to your account. Your sharing settings stay as they are.') : ''}
     ${running
       ? item('current', zh ? '正在讀取 YouTube 紀錄' : 'Reading your YouTube history', `${count} · ${minutes < 1 ? (zh ? '剛開始' : 'just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}<br>${zh ? '紀錄多時可能要一小時。請讓電腦上的 YouTube 紀錄分頁開著。太久沒完成時，這裡會說明怎麼繼續。' : 'A long history can take up to an hour. Keep the YouTube History tab open on your computer. If it takes too long, this page explains how to continue.'}`)
-      : interrupted
+      : scanInterrupted(state)
         ? item('stopped', zh ? '上次讀取沒有完成' : 'The last read did not finish', `${count}<br>${guidedScanMessage(state.scanStatus, lang)}`)
-        : item('done', zh ? '觀看紀錄已匯入' : 'History imported', count)}
+        : state.scan ? item('done', zh ? '觀看紀錄已匯入' : 'History imported', count)
+          : item('done', zh ? '已收到觀看紀錄' : 'History received', `${count}<br>${zh ? '如果還在匯入，新的紀錄會繼續加進來。' : 'If an import is still going, new records keep arriving.'}`)}
     ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.')}</ol>`;
 }
 
@@ -517,7 +531,7 @@ export function guidedOnboardingPage(
   const t = messages(lang);
   const dashboardHref = `/${user.handle}`;
   // Records may already be arriving, but importing is not done while a scan runs.
-  const progress = journeySteps(state.step === 'processing' && state.scanStatus === 'running' ? 2 : state.activeStep, lang);
+  const progress = journeySteps(state.step === 'processing' && (state.scanStatus === 'running' || scanInterrupted(state)) ? 2 : state.activeStep, lang);
   const provisional = state.provisional
     ? `<div class="go-note warn" data-processing-status>${t.onboardingProvisional}</div>` : '';
   let content: string;
@@ -543,7 +557,7 @@ export function guidedOnboardingPage(
         <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
         <button class="btn go-carry" type="button" hidden>${zh ? '把上傳連結帶到電腦' : 'Take the upload link to a computer'}</button><p class="go-help" data-carried role="status"></p>
-        <script>(()=>{const button=document.currentScript.parentElement.querySelector('.go-carry'),note=document.currentScript.parentElement.querySelector('[data-carried]'),url=location.origin+'/account#account-takeout';if(!matchMedia('(pointer:coarse),(max-width:600px)').matches||!navigator.share&&!navigator.clipboard)return;button.hidden=false;button.addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:'urtube',url});else{await navigator.clipboard.writeText(url);note.textContent=${JSON.stringify(zh ? '已複製。Google 寄信通知後，在電腦打開這個連結上傳 ZIP。' : 'Copied. When Google emails you, open this link on a computer and upload the ZIP.')}}}catch{}})})()</script>
+        <script>(()=>{const button=document.currentScript.parentElement.querySelector('.go-carry'),note=document.currentScript.parentElement.querySelector('[data-carried]'),url=location.origin+'/auth/google?next='+encodeURIComponent('/account');if(!matchMedia('(pointer:coarse),(max-width:600px)').matches||!navigator.share&&!navigator.clipboard)return;button.hidden=false;button.addEventListener('click',async()=>{try{if(navigator.share)await navigator.share({title:'urtube',url});else{await navigator.clipboard.writeText(url);note.textContent=${JSON.stringify(zh ? '已複製。Google 寄信通知後，在電腦打開這個連結並登入，就能在設定頁上傳 ZIP。' : 'Copied. When Google emails you, open this link on a computer, sign in and upload the ZIP in Settings.')}}}catch(error){if(error?.name!=='AbortError')note.textContent=${JSON.stringify(zh ? '沒辦法複製。請在電腦打開：' : 'Could not copy. On a computer, open: ')}+url}})})()</script>
       </article>
     </div>`;
     const running = state.scanStatus === 'running';
@@ -557,18 +571,19 @@ export function guidedOnboardingPage(
          ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
-    content = `<div data-processing-status><h2>${state.scanStatus === 'running' ? (lang === 'zh' ? '正在匯入觀看紀錄' : 'Importing your watch history') : t.onboardingProcessingTitle}</h2>${journeyStatus(state, lang)}</div>
+    // Hiding processing notes must not hide what someone has to fix.
+    content = `<div${scanInterrupted(state) ? '' : ' data-processing-status'}><h2>${importTitle(state, lang)}</h2>${journeyStatus(state, lang)}</div>
       ${notice || `<div class="go-note warn" data-processing-status>${t.onboardingMoreData}</div>`}
       <div class="btn-row"><a class="btn btn-primary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>
       <details><summary>${lang === 'zh' ? '再匯入更多紀錄' : 'Import more history'}</summary><div class="btn-row"><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="/account#account-takeout">${lang === 'zh' ? '上傳 Takeout ZIP' : 'Upload a Takeout ZIP'}</a></div></details>`;
   } else if (state.step === 'consent') {
-    content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}
+    content = `<h2>${t.onboardingConsentTitle}</h2><p>${t.onboardingConsentPara}</p>${provisional}${state.scanStatus === 'running' ? `<div class="go-note" role="status">${lang === 'zh' ? '擴充功能還在讀取紀錄，請讓 YouTube 紀錄分頁開著。這一步可以先做。' : 'The extension is still reading your history, so keep the YouTube History tab open. You can do this step meanwhile.'}</div>` : ''}
       <p><a href="${dashboardHref}">${lang === 'zh' ? '先查看我的分析結果，再決定分享' : 'Review my results before choosing what to share'}</a></p>
       <form method="post" action="/onboarding/finish" class="ob-form">
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員能找到你並送邀請。頻道頁會列出你的名字、觀看時數與次數，以及成員看過的影片；如果只有你看過，等於顯示你看了什麼。' : 'Members can find you and send requests. Channel pages list your name, hours and watches, and the videos members watched; if only you watched, that shows what you watched.'}</small></span></label>
-          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到下方列出的內容，包含頻道分類。' : 'Anyone can see the contents listed below, including channel labels.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到你的總覽與洞察，包含頻道分類。勾選後會在下方列出內容。' : 'Anyone can see your Overview and Insights, including channel labels. The contents are listed below once chosen.'}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
         <button class="btn btn-primary" type="submit">${t.onboardingFinish}</button>

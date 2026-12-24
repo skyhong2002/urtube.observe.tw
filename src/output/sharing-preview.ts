@@ -60,7 +60,7 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     <h3>${zh ? '別人會看到什麼？' : 'What will others see?'}</h3>
     <p>${zh ? '按下「完成設定」才會儲存。' : 'These choices take effect when you finish setup.'}</p>
     <div aria-live="polite" aria-atomic="true" data-sharing-preview>${variants}</div>
-    <div data-sharing-contents${user.matchingOptIn || user.dashboardPublic ? '' : ' hidden'}>${publicContents(lang)}</div>
+    <div data-sharing-contents>${publicContents(lang)}</div>
     <p>${zh ? '歷史頁與回顧不會因以上選項而公開，仍限本人或持有私人存取金鑰的人查看。請勿分享金鑰。' : 'These choices never publish History or Recap. Access still requires your account or private access key. Do not share that key.'}</p>
     <details><summary>${zh ? '資料如何儲存與分析' : 'How storage and analysis work'}</summary>
     <p>${zh ? '配對內容取決於雙方的分享選擇與可用資料。' : 'Matching depends on both members’ sharing choices and available data.'}</p>
@@ -91,7 +91,7 @@ export const sharingPreviewScript = `<script>(()=>{
   const update=()=>{
     const key=String(Number(matching.checked))+String(Number(publicPage.checked));
     preview.querySelectorAll('[data-sharing-variant]').forEach(panel=>{panel.hidden=panel.dataset.sharingVariant!==key;});
-    // Nothing chosen, nothing listed.
+    // Nothing chosen, nothing listed. Without scripts the list always shows.
     const contents=document.querySelector?.('[data-sharing-contents]');if(contents)contents.hidden=key==='00';
   };
   form.addEventListener('change',update);window.addEventListener('pageshow',update);update();

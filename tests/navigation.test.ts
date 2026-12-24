@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../src/index.js';
-import { NAV_REQUESTS, primaryNav, shell } from '../src/output/pages.js';
+import { primaryNav, shell } from '../src/output/pages.js';
 import { DEFAULT_HANDLE, UserRegistry } from '../src/users.js';
 
 interface RenderedNavLink {
@@ -35,7 +35,7 @@ test('primary navigation has one anonymous and one signed-in contract in both la
     // Phones show the short form so five items fit on one row.
     { label: 'Dashboard', shortLabel: 'You', ariaLabel: 'Your dashboard', href: '/alex', active: false },
     { label: 'Channels', href: '/channel/', active: false },
-    { label: 'Matches', href: '/matches', active: true, mark: NAV_REQUESTS },
+    { label: 'Matches', href: '/matches', active: true },
     { label: 'Settings', href: '/account', active: false },
     { label: '中文', href: '/matches?lang=zh', language: true },
   ]);
