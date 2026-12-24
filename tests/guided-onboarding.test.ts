@@ -347,12 +347,12 @@ test('the import shows what arrived, for how long, and what runs next', () => {
     const firstCutOff = page(longAgo);
     assert.deepEqual([firstCutOff.title, firstCutOff.step, firstCutOff.stopped], ['匯入還沒完成', '匯入紀錄', ['上次讀取沒有完成']]);
     // Each ending names the step that works in the extension after it.
-    assert.match(firstCutOff.all, /還沒有回報完成.*先按「停止同步新紀錄」，再按「立即同步」/);
-    assert.match(page({ endReason: 'segment-limit' }).all, /按「重新掃描全部紀錄」/);
+    assert.match(firstCutOff.all, /還沒有回報完成.*「停止同步新紀錄」（舊版是「取消同步」）就先按它，再按「立即同步」/);
+    assert.match(page({ endReason: 'segment-limit' }).all, /按「重新掃描全部紀錄」.*全部掃完後這裡才會更新/);
     assert.match(page({ endReason: 'stalled' }).all, /按「立即同步」，再讀一次/);
     const setupSteps = (scan: Partial<YoutubeProgressImportRow>) => page(scan, { received: 0 }).$('.go-steps').text();
-    assert.match(setupSteps(longAgo), /先按「停止同步新紀錄」，再按「立即同步」/);
-    assert.match(setupSteps({ endReason: 'segment-limit' }), /按「重新掃描全部紀錄」/);
+    assert.match(setupSteps(longAgo), /「停止同步新紀錄」（舊版是「取消同步」）就先按它，再按「立即同步」/);
+    assert.match(setupSteps({ endReason: 'segment-limit' }), /按「重新掃描全部紀錄」.*全部掃完後這裡才會更新/);
     assert.match(setupSteps({ endReason: 'error' }), /按「立即同步」，再讀一次/);
     assert.equal(page({ endReason: 'error' }, { received: 0 }).$('.btn-primary[href="/extension-setup"]').not('.go-other *').length, 0, 'reconnecting is not the main way on');
     assert.equal(page({ endReason: 'no-content' }, { received: 0 }).title, '還沒有找到紀錄');
