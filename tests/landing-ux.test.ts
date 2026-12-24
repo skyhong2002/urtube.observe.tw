@@ -174,7 +174,7 @@ test('channels watched by fewer than five members show rounded figures', () => {
   assert.equal(en('.ch-nums.ch-approx').length, 2);
   const zh = load(landingChannelShelf(rows, 'watches', 'zh'));
   assert.deepEqual(zh('.ch-nums strong').map((_, element) => zh(element).text()).get(), ['約 40 次', '不到 10 次', '37 次']);
-  assert.equal(zh('.ch-nums span').first().text(), '約 12h');
+  assert.equal(zh('.ch-nums span').first().text(), '約 12 小時');
   // Order and member counts are untouched.
   assert.deepEqual(zh('.ch-main small').map((_, element) => zh(element).text()).get(), ['3 位成員看過', '4 位成員看過', '5 位成員看過']);
   assert.match(load(landingContent('en', '', stats))('.lp-method').text(), /fewer than 5 members show rounded/);

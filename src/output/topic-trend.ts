@@ -140,7 +140,7 @@ function heatmapRows(model: TopicTrendModel, t: Messages): string {
       const value = frame.values.find((candidate) => candidate.slug === topic.slug)!;
       const details = value.share === null
         ? `${topic.name} · ${frame.label} · ${frame.empty}`
-        : `${topic.name} · ${frame.label} · ${percentage(value.share)} · ${hours(value.estimatedWatchSeconds)} · ${frame.coverage === null ? t.topicTrendNoCoverage : t.topicTrendCoverage(Math.round(frame.coverage * 100))}${frame.provisional ? ` · ${t.provisional}` : ''}`;
+        : `${topic.name} · ${frame.label} · ${percentage(value.share)} · ${hours(value.estimatedWatchSeconds, t)} · ${frame.coverage === null ? t.topicTrendNoCoverage : t.topicTrendCoverage(Math.round(frame.coverage * 100))}${frame.provisional ? ` · ${t.provisional}` : ''}`;
       const opacity = value.share === null ? 0 : Math.max(0.08, Math.min(1, value.share / 0.25));
       return `<button type="button" class="yt-trend-heat-cell${frame.provisional ? ' is-provisional' : ''}" data-trend-frame="${frameIndex}" style="--heat:${opacity.toFixed(3)}" aria-label="${html(details)}" title="${html(details)}">${percentage(value.share)}</button>`;
     }).join('');
@@ -211,7 +211,7 @@ export function topicTrendSection(data: YoutubeDashboardData, t: Messages): stri
   const selected = latestValues.slice(0, 3).map((value) => value.slug);
   const tableRows = model.frames.map((frame) => {
     const values = sortedValues(frame).filter((value) => value.estimatedWatchSeconds > 0)
-      .map((value) => `${html(value.name)} · ${hours(value.estimatedWatchSeconds)} (${percentage(value.share)})`).join('<br>') || html(frame.empty);
+      .map((value) => `${html(value.name)} · ${hours(value.estimatedWatchSeconds, t)} (${percentage(value.share)})`).join('<br>') || html(frame.empty);
     const coverage = frame.coverage === null ? '—' : `${t.topicTrendCoverage(Math.round(frame.coverage * 100))}${frame.provisional ? ` · ${t.provisional}` : ''}`;
     return `<tr><td>${html(frame.label)}</td><td>${coverage}</td><td>${values}</td></tr>`;
   }).join('');

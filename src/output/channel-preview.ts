@@ -8,16 +8,16 @@ export function channelPreview(data: ChannelPageData, lang: Lang): string {
   const t = messages(lang);
   const count = (n: number) => new Intl.NumberFormat('en').format(n);
   const stat = (value: string, label: string) => `<div><strong>${html(value)}</strong><span>${html(label)}</span></div>`;
-  const stats = (watches: number, seconds: number, videos: number) => `${stat(count(watches), t.channelStatWatches)}${stat(hours(seconds), t.channelStatHours)}${stat(count(videos), t.channelStatVideos)}`;
+  const stats = (watches: number, seconds: number, videos: number) => `${stat(count(watches), t.channelStatWatches)}${stat(hours(seconds, t), t.channelStatHours)}${stat(count(videos), t.channelStatVideos)}`;
   const order = <T extends { watches: number; estimatedWatchSeconds: number }>(items: T[]) => [...items].sort((a, b) => data.sort === 'watches' ? b.watches - a.watches : b.estimatedWatchSeconds - a.estimatedWatchSeconds);
-  const videos = (items: Array<{ videoId: string; title: string; thumbnailUrl: string; watches: number; estimatedWatchSeconds: number }>) => order(items).slice(0, 5).map(video => `<li><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" target="_blank" rel="noopener">${video.thumbnailUrl ? `<img src="${html(video.thumbnailUrl)}" alt="" loading="lazy" width="96" height="54">` : ''}<span><strong>${html(video.title)}</strong><small>${html(t.matchesTimes(video.watches))} · ${hours(video.estimatedWatchSeconds)}</small></span></a></li>`).join('');
+  const videos = (items: Array<{ videoId: string; title: string; thumbnailUrl: string; watches: number; estimatedWatchSeconds: number }>) => order(items).slice(0, 5).map(video => `<li><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" target="_blank" rel="noopener">${video.thumbnailUrl ? `<img src="${html(video.thumbnailUrl)}" alt="" loading="lazy" width="96" height="54">` : ''}<span><strong>${html(video.title)}</strong><small>${html(t.matchesTimes(video.watches))} · ${hours(video.estimatedWatchSeconds, t)}</small></span></a></li>`).join('');
   const section = (title: string, body: string) => `<section><h3>${html(title)}</h3>${body}</section>`;
   let community = `<p class="cp-note">${html(t.channelJoinForCommunity)}</p>`;
   if (data.community) {
     const total = data.community.members.reduce((sum, member) => ({ watches: sum.watches + member.watches, seconds: sum.seconds + member.estimatedWatchSeconds }), { watches: 0, seconds: 0 });
     community = section(t.channelCommunityStats, `<div class="cp-stats">${stat(count(data.community.memberCount), t.channelStatMembers)}${stats(total.watches, total.seconds, data.community.videos.length)}</div>`);
     if (data.community.videos.length) community += section(t.channelCommunityVideos, `<ol class="cp-videos">${videos(data.community.videos)}</ol>`);
-    if (data.community.members.length) community += section(t.channelTopViewers, `<ol class="cp-members">${order(data.community.members).slice(0, 5).map((member, i) => `<li><span>#${i + 1}</span><a class="cp-member-profile" href="/${html(member.handle)}"><img src="/avatar/member/${html(member.handle)}" alt="" width="32" height="32" loading="lazy"><strong>${html(member.displayName)}</strong></a><small>${hours(member.estimatedWatchSeconds)} · ${html(t.matchesTimes(member.watches))}</small></li>`).join('')}</ol>`);
+    if (data.community.members.length) community += section(t.channelTopViewers, `<ol class="cp-members">${order(data.community.members).slice(0, 5).map((member, i) => `<li><span>#${i + 1}</span><a class="cp-member-profile" href="/${html(member.handle)}"><img src="/avatar/member/${html(member.handle)}" alt="" width="32" height="32" loading="lazy"><strong>${html(member.displayName)}</strong></a><small>${hours(member.estimatedWatchSeconds, t)} · ${html(t.matchesTimes(member.watches))}</small></li>`).join('')}</ol>`);
   }
   const dates = [
     [data.mine.stats.firstWatchedAt, t.channelFirstWatch],

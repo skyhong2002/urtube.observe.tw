@@ -187,7 +187,7 @@ function rhythmClock(
     values,
     label,
     t.rhythmAria(label),
-    (_hour, value) => (metric === 'watches' ? t.tipVideos(value) : hours(value)),
+    (_hour, value) => (metric === 'watches' ? t.tipVideos(value) : hours(value, t)),
     metric,
   );
 }
@@ -230,7 +230,7 @@ function rhythmSection(data: YoutubeDashboardData, t: Messages, owner = false): 
   const tableRows = Array.from({ length: 24 }, (_, hour) => {
     const entry = data.hourly.find((item) => item.hour === hour);
     return entry?.watches
-      ? `<tr><td>${t.hourRange(hour)}</td><td>${entry.watches}</td><td>${hours(entry.estimatedWatchSeconds)}</td></tr>`
+      ? `<tr><td>${t.hourRange(hour)}</td><td>${entry.watches}</td><td>${hours(entry.estimatedWatchSeconds, t)}</td></tr>`
       : '';
   }).join('');
   return `<section class="section"><div class="section-head"><div><h2>${t.rhythm}</h2>
@@ -313,22 +313,22 @@ function watchTimeSection(data: YoutubeDashboardData, t: Messages): string {
   const total = bars.reduce((sum, bar) => sum + bar.estimatedWatchSeconds, 0);
   const columns = bars.map((bar) => {
     const amounts = values(bar);
-    const tip = `${labels.total} ${hours(bar.estimatedWatchSeconds)} · ` + categories.map((key) => `${labels[key]} ${hours(amounts[key])}`).join(' · ');
+    const tip = `${labels.total} ${hours(bar.estimatedWatchSeconds, t)} · ` + categories.map((key) => `${labels[key]} ${hours(amounts[key], t)}`).join(' · ');
     const segments = categories.map((key) => `<i class="yt-watch-${key}" style="height:${(bar.estimatedWatchSeconds ? amounts[key] / bar.estimatedWatchSeconds * 100 : 0).toFixed(3)}%"></i>`).join('');
     return `<div class="yt-short-absolute-col" data-tip="${html(bar.label)}" data-tip-label="${html(tip)}"><span style="height:${(bar.estimatedWatchSeconds / max * 100).toFixed(3)}%">${segments}</span></div>`;
   }).join('');
   const rows = bars.map((bar) => {
     const amounts = values(bar);
-    return `<tr><td>${html(bar.label)}</td><td>${hours(bar.estimatedWatchSeconds)}</td>${categories.map((key) => `<td>${hours(amounts[key])}</td>`).join('')}</tr>`;
+    return `<tr><td>${html(bar.label)}</td><td>${hours(bar.estimatedWatchSeconds, t)}</td>${categories.map((key) => `<td>${hours(amounts[key], t)}</td>`).join('')}</tr>`;
   }).join('');
   const active = bars.filter((bar) => bar.estimatedWatchSeconds > 0);
   const top = [...active].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
   const average = active.length ? total / active.length : 0;
   const summary = !top || active.length < 2 ? '' : zh
-    ? `<strong>${html(top.label)}</strong> 最多，${hours(top.estimatedWatchSeconds)}；有觀看的${weekly ? '週次每週' : unit === 'day' ? '日子每天' : '月份每月'}平均 ${hours(average)}。`
-    : `<strong>${html(top.label)}</strong> was the peak at ${hours(top.estimatedWatchSeconds)}; active ${weekly ? 'weeks' : unit === 'day' ? 'days' : 'months'} average ${hours(average)}.`;
-  return `<section class="section yt-watch-time"><div class="section-head"><h2>${t.shortForm}</h2><span>${labels.total} ${hours(total)}</span></div>${finding(summary)}
-    <div class="yt-chart-max">${zh ? '最高' : 'Peak'} ${hours(max)}</div>
+    ? `<strong>${html(top.label)}</strong> 最多，${hours(top.estimatedWatchSeconds, t)}；有觀看的${weekly ? '週次每週' : unit === 'day' ? '日子每天' : '月份每月'}平均 ${hours(average, t)}。`
+    : `<strong>${html(top.label)}</strong> was the peak at ${hours(top.estimatedWatchSeconds, t)}; active ${weekly ? 'weeks' : unit === 'day' ? 'days' : 'months'} average ${hours(average, t)}.`;
+  return `<section class="section yt-watch-time"><div class="section-head"><h2>${t.shortForm}</h2><span>${labels.total} ${hours(total, t)}</span></div>${finding(summary)}
+    <div class="yt-chart-max">${zh ? '最高' : 'Peak'} ${hours(max, t)}</div>
     <div class="yt-short-absolute"${bars.length > 60 ? ' style="gap:0"' : ''} role="img" aria-label="${html(t.shortForm + ': ' + categories.map((key) => labels[key]).join(', '))}">${columns}</div>
     <div class="yt-short-absolute-axis"><span>${html(bars[0]!.label.split(' – ')[0])}</span><span>${html(bars.at(-1)!.label.split(' – ').at(-1))}</span></div>
     <div class="yt-watch-legend">${categories.map((key) => `<span><i class="yt-watch-${key}"></i>${labels[key]}</span>`).join('')}</div>
@@ -380,7 +380,7 @@ function shortFormSection(
     : 0;
   const tableRows = bars.filter((bar) => bar.knownDurationWatchSeconds > 0).map((bar) => {
     const share = shareOf(bar);
-    return `<tr><td>${html(bar.label)}</td><td>${Math.round(share)}%</td><td>${hours(bar.shortWatchSeconds)}</td><td>${hours(bar.knownDurationWatchSeconds - bar.shortWatchSeconds)}</td></tr>`;
+    return `<tr><td>${html(bar.label)}</td><td>${Math.round(share)}%</td><td>${hours(bar.shortWatchSeconds, t)}</td><td>${hours(bar.knownDurationWatchSeconds - bar.shortWatchSeconds, t)}</td></tr>`;
   }).join('');
   const details = `<details class="viz-table"><summary>${t.tableView}</summary><table>
     <thead><tr><th>${unit === 'day' ? t.colDay : t.colMonth}</th><th>${t.colShare}</th><th>${t.colShortTime}</th><th>${copy.other}</th></tr></thead>
@@ -397,7 +397,7 @@ function shortFormSection(
     const cards = periods.map((period) => `<div class="yt-short-compare-card">
       <div class="yt-short-compare-head"><span><strong>${period.label}</strong><small>${html(period.range)}</small></span><b>${Math.round(period.totals.share)}%</b></div>
       <div class="yt-short-compare-track"><i style="width:${period.totals.share.toFixed(1)}%"></i></div>
-      <div class="yt-short-compare-meta"><span>${copy.short} ${hours(period.totals.short)}</span><span>${copy.other} ${hours(period.totals.known - period.totals.short)}</span></div>
+      <div class="yt-short-compare-meta"><span>${copy.short} ${hours(period.totals.short, t)}</span><span>${copy.other} ${hours(period.totals.known - period.totals.short, t)}</span></div>
     </div>`).join('');
     return `<section class="section"><div class="section-head"><h2>${t.shortForm}</h2><span>${copy.compare}</span></div>
       <div class="yt-short-compare-summary"><strong>${delta >= 0 ? '+' : ''}${Math.round(delta)}<small>pp</small></strong><span>${copy.delta}</span></div>
@@ -428,7 +428,7 @@ function shortFormSection(
         if (!bar?.knownDurationWatchSeconds) return '<span class="yt-short-heat-empty"></span>';
         const share = shareOf(bar);
         const alpha = Math.min(.95, .12 + share / 100 * .83);
-        const tip = `${Math.round(share)}% · ${hours(bar.shortWatchSeconds)} / ${hours(bar.knownDurationWatchSeconds)}`;
+        const tip = `${Math.round(share)}% · ${hours(bar.shortWatchSeconds, t)} / ${hours(bar.knownDurationWatchSeconds, t)}`;
         return `<span class="yt-short-heat-cell" style="--heat:${alpha.toFixed(2)}" data-tip="${key}" data-tip-label="${html(tip)}"><strong>${Math.round(share)}</strong><small>%</small></span>`;
       }).join('');
       return `<strong class="yt-short-heat-year">${year}</strong>${cells}`;
@@ -441,11 +441,11 @@ function shortFormSection(
   const maxKnown = Math.max(1, ...bars.map((bar) => bar.knownDurationWatchSeconds));
   const stackColumns = bars.map((bar) => {
     const share = shareOf(bar);
-    const tip = `${Math.round(share)}% · ${copy.total} ${hours(bar.knownDurationWatchSeconds)}`;
+    const tip = `${Math.round(share)}% · ${copy.total} ${hours(bar.knownDurationWatchSeconds, t)}`;
     return `<div class="yt-short-stack-col" data-tip="${html(bar.label)}" data-tip-label="${html(tip)}"><i style="height:${share.toFixed(1)}%"></i></div>`;
   }).join('');
   const volumeColumns = bars.map((bar) => {
-    const tip = `${copy.total} ${hours(bar.knownDurationWatchSeconds)}`;
+    const tip = `${copy.total} ${hours(bar.knownDurationWatchSeconds, t)}`;
     return `<div class="yt-short-volume-col" data-tip="${html(bar.label)}" data-tip-label="${html(tip)}"><i style="height:${(bar.knownDurationWatchSeconds / maxKnown * 100).toFixed(1)}%"></i></div>`;
   }).join('');
 
@@ -453,14 +453,14 @@ function shortFormSection(
     return `<section class="section"><div class="section-head"><h2>${t.shortForm}</h2><span>${copy.dual}</span></div>
       <div class="yt-short-dual-label"><strong>${t.colShare}</strong><span>100%</span></div>
       <div class="yt-short-stack yt-short-stack-compact" role="img" aria-label="${t.shortFormAria}">${stackColumns}</div>
-      <div class="yt-short-dual-label"><strong>${copy.total}</strong><span>max ${hours(maxKnown)}</span></div>
+      <div class="yt-short-dual-label"><strong>${copy.total}</strong><span>max ${hours(maxKnown, t)}</span></div>
       <div class="yt-short-volume">${volumeColumns}</div>
       <div class="yt-short-stack-legend"><span><i></i>${copy.short}</span><span><i></i>${copy.other}</span><span class="yt-short-total-key"><i></i>${copy.total}</span></div>${method}${details}</section>`;
   }
 
   const columns = bars.map((bar) => {
     const share = shareOf(bar);
-    const tip = `${Math.round(share)}% · ${hours(bar.shortWatchSeconds)} / ${hours(bar.knownDurationWatchSeconds)}`;
+    const tip = `${Math.round(share)}% · ${hours(bar.shortWatchSeconds, t)} / ${hours(bar.knownDurationWatchSeconds, t)}`;
     return variant === 'stacked'
       ? `<div class="yt-short-stack-col" data-tip="${html(bar.label)}" data-tip-label="${html(tip)}"><i style="height:${share.toFixed(1)}%"></i></div>`
       : `<div class="yt-short-col" data-tip="${html(bar.label)}" data-tip-label="${html(tip)}"><i style="height:${share.toFixed(1)}%"></i></div>`;
@@ -559,7 +559,7 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-figure>span{color:var(--ink-2);display:block;font-size:14px;margin-top:10px}
   .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:13px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
   .in-answer{scroll-margin-top:110px;align-items:center;border-top:1px solid var(--line);display:grid;gap:18px 48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:34px 0}.in-answer:first-of-type{border-top:0;padding-top:14px}.in-answer>:not(div){grid-column:1/-1;margin:0}.in-q{color:var(--ink-2);font-size:15px;margin:0}.in-answer h2{font-size:clamp(23px,2.6vw,32px);font-weight:650;letter-spacing:-.02em;line-height:1.4;margin:4px 0 0}.in-answer>div>h2 b{color:var(--accent-text);font-weight:750}
-  .in-slope{display:grid;gap:14px}.in-slope>div{display:grid;gap:6px 12px;grid-template-columns:minmax(0,1fr) auto}.in-slope span b{font-size:15px}.in-slope small{color:var(--ink-2);font-size:13px;margin-left:8px}.in-slope i{--c:var(--data);background:linear-gradient(90deg,transparent var(--a),var(--c) var(--a),var(--c) var(--b),transparent var(--b)),var(--raised);border-radius:7px;grid-column:1/-1;height:14px}.in-slope .down i{--c:var(--peer)}.in-slope em{grid-column:2;grid-row:1;color:var(--ink-2);font-size:14px;font-style:normal}.in-slope em b{color:var(--ink)}
+  .in-slope{display:grid;gap:14px}.in-slope>:is(.up,.down){display:grid;gap:6px 12px;grid-template-columns:minmax(0,1fr) auto}.in-slope span b{font-size:15px}.in-slope small{color:var(--ink-2);font-size:13px;margin-left:8px}.in-line{border-bottom:1px solid var(--line-strong);grid-column:1/-1;height:12px;margin:0 8px 10px;position:relative}.in-line :is(i,u,s){bottom:-1px;position:absolute;text-decoration:none}.in-line i{background:var(--c);height:3px;transform:translateY(50%)}.in-line u,.in-line s{border:3px solid var(--c);border-radius:50%;height:16px;transform:translate(-50%,50%);width:16px}.in-line u{background:var(--bg)}.in-line s{background:var(--c)}.in-slope>div{--c:var(--data)}.in-slope>.down{--c:var(--peer)}.in-slope em{grid-column:2;grid-row:1;color:var(--ink-2);font-size:14px;font-style:normal}.in-slope em b{color:var(--ink)}
   .in-day{align-items:end;display:flex;gap:3px;height:96px}.in-day i{background:#5a5094;border-radius:3px 3px 0 0;flex:1}.in-day .peak{background:var(--data)}.in-axis{color:var(--muted);display:flex;font-size:12px;justify-content:space-between;margin-top:6px}
   .in-mix{display:flex;gap:4px}.in-mix>div{flex-basis:0;min-width:0}.in-mix i{background:var(--data);border-radius:6px;display:block;height:44px}.in-mix span{color:var(--ink-2);display:block;font-size:13px;line-height:1.4;margin-top:6px;overflow-wrap:anywhere}.in-mix b{color:var(--ink);display:block}
   .in-faces{display:grid;gap:12px}.in-faces>div{align-items:center;display:flex;gap:14px}.in-faces :is(img,.yt-channel-avatar){background:var(--raised);border-radius:50%;display:grid;height:44px;object-fit:cover;place-items:center;width:44px}.in-faces small{color:var(--ink-2);display:block;font-size:14px}
@@ -874,21 +874,21 @@ function recapSection(data: YoutubeDashboardData, t: Messages, archiveEmpty = fa
   const coverMax = Math.max(1, ...coverBars.map((bar) => bar.estimatedWatchSeconds));
   const cover = coverBars.length < 3 ? '' : `<div class="yt-recap-cover" aria-hidden="true">${coverBars.map((bar) => `<i style="height:${Math.max(3, bar.estimatedWatchSeconds / coverMax * 100).toFixed(1)}%"></i>`).join('')}</div>`;
   const chapters = [
-    chapter(zh ? '這段期間，你看了' : 'In this period you watched', total,
-      zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead', cover),
-    topVideo ? chapter(t.recapVideoTitle, topVideo.title, zh ? `回來看了 ${topVideo.watches} 次，共 ${hoursText(topVideo.estimatedWatchSeconds, t)}。` : `You came back ${topVideo.watches} times, ${hoursText(topVideo.estimatedWatchSeconds, t)} in total.`,
-      topVideo.thumbnailUrl ? `<img class="yt-recap-thumb" src="${html(topVideo.thumbnailUrl)}" alt="" loading="lazy" width="320" height="180">` : '', 'video') : '',
+    topVideo && topVideo.watches > 1
+      ? chapter(t.recapVideoTitle, zh ? `${topVideo.watches} 次` : `${topVideo.watches} times`, zh ? `你一再回到《${topVideo.title}》，共 ${hoursText(topVideo.estimatedWatchSeconds, t)}。` : `You kept coming back to “${topVideo.title}”, ${hoursText(topVideo.estimatedWatchSeconds, t)} in total.`, '', 'lead', cover)
+      : chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'lead', cover),
     topChannel ? chapter(t.recapChannelTitle, topChannel.name, zh ? `${topChannel.watches} 次，共 ${hoursText(topChannel.estimatedWatchSeconds, t)}。` : `${topChannel.watches} watches, ${hoursText(topChannel.estimatedWatchSeconds, t)} in total.`,
       `<div class="yt-recap-avatar">${channelAvatar(topChannel)}</div>`, 'channel') : '',
-    riser ? chapter(zh ? '越看越多' : 'Growing on you', riser.name, moveCopy(riser), '', 'half') : '',
-    faller ? chapter(zh ? '慢慢放下' : 'Fading out', faller.name, moveCopy(faller), '', 'half') : '',
+    riser ? chapter(zh ? '後半段看得更多' : 'More in the second half', riser.name, moveCopy(riser), '', 'half') : '',
+    faller ? chapter(zh ? '後半段看得更少' : 'Less in the second half', faller.name, moveCopy(faller), '', 'half') : '',
+    topVideo && topVideo.watches > 1 ? chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'half') : '',
     peakDay ? chapter(t.recapPeakTitle, day(peakDay.day), zh ? `一天看了 ${hoursText(peakDay.estimatedWatchSeconds, t)}。` : `${hoursText(peakDay.estimatedWatchSeconds, t)} in a single day.`) : '',
     peakHour ? chapter(t.recapRhythmTitle, t.hourRange(peakHour.hour), zh ? `這個時段累積 ${hoursText(peakHour.estimatedWatchSeconds, t)}。` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour.`) : '',
     knownSeconds ? chapter(zh ? '短影音占比' : 'Short-form share', shortFigure, zh ? `約 ${hoursText(shortSeconds, t)}，以片長 3 分鐘內推估。` : `About ${hoursText(shortSeconds, t)}, estimated from videos up to 3 minutes.`) : '',
   ].join('');
   // The card is drawn in this browser from the figures above; nothing is sent.
   const card = JSON.stringify({ range: t.ranges[data.range], total, title: t.recapTitle, file: `urtube-recap-${data.range}.png`, bars: coverBars.map((bar) => Math.round(bar.estimatedWatchSeconds / coverMax * 100) / 100),
-    lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [zh ? '越看越多' : 'Growing on you', riser?.name], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
+    lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [zh ? '後半段看得更多' : 'More in the second half', riser?.name], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
   const download = `<section class="yt-recap-save" data-recap-card hidden><canvas width="1080" height="1350" role="img" aria-label="${zh ? '回顧圖卡預覽' : 'Recap card preview'}"></canvas><div><h2>${zh ? '把這段故事帶走' : 'Take this story with you'}</h2><p>${zh ? '圖卡在你的瀏覽器產生，不會上傳，也不會公開。要不要分享由你決定。' : 'The card is made in your browser. It is not uploaded or published; sharing it is up to you.'}</p><button type="button" class="btn btn-primary">${zh ? '下載回顧圖卡' : 'Download recap card'}</button></div><script>(()=>{
     const root=document.currentScript.parentElement,canvas=root.querySelector('canvas'),data=${card};
     if(!canvas.toBlob)return;
@@ -1027,8 +1027,8 @@ export function youtubeDashboardPage(
   const trendMax = Math.max(1, ...trend.map((bar) => bar.estimatedWatchSeconds));
   const partial = trendUnit === 'month' ? partialMonths(data) : new Set<string>();
   const lately = recentChange(data, t);
-  const heroTrend = trend.length < 2 ? '' : `<div class="yt-hero-trend"><div class="yt-hero-trend-bars" role="img" aria-label="${html(zh ? `${trendName}觀看時間，最高 ${hours(trendMax)}` : `Watch time per ${trendUnit}, peak ${hours(trendMax)}`)}">${trend.map((bar) => `<i style="height:${Math.max(bar.estimatedWatchSeconds ? 3 : 0, bar.estimatedWatchSeconds / trendMax * 100).toFixed(1)}%"${partial.has(bar.key) ? ' class="partial"' : ''} data-tip="${html(bar.label)}" data-tip-label="${hours(bar.estimatedWatchSeconds)}"></i>`).join('')}</div>
-      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label.split(' – ')[0])}</span><span>${zh ? `${trendName}觀看時間，最高 ${hours(trendMax)}${partial.size ? ' · 淡色未滿一個月' : ''}` : `per ${trendUnit}, peak ${hours(trendMax)}${partial.size ? ' · faded: part month' : ''}`}</span><span>${html(trend.at(-1)!.label.split(' – ').at(-1))}</span></div></div>`;
+  const heroTrend = trend.length < 2 ? '' : `<div class="yt-hero-trend"><div class="yt-hero-trend-bars" role="img" aria-label="${html(zh ? `${trendName}觀看時間，最高 ${hours(trendMax, t)}` : `Watch time per ${trendUnit}, peak ${hours(trendMax, t)}`)}">${trend.map((bar) => `<i style="height:${Math.max(bar.estimatedWatchSeconds ? 3 : 0, bar.estimatedWatchSeconds / trendMax * 100).toFixed(1)}%"${partial.has(bar.key) ? ' class="partial"' : ''} data-tip="${html(bar.label)}" data-tip-label="${hours(bar.estimatedWatchSeconds, t)}"></i>`).join('')}</div>
+      <div class="yt-hero-trend-axis"><span>${html(trend[0]!.label.split(' – ')[0])}</span><span>${zh ? `${trendName}觀看時間，最高 ${hours(trendMax, t)}${partial.size ? ' · 淡色未滿一個月' : ''}` : `per ${trendUnit}, peak ${hours(trendMax, t)}${partial.size ? ' · faded: part month' : ''}`}</span><span>${html(trend.at(-1)!.label.split(' – ').at(-1))}</span></div></div>`;
   const latelyHtml = lately ? `<p class="yt-hero-lately">${lately}</p>` : '';
   const hero = `<section class="card yt-hero">
     <div class="yt-hero-figure">
@@ -1039,7 +1039,7 @@ export function youtubeDashboardPage(
       <div class="yt-stat"><strong>${compact(data.stats.watchEvents)}</strong><span>${t.statWatchEvents}</span></div>
       <div class="yt-stat"><strong>${compact(data.stats.uniqueVideos)}</strong><span>${t.statVideos}</span></div>
       <div class="yt-stat"><strong>${compact(data.stats.uniqueChannels)}</strong><span>${t.statChannels}</span></div>
-      <div class="yt-stat"><strong>${hours(data.stats.actualWatchedSeconds)}</strong><span>${t.statMeasured}</span></div>
+      <div class="yt-stat"><strong>${hours(data.stats.actualWatchedSeconds, t)}</strong><span>${t.statMeasured}</span></div>
     </div></div>
     ${highlights ? `<div class="yt-highlights">${highlights}</div>` : ''}
     <details class="yt-hero-foot"><summary>${zh ? '觀看時間如何估算' : 'How watch time is estimated'}</summary><p>${t.heroFoot}</p></details>
@@ -1062,7 +1062,7 @@ export function youtubeDashboardPage(
           <span class="yt-channel-name">${channel.channelId ? `<a href="/channel/${html(channel.channelId)}">${html(channel.name)}</a>` : html(channel.name)}</span>
           <div class="yt-channel-track"><i style="width:${Math.max(1, Math.round(metric / maxChannel * 100))}%"></i></div>
         </div>
-        <div class="yt-channel-nums"><strong>${hours(channel.estimatedWatchSeconds)}</strong><span>${t.plays(channel.watches)}</span></div>
+        <div class="yt-channel-nums"><strong>${hours(channel.estimatedWatchSeconds, t)}</strong><span>${t.plays(channel.watches)}</span></div>
       </div>`;
     }).join('')}</div></section>`;
   const videos = [...data.topVideos].sort((a, b) =>
@@ -1075,7 +1075,7 @@ export function youtubeDashboardPage(
       <span class="yt-channel-rank">${index + 1}</span>
       <span class="yt-top-video-media">${video.thumbnailUrl ? `<img src="${html(video.thumbnailUrl)}" alt="" loading="lazy">` : '<span class="yt-top-video-placeholder"></span>'}${video.durationSeconds === null ? '' : `<span class="yt-video-length">${duration(video.durationSeconds, lang)}</span>`}</span>
       <span class="yt-top-video-main"><strong>${html(video.title)}</strong><span>${html(video.channelTitle)}</span></span>
-      <span class="yt-top-video-nums"><strong>${hours(video.estimatedWatchSeconds)}</strong><span>${t.plays(video.watches)}</span></span>
+      <span class="yt-top-video-nums"><strong>${hours(video.estimatedWatchSeconds, t)}</strong><span>${t.plays(video.watches)}</span></span>
     </a>`).join('')}</div></section>` : '';
   const bucketOrder = ['< 1 min', '1-5 min', '5-20 min', '20-60 min', '60+ min', 'Unknown'];
   const lengthTotal = Math.max(1, data.lengthBuckets.reduce((sum, bucket) => sum + bucket.videos, 0));
@@ -1098,7 +1098,7 @@ export function youtubeDashboardPage(
     : 'Topic data is not yet complete enough to show rankings.';
   const stableTopics = `<section class="section yt-stable-topics"><div class="section-head"><h2>${t.topics}</h2><span>${topicCoverage}</span></div>
     <div class="yt-topic-list">${trustedTopics && data.topics.length ? topicsByTime.slice(0, 5).map((topic) =>
-      `<div class="yt-topic"><strong>${html(localizedTopicName(topic.slug, topic.name))}</strong><span class="yt-topic-track" aria-hidden="true"><i style="width:${(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100).toFixed(1)}%"></i></span><span>${Math.round(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100)}% · ${hours(topic.estimatedWatchSeconds)}</span></div>`
+      `<div class="yt-topic"><strong>${html(localizedTopicName(topic.slug, topic.name))}</strong><span class="yt-topic-track" aria-hidden="true"><i style="width:${(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100).toFixed(1)}%"></i></span><span>${Math.round(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100)}% · ${hours(topic.estimatedWatchSeconds, t)}</span></div>`
     ).join('') : `<span class="muted">${topicPending}</span>`}</div><a class="yt-more-link" href="${html(insightsHref)}#interests">${zh ? '在洞察看所有主題與變化' : 'See every topic and how it changes'} →</a></section>`;
   const keywords = `<section class="section"><div class="section-head"><h2>${t.keywords}</h2><span>${t.keywordsSub(data.keywordCoverage.sampledVideos, data.keywordCoverage.eligibleVideos)}</span></div>
     <div class="yt-keywords">${visibleKeywords.length ? visibleKeywords.map((keyword, index) => {
@@ -1157,12 +1157,12 @@ export function youtubeDashboardPage(
       `${profilePath}/history?range=${data.range}&sort=${sort}`) + stableTopics + sortScript + popularShelfScript;
   const evolution = page === 'insights' && options.viewerOwns ? `
     <section class="yt-evolution-entry" data-evolution-entry>
-      <div><h2>${zh ? '興趣演化史' : 'Interest history'} <span class="yt-lock">${zh ? '只有你能查看' : 'Only you can see this'}</span></h2>
+      <div><h2>${zh ? '興趣演化史' : 'Interest history'} <span class="yt-lock">${zh ? '只有你看得到' : 'Only you can see this'}</span></h2>
         <p>${zh ? '沿月份回看主題何時出現、升溫或回歸，重訪當時的頻道和影片。'
           : 'See when a topic appeared, grew or returned, and revisit the channels and videos from those months.'}</p>
       </div>
-      <div class="btn-row"><a class="btn" href="${html(profilePath)}/insights/evolution?range=${data.range}&amp;lang=${lang}">${zh ? '回顧' : 'Explore'} · ${t.ranges[data.range]} →</a>
-      ${data.range === 'all' ? '' : `<a class="btn" href="${html(profilePath)}/insights/evolution?range=all&amp;lang=${lang}">${zh ? '回顧全部紀錄' : 'Explore all time'} →</a>`}</div>
+      <div class="btn-row"><a class="btn" href="${html(profilePath)}/insights/evolution?range=${data.range}&amp;lang=${lang}">${zh ? '看主題時間軸' : 'Topic timeline'} · ${t.ranges[data.range]} →</a>
+      ${data.range === 'all' ? '' : `<a class="btn" href="${html(profilePath)}/insights/evolution?range=all&amp;lang=${lang}">${zh ? '看全部時間' : 'All time'} →</a>`}</div>
     </section>` : '';
   // Insights answers three questions; the bar stays in reach so nobody has to
   // scroll through one long page to find theirs.
@@ -1184,8 +1184,9 @@ export function youtubeDashboardPage(
   const up = moves.find((move) => move.delta > 0), down = moves.find((move) => move.delta < 0);
   const share = (value: number) => `${Math.round(value * 100)}%`;
   const slopeMoves = [up, down].filter((move) => move !== undefined);
-  const slopeTop = Math.max(0.01, ...slopeMoves.flatMap((move) => [move.recentShare, move.priorShare]));
-  const slope = `<div class="in-slope">${slopeMoves.map((move) => `<div class="${move.delta > 0 ? 'up' : 'down'}"><span><b>${moveName(move)}</b><small>${move.kind === 'topic' ? (zh ? '主題' : 'Topic') : (zh ? '頻道' : 'Channel')}</small></span><i style="--a:${(Math.min(move.priorShare, move.recentShare) / slopeTop * 100).toFixed(1)}%;--b:${(Math.max(move.priorShare, move.recentShare) / slopeTop * 100).toFixed(1)}%"></i><em>${share(move.priorShare)} → <b>${share(move.recentShare)}</b></em></div>`).join('')}</div>`;
+  const slopeTop = Math.max(0.1, Math.ceil(Math.max(0, ...slopeMoves.flatMap((move) => [move.recentShare, move.priorShare])) * 10) / 10);
+  const at = (value: number) => `${(value / slopeTop * 100).toFixed(1)}%`;
+  const slope = `<div class="in-slope">${slopeMoves.map((move) => `<div class="${move.delta > 0 ? 'up' : 'down'}"><span><b>${moveName(move)}</b><small>${move.kind === 'topic' ? (zh ? '主題' : 'Topic') : (zh ? '頻道' : 'Channel')}</small></span><em>${share(move.priorShare)} → <b>${share(move.recentShare)}</b></em><div class="in-line" aria-hidden="true"><i style="left:${at(Math.min(move.priorShare, move.recentShare))};width:${at(Math.abs(move.recentShare - move.priorShare))}"></i><u style="left:${at(move.priorShare)}"></u><s style="left:${at(move.recentShare)}"></s></div></div>`).join('')}<div class="in-axis" aria-hidden="true"><span>0%</span><span>${zh ? '○ 之前　● 最近，占觀看時間' : '○ before  ● now, share of watch time'}</span><span>${share(slopeTop)}</span></div></div>`;
   const changed = !slopeMoves.length ? '' : zh ? `${up ? `<b>${moveName(up)}</b> 看得更多` : ''}${up && down ? '，' : ''}${down ? `<b>${moveName(down)}</b> 看得少了` : ''}。`
     : `${up ? `More <b>${moveName(up)}</b>` : ''}${up && down ? ', less ' : down ? 'Less ' : ''}${down ? `<b>${moveName(down)}</b>` : ''}.`;
   const hourTotal = data.hourly.reduce((sum, entry) => sum + entry.estimatedWatchSeconds, 0);
@@ -1193,14 +1194,18 @@ export function youtubeDashboardPage(
   const hourTop = Math.max(1, ...data.hourly.map((entry) => entry.estimatedWatchSeconds));
   const day = `<div class="in-day" aria-hidden="true">${Array.from({ length: 24 }, (_, hour) => { const seconds = data.hourly.find((entry) => entry.hour === hour)?.estimatedWatchSeconds ?? 0; return `<i${hour === peakHour?.hour ? ' class="peak"' : ''} style="height:${Math.max(3, seconds / hourTop * 100).toFixed(0)}%"></i>`; }).join('')}</div><div class="in-axis" aria-hidden="true"><span>0</span><span>6</span><span>12</span><span>18</span><span>24</span></div>`;
   const leaders = [...data.topics].sort((x, y) => y.estimatedWatchSeconds - x.estimatedWatchSeconds).slice(0, 4);
-  const mix = `<div class="in-mix">${leaders.map((topic, index) => `<div style="flex-grow:${Math.max(1, Math.round(topic.estimatedWatchSeconds / Math.max(1, topicTotal) * 100))}"><i style="--w:${(topic.estimatedWatchSeconds / Math.max(1, leaders[0]!.estimatedWatchSeconds) * 100).toFixed(1)}%;opacity:${1 - index * 0.22}"></i><span>${html(localizedTopicName(topic.slug, topic.name))} <b>${share(topic.estimatedWatchSeconds / Math.max(1, topicTotal))}</b></span></div>`).join('')}</div>`;
+  const rest = Math.max(0, topicTotal - leaders.reduce((sum, topic) => sum + topic.estimatedWatchSeconds, 0));
+  const parts = [...leaders.map((topic, index) => ({ name: localizedTopicName(topic.slug, topic.name), seconds: topic.estimatedWatchSeconds, look: `opacity:${1 - index * 0.2}` })),
+    ...(rest / Math.max(1, topicTotal) >= 0.01 ? [{ name: zh ? '其他' : 'Other', seconds: rest, look: 'background:#45423d' }] : [])];
+  const widest = Math.max(1, ...parts.map((part) => part.seconds));
+  const mix = `<div class="in-mix">${parts.map((part) => `<div style="flex-grow:${(part.seconds / Math.max(1, topicTotal) * 100).toFixed(1)}"><i style="--w:${(part.seconds / widest * 100).toFixed(1)}%;${part.look}"></i><span>${html(part.name)} <b>${share(part.seconds / Math.max(1, topicTotal))}</b></span></div>`).join('')}</div>`;
   const faces = `<div class="in-faces">${[...data.topChannels].sort((x, y) => y.estimatedWatchSeconds - x.estimatedWatchSeconds).slice(0, 3).map((channel) => `<div>${channelAvatar(channel)}<span><b>${html(channel.name)}</b><small>${hoursText(channel.estimatedWatchSeconds, t)}</small></span></div>`).join('')}</div>`;
   const evidence = Object.fromEntries(chapters.map((chapter) => [chapter.id, chapter.body]));
   const more = (label: string, content: string) => content ? `<details data-evidence><summary>${label}</summary>${content}</details>` : '';
   const answer = (id: string, question: string, sentence: string, picture: string, below: string) => sentence || below ? `<section class="in-answer" id="${id}"><div><p class="in-q">${question}</p><h2>${sentence || (zh ? '資料還不夠回答。' : 'Not enough data to say yet.')}</h2></div>${sentence ? `<div class="in-picture">${picture}</div>` : ''}${below}</section>` : '';
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
-    : (changed ? answer('changed', zh ? '最近 28 天有什麼變了？' : 'What changed in the last 28 days?', changed, slope, more(zh ? `全部 ${moves.length} 項變化` : `All ${moves.length} changes`, options.shiftsHtml ?? '')) : '')
+    : (changed ? answer('changed', zh ? '最近 28 天有什麼變了？和再前 28 天相比，不受上方期間影響' : 'What changed in the last 28 days? Compared with the 28 before, whatever the period above', changed, slope, more(zh ? `全部 ${moves.length} 項變化` : `All ${moves.length} changes`, options.shiftsHtml ?? '')) : '')
       + answer('interests', zh ? '主要在看什麼？' : 'What do you mostly watch?', topicLead ? (zh ? `最多時間花在 <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>，占 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Mostly <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>, ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of your time.`) : '', mix, evolution + more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''))
       + answer('when', zh ? '什麼時候看？' : 'When do you watch?', peakHour?.estimatedWatchSeconds ? (zh ? `最常在 <b>${t.hourRange(peakHour.hour)}</b>，${evening}% 的時間在晚上六點後。` : `Mostly <b>${t.hourRange(peakHour.hour)}</b>; ${evening}% is after 6 pm.`) : '', day, more(zh ? '時段、趨勢與影片長度' : 'Hours, trend and video length', evidence.when ?? ''))
       + answer('sources', zh ? '看的是哪種頻道？' : 'What kind of channels?', byTime ? (zh ? `看最久的是 <b>${html(byTime.name)}</b>${options.contentLead ? `；${html(t.tagGroups[options.contentLead.key])}類占 ${share(options.contentLead.share)}` : ''}。` : `<b>${html(byTime.name)}</b> leads${options.contentLead ? `; ${html(t.tagGroups[options.contentLead.key])} takes ${share(options.contentLead.share)}` : ''}.`) : '', faces, more(zh ? '近期熱度、頻道分類與規模' : 'Recent heat, channel labels and size', evidence.sources ?? ''))

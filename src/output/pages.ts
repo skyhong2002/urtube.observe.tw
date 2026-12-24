@@ -20,7 +20,8 @@ export function hrefAttribute(url: unknown): string {
   }
 }
 
-export function hours(seconds: number | null): string {
+export function hours(seconds: number | null, t?: Messages): string {
+  if (t?.htmlLang === 'zh-Hant') return hoursText(seconds, t);
   if (seconds === null) return '—';
   // A minute of Shorts is not nothing: below 0.1h, say minutes.
   if (seconds > 0 && seconds < 180) return `${Math.max(1, Math.round(seconds / 60))}m`;
@@ -170,7 +171,9 @@ const styles = `
   .yt-range a[aria-current=page],.seg :is([aria-current=page],[aria-current=true],[aria-pressed=true]){background:var(--ink);color:#111}
 
   .visually-hidden{clip-path:inset(50%);height:1px;margin:-1px;overflow:hidden;position:absolute;white-space:nowrap;width:1px}
+  .yt-profile.is-sub{align-items:center;gap:12px;margin:0 0 6px}.yt-profile.is-sub .yt-avatar{flex-basis:40px;height:40px;width:40px}.yt-profile.is-sub h1{font-size:20px;margin:0}.yt-profile.is-sub .profile-details{display:none}
   .btn[hidden],.btn-row[hidden]{display:none!important}
+  .btn:disabled{background:var(--raised)!important;border-color:var(--line)!important;color:var(--ink-2)!important;cursor:not-allowed}
   .btn{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);cursor:pointer;display:inline-flex;font:inherit;font-size:14px;font-weight:700;gap:8px;justify-content:center;min-height:44px;padding:10px 20px;text-align:center;text-decoration:none}
   .btn:hover{border-color:var(--muted)}
   .btn-primary{background:var(--accent);border-color:var(--accent);color:#fff}.btn-primary:hover{background:#b83232;border-color:#b83232}

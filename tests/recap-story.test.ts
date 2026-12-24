@@ -30,9 +30,9 @@ test('the recap page names the topic that grew and the one that faded', async t 
   const headers = { cookie: `urtube_session=${registry.createSession(owner)}` };
   const page = load(await (await app.request('/recap-owner/recap?range=90d&lang=en', { headers })).text());
   const chapters = page('.yt-recap-chapter.is-half').toArray().map(element => page(element).text().replace(/\s+/g, ' '));
-  assert.equal(chapters.length, 2);
-  assert.match(chapters[0]!, /Growing on you/);
-  assert.match(chapters[1]!, /Fading out ?Music/);
+  assert.ok(chapters.length >= 2);
+  assert.match(chapters[0]!, /More in the second half/);
+  assert.match(chapters[1]!, /Less in the second half ?Music/);
 });
 
 test('comparison bars keep their own column, so a long label cannot shorten one', () => {

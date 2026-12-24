@@ -164,7 +164,7 @@ function videoRow(video: { videoId: string; title: string; thumbnailUrl: string;
   const thumb = video.thumbnailUrl
     ? `<img class="ch-thumb" src="${html(video.thumbnailUrl)}" alt="" loading="lazy" width="64" height="36">`
     : '<span class="ch-thumb" aria-hidden="true"></span>';
-  return `<div class="ch-row"><span class="ch-rank">#${index + 1}</span><div class="ch-main"><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">${thumb}</a><div><strong><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" rel="noopener" target="_blank">${html(video.title)}</a></strong>${extra ? `<small>${extra}</small>` : ''}</div></div><div class="ch-nums"><strong>${sort === 'watches' ? html(t.matchesTimes(video.watches)) : hours(video.estimatedWatchSeconds)}</strong><span>${sort === 'watches' ? hours(video.estimatedWatchSeconds) : html(t.matchesTimes(video.watches))}</span></div></div>`;
+  return `<div class="ch-row"><span class="ch-rank">#${index + 1}</span><div class="ch-main"><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" rel="noopener" target="_blank" tabindex="-1" aria-hidden="true">${thumb}</a><div><strong><a href="https://www.youtube.com/watch?v=${html(video.videoId)}" rel="noopener" target="_blank">${html(video.title)}</a></strong>${extra ? `<small>${extra}</small>` : ''}</div></div><div class="ch-nums"><strong>${sort === 'watches' ? html(t.matchesTimes(video.watches)) : hours(video.estimatedWatchSeconds, t)}</strong><span>${sort === 'watches' ? hours(video.estimatedWatchSeconds, t) : html(t.matchesTimes(video.watches))}</span></div></div>`;
 }
 
 function monthlySection(detail: YoutubeChannelDetail, t: Messages, sort: ChannelPageSort): string {
@@ -181,15 +181,15 @@ function monthlySection(detail: YoutubeChannelDetail, t: Messages, sort: Channel
   const value = (entry: YoutubeChannelDetail['monthly'][number]) => sort === 'watches' ? entry.watches : entry.estimatedWatchSeconds;
   const max = Math.max(1, ...monthly.map(value));
   const bars = monthly.map((entry) =>
-    `<div class="ch-month" style="height:${value(entry) ? Math.max(3, Math.round(value(entry) / max * 100)) : 1}%" data-tip="${html(entry.month)}" data-tip-label="${html(`${hours(entry.estimatedWatchSeconds)} · ${t.matchesTimes(entry.watches)}`)}"></div>`).join('');
+    `<div class="ch-month" style="height:${value(entry) ? Math.max(3, Math.round(value(entry) / max * 100)) : 1}%" data-tip="${html(entry.month)}" data-tip-label="${html(`${hours(entry.estimatedWatchSeconds, t)} · ${t.matchesTimes(entry.watches)}`)}"></div>`).join('');
   // One month alone would be a full-height bar that compares with nothing,
   // so it is written out instead. The bars are pictures of this table; it carries every value for keyboard
   // and screen-reader users.
   const rows = monthly.filter((entry) => entry.watches > 0).map((entry) =>
-    `<tr><td>${html(entry.month)}</td><td>${hours(entry.estimatedWatchSeconds)}</td><td>${count(entry.watches)}</td></tr>`).join('');
+    `<tr><td>${html(entry.month)}</td><td>${hours(entry.estimatedWatchSeconds, t)}</td><td>${count(entry.watches)}</td></tr>`).join('');
   const first = detail.monthly[0]!.month;
   const last = detail.monthly[detail.monthly.length - 1]!.month;
-  return `<section class="section"><div class="section-head"><h2>${sort === 'watches' ? t.channelMonthlyWatches : t.channelMonthly}</h2><span>${html(t.ranges[detail.range] ?? detail.range)}</span></div>${monthly.length > 1 ? `<div class="ch-months" aria-hidden="true">${bars}</div><div class="ch-month-labels"><span>${html(first)}</span><span>${html(last)}</span></div>` : `<p class="ch-one-month">${html(first)} · <strong>${hours(monthly[0]!.estimatedWatchSeconds)}</strong> · ${html(t.matchesTimes(monthly[0]!.watches))}</p>`}<details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${t.colMonth}</th><th>${html(t.channelStatHours)}</th><th>${html(t.channelStatWatches)}</th></tr></thead><tbody>${rows}</tbody></table></details></section>`;
+  return `<section class="section"><div class="section-head"><h2>${sort === 'watches' ? t.channelMonthlyWatches : t.channelMonthly}</h2><span>${html(t.ranges[detail.range] ?? detail.range)}</span></div>${monthly.length > 1 ? `<div class="ch-months" aria-hidden="true">${bars}</div><div class="ch-month-labels"><span>${html(first)}</span><span>${html(last)}</span></div>` : `<p class="ch-one-month">${html(first)} · <strong>${hours(monthly[0]!.estimatedWatchSeconds, t)}</strong> · ${html(t.matchesTimes(monthly[0]!.watches))}</p>`}<details class="viz-table"><summary>${t.tableView}</summary><table><thead><tr><th>${t.colMonth}</th><th>${html(t.channelStatHours)}</th><th>${html(t.channelStatWatches)}</th></tr></thead><tbody>${rows}</tbody></table></details></section>`;
 }
 
 export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, lang: Lang = 'en'): string {
@@ -204,7 +204,7 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
   const yours = mine.stats.watches
     ? `<div class="ch-stats" role="region" aria-label="${html(t.channelYourStats)}" tabindex="0">
         ${stat(count(mine.stats.watches), t.channelStatWatches)}
-        ${stat(hours(mine.stats.estimatedWatchSeconds), t.channelStatHours)}
+        ${stat(hours(mine.stats.estimatedWatchSeconds, t), t.channelStatHours)}
         ${stat(count(mine.stats.uniqueVideos), t.channelStatVideos)}
         ${stat(`${Math.round(mine.stats.share * 1000) / 10}%`, t.channelStatShare)}
         ${stat(channelRank === null ? '—' : `#${channelRank}`, t.channelStatRank(mine.rank.channels))}
@@ -228,12 +228,12 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
         : `<a href="/${html(member.handle)}" tabindex="-1" aria-hidden="true"><span class="ch-initial">${html([...member.displayName][0] ?? '?')}</span></a>`;
       const position = sort === 'watches' ? member.rank.watches : member.rank.time;
       const rank = position === null ? '' : `<small>${html(t.channelMemberRank(position))}</small>`;
-      return `<div class="ch-row ch-person${member.isViewer ? ' me' : ''}"><span class="ch-rank">#${index + 1}</span><div class="ch-main">${avatar}<div>${name}${rank}</div></div><div class="ch-nums"><strong>${sort === 'watches' ? html(t.matchesTimes(member.watches)) : hours(member.estimatedWatchSeconds)}</strong><span>${sort === 'watches' ? hours(member.estimatedWatchSeconds) : html(t.matchesTimes(member.watches))}</span></div></div>`;
+      return `<div class="ch-row ch-person${member.isViewer ? ' me' : ''}"><span class="ch-rank">#${index + 1}</span><div class="ch-main">${avatar}<div>${name}${rank}</div></div><div class="ch-nums"><strong>${sort === 'watches' ? html(t.matchesTimes(member.watches)) : hours(member.estimatedWatchSeconds, t)}</strong><span>${sort === 'watches' ? hours(member.estimatedWatchSeconds, t) : html(t.matchesTimes(member.watches))}</span></div></div>`;
     });
     const communityVideos = ranked(community.videos, sort).slice(0, 50).map((video, index) =>
       videoRow(video, index, t, sort, html(t.channelViewers(video.viewers))));
     const totals = community.members.reduce((sum, member) => ({ watches: sum.watches + member.watches, seconds: sum.seconds + member.estimatedWatchSeconds }), { watches: 0, seconds: 0 });
-    communityHtml = `<section class="section ch-community-summary"><div class="section-head"><h2>${t.channelCommunityStats}</h2><span>${html(t.ranges[data.range])}</span></div><div class="ch-stats" role="region" aria-label="${html(t.channelCommunityStats)}" tabindex="0">${stat(count(community.memberCount), t.channelStatMembers)}${stat(count(totals.watches), t.channelStatWatches)}${stat(hours(totals.seconds), t.channelStatHours)}${stat(count(community.videos.length), t.channelStatVideos)}</div></section>
+    communityHtml = `<section class="section ch-community-summary"><div class="section-head"><h2>${t.channelCommunityStats}</h2><span>${html(t.ranges[data.range])}</span></div><div class="ch-stats" role="region" aria-label="${html(t.channelCommunityStats)}" tabindex="0">${stat(count(community.memberCount), t.channelStatMembers)}${stat(count(totals.watches), t.channelStatWatches)}${stat(hours(totals.seconds, t), t.channelStatHours)}${stat(count(community.videos.length), t.channelStatVideos)}</div></section>
       <section class="section"><div class="section-head"><h2>${t.channelCommunityVideos}</h2><span>${html(t.channelCommunityVideosSub)}</span></div>${communityVideos.length ? shelf(communityVideos, t.channelCommunityVideos, t) : `<p class="ch-empty">${t.channelNoMembers}</p>`}</section>
       <section class="section"><div class="section-head"><h2>${t.channelTopViewers}</h2><span>${html(t.channelTopViewersSub(community.memberCount))}</span></div>${memberRows.length ? shelf(memberRows, t.channelTopViewers, t) : `<p class="ch-empty">${t.channelNoMembers}</p>`}</section>`;
   }
@@ -241,7 +241,7 @@ export function channelPage(viewer: ChannelPageViewer, data: ChannelPageData, la
   // The page opens with everyone's numbers; this line answers "and me?" first.
   const lead = mine.stats.watches
     ? zh ? `你看了 <strong>${count(mine.stats.watches)} 次</strong>，約 <strong>${hoursText(mine.stats.estimatedWatchSeconds, t)}</strong>${channelRank === null ? '' : `，是你這段期間的第 <strong>${channelRank}</strong> 名頻道`}。`
-      : `You watched <strong>${count(mine.stats.watches)} times</strong>, about <strong>${hours(mine.stats.estimatedWatchSeconds)}</strong>${channelRank === null ? '' : `, making it your <strong>#${channelRank}</strong> channel in this period`}.`
+      : `You watched <strong>${count(mine.stats.watches)} times</strong>, about <strong>${hours(mine.stats.estimatedWatchSeconds, t)}</strong>${channelRank === null ? '' : `, making it your <strong>#${channelRank}</strong> channel in this period`}.`
     : html(t.channelNothingYet);
   const body = `<style>${styles}</style><div class="ch-page ch-detail">
     <a class="ch-back" href="/channel/?range=${data.range}&sort=${sort}">← ${t.channelDirectory}</a>
@@ -287,7 +287,7 @@ export function channelDirectoryPage(viewer: ChannelPageViewer, data: ChannelDir
           ? `<img src="${html(channel.thumbnailUrl)}" alt="" loading="lazy" width="128" height="128">`
           : `<span class="ch-initial" aria-hidden="true">${html([...name][0] ?? '?')}</span>`;
         const viewers = 'viewers' in channel ? `<small>${html(t.channelViewers(Number(channel.viewers)))}</small>` : '';
-        return `<article class="ch-row ch-channel"><span class="ch-rank">#${index + 1}</span><div class="ch-main"><a href="${html(href)}" tabindex="-1" aria-hidden="true">${avatar}</a><div><strong><a href="${html(href)}">${html(name)}</a></strong>${viewers}</div></div><div class="ch-nums"><strong>${data.sort === 'duration' ? hours(channel.estimatedWatchSeconds) : html(t.matchesTimes(channel.watches))}</strong><span>${data.sort === 'duration' ? html(t.matchesTimes(channel.watches)) : hours(channel.estimatedWatchSeconds)}</span></div></article>`;
+        return `<article class="ch-row ch-channel"><span class="ch-rank">#${index + 1}</span><div class="ch-main"><a href="${html(href)}" tabindex="-1" aria-hidden="true">${avatar}</a><div><strong><a href="${html(href)}">${html(name)}</a></strong>${viewers}</div></div><div class="ch-nums"><strong>${data.sort === 'duration' ? hours(channel.estimatedWatchSeconds, t) : html(t.matchesTimes(channel.watches))}</strong><span>${data.sort === 'duration' ? html(t.matchesTimes(channel.watches)) : hours(channel.estimatedWatchSeconds, t)}</span></div></article>`;
       });
     return `<section class="section"><div class="section-head"><h2>${html(label)}</h2></div>${rows.length ? shelf(rows, label, t) : `<p class="ch-empty">${t.channelDirectoryEmpty}</p>`}</section>`;
   };

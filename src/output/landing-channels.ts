@@ -27,7 +27,7 @@ export function landingChannelShelf(channels: CommunityChannel[], mode: 'duratio
      : `<span class="ch-initial" aria-hidden="true">${html([...channel.name][0] ?? '?')}</span>`;
    const seconds = channel.estimatedWatchSeconds ?? 0;
    const approximate = channel.members < PRECISE_FIGURES_MIN_MEMBERS;
-   const hours = approximate ? roundedHours(seconds, zh) : `${Math.round(seconds / 360) / 10}h`;
+   const hours = approximate ? roundedHours(seconds, zh) : `${Math.round(seconds / 360) / 10}${zh ? ' 小時' : 'h'}`;
    const watches = approximate ? roundedViews(channel.watches, zh, fmt)
      : zh ? `${fmt.format(channel.watches)} 次` : `${fmt.format(channel.watches)} ${channel.watches === 1 ? 'view' : 'views'}`;
    const name = signedIn
@@ -47,7 +47,7 @@ export function landingChannelShelf(channels: CommunityChannel[], mode: 'duratio
 function roundedHours(seconds: number, zh: boolean): string {
   const value = Math.round(seconds / 3600);
   if (value < 1) return zh ? '不到 1h' : 'under 1h';
-  return zh ? `約 ${value}h` : `about ${value}h`;
+  return zh ? `約 ${value} 小時` : `about ${value}h`;
 }
 
 function roundedViews(watches: number, zh: boolean, fmt: Intl.NumberFormat): string {

@@ -105,6 +105,8 @@ function render() {
     fresh ? t('背景工作有回應', 'worker responding') : t('尚無近期心跳，請檢查服務', 'no recent heartbeat, check the worker'),
   ].join(' · ');
   $('attention').className = trouble ? 'warn' : 'good';
+  // The failure line below says it with a link; one banner is enough.
+  $('attention').hidden = fresh && !attention && failedCalls > 0;
   $('failures').hidden = !failedCalls;
   if (failedCalls) {
     const latest = data.operations.find(event => event.status === 'failed');

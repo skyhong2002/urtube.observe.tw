@@ -66,7 +66,7 @@ export function profileEditPage(user: User, csrf: string, lang: Lang, value: Pro
     <label><span data-input-label>${usernameMode ? t.username : t.url}</span><input type="${usernameMode ? 'text' : 'url'}" name="linkUrl" required maxlength="2048" autocapitalize="none" spellcheck="false" placeholder="${usernameMode ? '@username' : 'https://'}" value="${html(input)}"${broken ? ` aria-invalid="true" aria-describedby="link-error-${index}"` : ''}></label>
     ${broken ? `<p class="profile-field-error" id="link-error-${index}">${lang === 'zh' ? '這不是完整的網址，請以 https:// 開頭。' : 'This is not a full address. Start it with https://'}</p>` : ''}
     <small data-input-hint ${usernameMode ? '' : 'hidden'}>${t.usernameHint}</small>
-    <small data-url-preview style="overflow-wrap:anywhere" aria-live="polite">${html(link.url)}</small>
+    <small data-url-preview${usernameMode ? '' : ' hidden'} style="overflow-wrap:anywhere" aria-live="polite">${html(link.url)}</small>
     <div class="profile-actions"><button class="btn" type="button" data-action="up" aria-label="${t.up}" title="${t.up}">↑</button><button class="btn" type="button" data-action="down" aria-label="${t.down}" title="${t.down}">↓</button><button class="btn" type="button" data-action="remove">${t.remove}</button></div></fieldset>`;
   };
   const body = `<style>${formStyles}

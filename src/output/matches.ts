@@ -48,6 +48,7 @@ const matchesStyles = `
   .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
   .mt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .mt-shares{color:var(--ink-2);font-size:14px;margin:0 0 4px}.mt-waiting{background:#f5c95e;border-radius:99px;color:#191407;display:inline-block;font-size:13px;font-weight:700;margin-right:10px;padding:1px 10px}
   .mt-card[data-closest]{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}[data-closest] .mt-person-link{gap:18px}[data-closest] img{border-radius:50%;height:80px;width:80px}.mt-card[data-closest] h2{font-size:28px;margin:0}[data-closest] .mt-percent{font-size:44px;grid-column:2;grid-row:1}[data-closest] p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}[data-closest] .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
   @media(max-width:640px){.mt-card[data-closest]{gap:10px 12px;padding:18px}[data-closest] img{height:60px;width:60px}.mt-card[data-closest] h2{font-size:22px}[data-closest] .mt-percent{font-size:30px}[data-closest] .mt-percent small{display:none}[data-closest] p{font-size:15px}}
   .mt-group{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 12px;margin:26px 0 10px}.mt-group:first-child{margin-top:16px}.mt-group h2{font-size:17px;margin:0}.mt-group span{color:var(--ink-2);font-size:13px}
@@ -155,7 +156,7 @@ function matchScore(card: ActionableMatchingCandidateCard, lang: Lang) {
 // Accepting is a sharing decision. profileAccess() gives mutual friends the
 // Overview and Insights, and nothing else; say so before the button.
 export function friendshipShares(lang: Lang): string {
-  return lang === 'zh' ? '成為好友後，彼此能看到總覽與洞察（包含頻道分類），看不到歷史與回顧。'
+  return lang === 'zh' ? '接受或加好友後，彼此能看到總覽與洞察（包含頻道分類），看不到歷史與回顧。'
     : 'Friends can see each other’s Overview and Insights, including channel labels, but not History or Recap.';
 }
 
@@ -194,7 +195,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   return `<article class="mt-card"${tools ? ` data-compact-friendship="${card.relationship.status}"` : ''}${card.topicMatch ? ` data-compatibility="${score.percentage ?? -1}"` : ''}>
     <div class="mt-person"><a class="mt-person-link" href="/${html(card.handle)}"><img class="mt-avatar" src="/avatar/member/${html(card.handle)}" alt="" width="54" height="54" loading="lazy"><div><h2>${html(card.displayName)}</h2><div class="mt-percent"${score.percentage === null ? ' data-empty' : ''}>${score.label}${score.percentage === null ? '' : `<small>${fit}</small>`}</div>${scoreNote}</div></a></div>
     <div class="mt-clues">${clue}${card.disclosure.channel && !card.topicMatch?.scoped ? `<div><span class="mt-clue-label">${t.matchesSharedChannel}</span>${html(card.disclosure.channel)}</div>` : ''}</div>
-    <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div>${!blend && compact && !pending ? `<span class="mt-blend-note">${lang === 'zh' ? '成為好友後可看合拍分析' : 'Comparison opens once you are friends'}</span>` : ''}</div>
+    <div class="mt-tools">${tools}<div class="mt-actions">${actions}</div>${!blend && compact && !pending ? `<span class="mt-blend-note">${lang === 'zh' ? '對方未公開頁面，成為好友後可看合拍分析' : 'Their page is private; comparison opens once you are friends'}</span>` : ''}</div>
   </article>`;
 }
 
@@ -207,7 +208,7 @@ function metric(label: string, percentage: number | null): string {
   return `<div class="mt-metric"><span>${html(label)}</span><div class="mt-meter" aria-hidden="true"><i style="width:${percentage}%"></i></div><strong>${percentage}%</strong></div>`;
 }
 
-const COMPARISON_PREVIEW_ROWS = 6;
+const COMPARISON_PREVIEW_ROWS = 4;
 
 export type ComparisonMetric = 'seconds' | 'watches';
 export const COMPARISON_METRICS: readonly ComparisonMetric[] = ['seconds', 'watches'];
@@ -228,7 +229,7 @@ function taipeiDate(iso: string, t: Messages): string {
 }
 
 function metricValue(metric: ComparisonMetric, value: number, t: Messages): string {
-  return metric === 'seconds' ? hours(value) : t.matchesTimes(value);
+  return metric === 'seconds' ? hours(value, t) : t.matchesTimes(value);
 }
 
 // Both people on one scale, growing outward from the middle: whose habit an
@@ -339,7 +340,7 @@ function clockSection(comparison: WatchComparison, names: ComparisonPair<string>
     const values = metric === 'watches' ? data.watches : data.seconds;
     const tip = (_hour: number, value: number) => {
       if (share) return metric === 'watches' ? t.matchesClockShare(percent(value)) : t.matchesClockShareTime(percent(value));
-      return metric === 'watches' ? t.tipVideos(value) : hours(value);
+      return metric === 'watches' ? t.tipVideos(value) : hours(value, t);
     };
     return radialClock(values, names[side], t.rhythmAria(names[side]), tip);
   };
@@ -442,7 +443,10 @@ export function matchingCandidatePage(
     theirs ? point(zh ? `${other} 比你常看` : `${other} watches more`, channelLink(theirs), both(theirs)) : '',
     yours ? point(zh ? `你比 ${other} 常看` : 'You watch more', channelLink(yours), both(yours)) : '',
   ].join('');
-  const overlap = points || noSharedItems ? `<div class="mt-overlap"><h1>${zh ? '從這裡聊起' : 'Start here'}</h1>${points ? `<ul class="mt-points">${points}</ul>`
+  // Rows of zeros would read as a verdict on the other person. Say that the
+  // data is missing and keep one's own figures one tap away.
+  const otherHasNothing = Boolean(comparison.stats?.length) && comparison.stats!.every(row => row.b === 0);
+  const overlap = !otherHasNothing && (points || noSharedItems) ? `<div class="mt-overlap"><h1>${zh ? '從這裡聊起' : 'Start here'}</h1>${points ? `<ul class="mt-points">${points}</ul>`
     : `<p class="mt-consent-note">${zh ? '尚無共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>`}</div>` : '';
   const interests = card.viewerInterests.length || card.interests.length ? `<details class="mt-interests">
     <summary>${zh ? '比較個人興趣' : 'Compare individual interests'}</summary>
@@ -457,6 +461,7 @@ export function matchingCandidatePage(
     ${person(viewer.handle, viewerName, t.matchesYou)}
     <div class="mt-vs-center"><div class="mt-vs-score"${score.percentage === null ? ' data-empty' : ''}><strong>${score.label}</strong><span>${t.matchesFit}</span></div></div>
     ${person(card.handle, card.displayName, t.matchesCandidate)}
+    <div class="mt-profile-actions">${card.relationship.status === 'connected' ? `<span class="mt-state connected">${t.matchesConnectedStatus}</span>${menu(actions, lang)}` : actions}</div>
     ${overlap}
   </div>`;
 
@@ -472,12 +477,10 @@ export function matchingCandidatePage(
     }
     return listSection(...args);
   };
-  // Rows of zeros would read as a verdict on the other person. Say that the
-  // data is missing and keep one's own figures one tap away.
-  const otherHasNothing = Boolean(comparison.stats?.length) && comparison.stats!.every(row => row.b === 0);
   const rhythm = clockSection(comparison, names, t, lang) + weekdaySection(comparison, t);
   const figures = [
     statsSection(comparison, t),
+    sharedList(zh ? '依 YouTube 影片分類' : 'By YouTube video category', topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
     comparison.firstWatch ? edgeSection(t.matchesFirstWatch, comparison.firstWatch, names, t) : '',
     comparison.lastWatch ? edgeSection(t.matchesLastWatch, comparison.lastWatch, names, t) : '',
   ].join('');
@@ -485,7 +488,6 @@ export function matchingCandidatePage(
     sharedList(t.matchesCommonChannels, comparison.channels.state === 'unlocked' ? t.matchesInCommon(comparison.channels.total, card.displayName) : '', comparison.channels, channelRow(names, t), t),
     sharedList(t.matchesCommonShorts, comparison.shortsChannels.state === 'unlocked' ? t.matchesInCommon(comparison.shortsChannels.total, card.displayName) : '', comparison.shortsChannels, channelRow(names, t), t),
     sharedList(t.matchesCommonVideos, comparison.videos.state === 'unlocked' ? t.matchesInCommon(comparison.videos.total, card.displayName) : '', comparison.videos, videoRow(names, t), t),
-    sharedList(zh ? '依 YouTube 影片分類' : 'By YouTube video category', topicsSubtitle, comparison.topics, topicRow(names, t, lang), t, true),
     !noSharedItems && emptyLists.length ? `<p class="mt-consent-note">${zh ? '這段期間沒有' : 'None in this range · '}${emptyLists.join(zh ? '、' : ', ')}${zh ? '。試試其他時間範圍。' : '. Try another range.'}</p>` : '',
     interests,
   ].join('');
@@ -499,7 +501,7 @@ export function matchingCandidatePage(
   const sections = otherHasNothing ? `<section class="mt-panel mt-no-data"><h2>${zh ? `${html(card.displayName)} 這段期間還沒有紀錄` : `${html(card.displayName)} has no history in this period`}</h2><p>${zh ? '對方匯入紀錄後，這裡會自動出現比較。也可以先換一段期間看看。' : 'The comparison appears here once they import their history. You can also try another period.'}</p></section><details class="mt-solo"><summary>${zh ? '先看我的統計' : 'See my figures'}</summary>${figures}${rhythm}</details>` : chapters;
   const why = `<section class="mt-panel mt-why"><h2>${score.percentage === null ? t.matchesPercentBreakdown : zh ? `為什麼是 ${score.label}` : `Why ${score.label}`}</h2>${card.topicMatch ? `<p>${zh ? '分數比較的是你們都開放的「配對興趣」，也就是你在配對頁選的那幾類。不受下方期間影響。' : 'The score compares the matching interests you both share, the ones chosen on the Matches page. The period below does not change it.'}</p>` : ''}<div class="mt-metrics">${metrics}</div><details><summary>${lang === 'zh' ? '分數如何計算' : 'How the score is calculated'}</summary>${card.topicMatch ? `<p>${lang === 'zh' ? '使用 v3 興趣分析，對本次選定、雙方共同開放且已有可比較結果的類別等權平均；缺少資料的類別不計入平均。顯示分數為原始相似度的平方根 × 100；總分先平均再換算，各類別分數各自換算。計分方式與配對頁相同；比較類別相同時分數相同，不隨下方日期範圍改變。' : 'Uses v3 interest analysis, equally weighted across selected, mutually shared categories with comparable results; categories without data are excluded. Displayed scores use √similarity × 100; the total is averaged before calibration, while category scores are calibrated individually. The same categories produce the same score as Matches, independently of the date range below.'}</p>` : `<p>${t.matchesScoreScope}</p><p>${t.matchesFormulaNote}</p>`}</details></section>`;
   const metricToggle = `<div class="mt-metric-bar"><div class="seg" role="group" aria-label="${html(t.matchesMetric)}"><button type="button" data-metric="seconds" aria-pressed="true">${t.rhythmTime}</button><button type="button" data-metric="watches" aria-pressed="false">${t.rhythmWatches}</button></div></div>`;
-  const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}<div class="mt-profile-actions">${card.relationship.status === 'connected' ? `<span class="mt-state connected">${t.matchesConnectedStatus}</span>${menu(actions, lang)}` : actions}</div>${why}<div class="mt-view">${ranges}${metricToggle}</div><div class="mt-legend"><span class="mt-key-a">${html(viewerName)}</span><span class="mt-key-b">${html(card.displayName)}</span></div>${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
+  const body = `<style>${matchesStyles}${rhythmClockStyles}${comparisonStyles}</style><div class="mt-profile"><a class="mt-profile-back" href="/matches">← ${t.navMatches}</a>${header}${otherHasNothing && score.percentage === null ? '' : why}${otherHasNothing ? `<div class="mt-view">${ranges}</div>` : `<div class="mt-view">${ranges}${metricToggle}</div><div class="mt-legend"><span class="mt-key-a">${html(viewerName)}</span><span class="mt-key-b">${html(card.displayName)}</span></div>`}${sections}</div><script>${metricScript}</script>${channelPreviewDrawer(lang, comparison.range)}`;
   return shell(`${card.displayName} · ${t.navMatches}`, body, primaryNav(lang, {
     active: 'matches', dashboardHref, languageHref,
   }), '', lang);
@@ -518,9 +520,9 @@ export const comparisonStyles = `
   .mt-rows{display:grid;gap:2px}.mt-row{align-items:center;border-radius:10px;display:grid;gap:12px;grid-template-columns:64px minmax(0,1fr) 64px;padding:7px 6px}.mt-row:hover{background:var(--raised)}
   .mt-row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:0 4px}.mt-row-main{padding-right:14px}
   /* The label has its own column, so no bar is squeezed and one scale holds. */
-  .mt-cell{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 92px;min-width:0}.mt-cell i{border-radius:4px;display:block;grid-row:1;height:14px;min-width:2px}.mt-cell>span{grid-row:1;font-variant-numeric:tabular-nums;white-space:nowrap}.mt-cell b{font-size:13px}.mt-cell small{color:var(--muted);font-size:12px;margin-left:5px}
-  .mt-cell-a{grid-template-columns:92px minmax(0,1fr)}.mt-cell-a i{background:var(--data);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--peer);grid-column:1}.mt-cell-b>span{grid-column:2}
-  .mt-legend{display:flex;gap:22px;margin:16px 0 0}.mt-profile .mt-profile-actions{justify-content:flex-start}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--data)}.mt-key-b::before{background:var(--peer)}
+  .mt-cell{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 118px;min-width:0}.mt-cell i{border-radius:4px;display:block;grid-row:1;height:14px;min-width:2px}.mt-cell>span{grid-row:1;font-variant-numeric:tabular-nums;white-space:nowrap}.mt-cell b{font-size:13px}.mt-cell small{color:var(--muted);font-size:12px;margin-left:5px}
+  .mt-cell-a{grid-template-columns:118px minmax(0,1fr)}.mt-cell-a i{background:var(--data);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--peer);grid-column:1}.mt-cell-b>span{grid-column:2}
+  .mt-legend{display:flex;gap:22px;margin:16px 0 0}.mt-vs .mt-profile-actions{grid-column:1/-1;justify-content:center}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--data)}.mt-key-b::before{background:var(--peer)}
   .mt-clocks>:nth-child(2) .yt-rhythm-sector{fill:var(--peer)}.mt-why>p{margin-top:-6px}
   .mt-rank{display:flex;flex-direction:column;font-variant-numeric:tabular-nums;line-height:1.2}.mt-rank b{color:var(--ink);font-size:14px}.mt-rank small{color:var(--muted);font-size:12px}.mt-row>.mt-rank:last-child{align-items:flex-end;text-align:right}
   .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--ink)}.mt-row-main small{color:var(--muted);display:block;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
@@ -532,9 +534,9 @@ export const comparisonStyles = `
   .mt-clocks{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}.mt-clocks .yt-rhythm-clock svg{max-width:300px}.mt-clock-empty{align-items:center;color:var(--muted);display:flex;flex-direction:column;font-size:12px;justify-content:center;min-height:120px;text-align:center}.mt-clock-empty span{color:var(--ink-2);font-weight:700}.mt-clock-empty[hidden]{display:none}
   .mt-week-sub{color:var(--muted);font-size:12px;margin:-8px 0 14px;text-align:center}.mt-week-note{margin:14px auto 0;max-width:620px}
   .mt-week{display:grid;gap:4px}.mt-week-row{align-items:center;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) 80px minmax(0,1fr)}.mt-week-row>span{color:var(--muted);font-size:12px;text-align:center}
-  .mt-bar{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 48px;min-width:0;outline-offset:2px}.mt-bar :is(i,b){grid-row:1}.mt-bar i{background:var(--data);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{grid-template-columns:48px minmax(0,1fr)}.mt-bar-a i{grid-column:2;justify-self:end}.mt-bar-a b{grid-column:1;text-align:right}.mt-bar-b i{background:var(--peer)}
+  .mt-bar{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 72px;min-width:0;outline-offset:2px}.mt-bar :is(i,b){grid-row:1}.mt-bar i{background:var(--data);border-radius:999px;display:block;height:10px;min-width:2px;transition:width .2s}.mt-bar b{color:var(--ink-2);white-space:nowrap;font-size:12px;font-variant-numeric:tabular-nums;font-weight:650}.mt-bar-a{grid-template-columns:72px minmax(0,1fr)}.mt-bar-a i{grid-column:2;justify-self:end}.mt-bar-a b{grid-column:1;text-align:right}.mt-bar-b i{background:var(--peer)}
   .mt-edges{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-edge{background:var(--raised);border-radius:10px;padding:12px 14px}.mt-edge strong{display:block;font-size:13px;margin:4px 0 2px}.mt-edge small{color:var(--muted);font-size:12px}
-  @media(max-width:620px){.mt-row .mt-cell{gap:10px;grid-template-columns:minmax(0,1fr) 92px}.mt-row .mt-cell i{grid-column:1;justify-self:start}.mt-row .mt-cell>span{grid-column:2;text-align:right}.mt-row{gap:5px;grid-template-columns:minmax(0,1fr);padding:9px 0}.mt-row-main{grid-column:1/-1;padding:0}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
+  @media(max-width:620px){.mt-row .mt-cell{gap:10px;grid-template-columns:minmax(0,1fr) 118px}.mt-row .mt-cell i{grid-column:1;justify-self:start}.mt-row .mt-cell>span{grid-column:2;text-align:right}.mt-row{gap:5px;grid-template-columns:minmax(0,1fr);padding:9px 0}.mt-row-main{grid-column:1/-1;padding:0}.mt-week-row{grid-template-columns:minmax(0,1fr) 64px minmax(0,1fr)}.mt-stat-row strong{font-size:14px}.mt-clocks{gap:6px}}
 `;
 
 function cohortSection(recommendations: CohortRecommendations, lang: Lang): string {
@@ -583,12 +585,12 @@ export function matchesPage(
       const line = best ? (zh ? `最合拍的是<b>${html(genreLabels(lang)[best.genre])}</b>${words ? `（${words}）` : ''}${channel ? `，也都看 <b>${channel}</b>` : ''}。` : `Closest on <b>${html(genreLabels(lang)[best.genre])}</b>${words ? ` (${words})` : ''}${channel ? `, and you both watch <b>${channel}</b>` : ''}.`)
         : channel ? (zh ? `你們都看 <b>${channel}</b>。` : `You both watch <b>${channel}</b>.`) : '';
       const compare = card.targetPublic || card.relationship.status === 'connected' ? `<a class="btn${card.relationship.status === 'incoming' ? '' : ' btn-primary'}" href="/${html(viewer.handle)}/compare/${html(card.handle)}${html(scoringScope(card))}">${html(t.memberProfileBlend)}</a>` : '';
-      return `<header class="mt-group"><h2>${zh ? '最合拍' : 'Your closest match'}</h2>${card.relationship.status === 'incoming' ? `<span>${zh ? '正在等你回覆。' : 'Waiting for your reply. '}${friendshipShares(lang)}</span>` : ''}</header>
-        <article class="mt-card" data-closest data-compact-friendship="${card.relationship.status}" data-compatibility="${matchScore(card, lang).percentage ?? -1}"><a class="mt-person-link" href="/${html(card.handle)}"><img src="/avatar/member/${html(card.handle)}" alt="" width="88" height="88"><h2>${html(card.displayName)}</h2></a><p>${line}</p><div class="mt-percent">${matchScore(card, lang).label}<small>${html(t.matchesFit)}</small></div><div class="mt-tools"><div class="mt-actions">${compare}</div>${directoryFriendship(card, lang, returnTo)}</div></article>`;
+      return `<header class="mt-group"><h2>${zh ? '最合拍' : 'Your closest match'}</h2></header>
+        <article class="mt-card" data-closest data-compact-friendship="${card.relationship.status}" data-compatibility="${matchScore(card, lang).percentage ?? -1}"><a class="mt-person-link" href="/${html(card.handle)}"><img src="/avatar/member/${html(card.handle)}" alt="" width="88" height="88"><h2>${html(card.displayName)}</h2></a><p>${card.relationship.status === 'incoming' ? `<span class="mt-waiting">${zh ? '正在等你回覆' : 'Waiting for your reply'}</span>` : ''}${line}</p><div class="mt-percent">${matchScore(card, lang).label}<small>${html(t.matchesFit)}</small></div><div class="mt-tools"><div class="mt-actions">${compare}</div>${directoryFriendship(card, lang, returnTo)}</div></article>`;
     };
     const lead = top ? closest(top) : '';
     const groups = ([
-      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', top?.relationship.status === 'incoming' ? '' : friendshipShares(lang)],
+      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', zh ? '他們想加你為好友' : 'They asked to be your friend'],
       ['scored', top ? (zh ? '其他合拍的成員' : 'More matches') : zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
       ['provisional', zh ? '暫定分數' : 'Provisional scores', zh ? '興趣資料還在整理，分數可能變動' : 'Interest data is still being prepared, so scores may change'],
       ['pending', zh ? '還沒有分數' : 'No score yet', zh ? '有結果後會自動出現' : 'Scores appear on their own once ready'],
@@ -596,7 +598,7 @@ export function matchesPage(
       const cards = batch.cards.filter((card) => card !== top && kind(card) === id);
       return cards.length ? `<header class="mt-group"><h2>${title}</h2><span>${note}</span></header><div class="mt-grid" data-match-group="${id}">${cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>` : '';
     }).join('');
-    content = `${lead}${groups}
+    content = `<p class="mt-shares">${friendshipShares(lang)}</p>${lead}${groups}
       ${batch.hasPrevious || batch.hasNext ? `<nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
         ${batch.hasPrevious ? `<a href="/matches?page=${batch.page - 1}">${t.matchesPrevious}</a>` : ''}
         <span class="mt-page">${t.matchesPage(batch.page)}</span>

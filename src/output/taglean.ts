@@ -50,7 +50,7 @@ const tagLeanStyles = `
 
   .tl-groups{display:grid;gap:20px;grid-template-columns:1fr;margin-top:20px}
   .tl-group-meta{color:var(--muted);font-size:12px;margin:8px 0 2px}
-  .tl-channel{align-items:center;border-radius:8px;display:grid;gap:8px;grid-template-columns:24px minmax(0,1fr) 46px;padding:4px 4px 4px 0}
+  .tl-channel{align-items:center;border-radius:8px;display:grid;gap:8px;grid-template-columns:24px minmax(0,1fr) auto;padding:4px 4px 4px 0}
   .tl-channel img,.tl-channel-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;font-size:12px;font-weight:700;height:24px;object-fit:cover;place-items:center;width:24px}
   .tl-channel-name{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .tl-channel-name a{display:inline-block;line-height:24px;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
@@ -153,19 +153,19 @@ function axisSection(
 ): string {
   const rows = groups.map((group) => {
     const share = pct(group.estimatedWatchSeconds, denominator);
-    const tip = `${hours(group.estimatedWatchSeconds)} · ${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}`;
+    const tip = `${hours(group.estimatedWatchSeconds, t)} · ${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}`;
     return `<div class="tl-group"><div class="tl-row" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${tip}`)}">
       <span class="tl-row-label"><span class="tl-dot" style="background:${colorOf(group.key)}"></span>${html(t.tagGroups[group.key])}</span>
-      <span class="tl-row-value"><strong>${pctLabel(share)}</strong> · ${hours(group.estimatedWatchSeconds)}</span>
+      <span class="tl-row-value"><strong>${pctLabel(share)}</strong> · ${hours(group.estimatedWatchSeconds, t)}</span>
       <div class="tl-row-track">${group.estimatedWatchSeconds > 0 ? `<i style="background:${colorOf(group.key)};width:${Math.max(0.5, share).toFixed(1)}%"></i>` : ''}</div>
     </div>${group.topChannels.length ? `<div class="tl-group-meta">${t.tagLeanGroupMeta(group.watches, group.watchedChannels)}</div>` : ''}${group.topChannels.map((channel) => `<div class="tl-channel">
       ${channelAvatar(channel)}
       <span class="tl-channel-name">${channel.channelId ? `<a href="/channel/${html(channel.channelId)}">${html(channel.name)}</a>` : html(channel.name)}</span>
-      <span class="tl-channel-hours">${hours(channel.estimatedWatchSeconds)}</span>
+      <span class="tl-channel-hours">${hours(channel.estimatedWatchSeconds, t)}</span>
     </div>`).join('')}</div>`;
   }).join('');
   const tableRows = groups.map((group) =>
-    `<tr><td>${html(t.tagGroups[group.key])}</td><td>${pctLabel(pct(group.estimatedWatchSeconds, denominator))}</td><td>${hours(group.estimatedWatchSeconds)}</td><td>${group.watches}</td><td>${group.watchedChannels}</td></tr>`
+    `<tr><td>${html(t.tagGroups[group.key])}</td><td>${pctLabel(pct(group.estimatedWatchSeconds, denominator))}</td><td>${hours(group.estimatedWatchSeconds, t)}</td><td>${group.watches}</td><td>${group.watchedChannels}</td></tr>`
   ).join('');
   return `<section class="section"><div class="section-head"><h2>${heading}</h2><span>${sub}</span></div>
     ${stackedBar}<div class="tl-groups">${rows}</div>
@@ -192,11 +192,11 @@ function coverageSection(data: TagLeanData, t: Messages): string {
   const rows = [...data.content, ...data.political].map((group) => `<tr>
     <th scope="row">${html(t.tagGroups[group.key])}</th>
     <td>${seconds > 0 ? pctLabel(pct(group.estimatedWatchSeconds, seconds)) : '—'}</td>
-    <td>${hours(group.estimatedWatchSeconds)}</td><td>${group.watchedChannels}</td>
+    <td>${hours(group.estimatedWatchSeconds, t)}</td><td>${group.watchedChannels}</td>
   </tr>`).join('');
   return `<details class="yt-secondary tl-coverage-section"><summary>${t.tagLeanCoverageTitle}</summary>
     ${seconds > 0 ? `<div class="tl-coverage-bar" role="img" aria-label="${html(`${label}, ${uncoveredLabel}`)}"><span style="width:${classified}%"></span></div>
-      <div class="tl-coverage-labels"><span>${label} · ${hours(data.matched.estimatedWatchSeconds)}</span><span>${uncoveredLabel} · ${hours(data.unmatched.estimatedWatchSeconds)}</span></div>`
+      <div class="tl-coverage-labels"><span>${label} · ${hours(data.matched.estimatedWatchSeconds, t)}</span><span>${uncoveredLabel} · ${hours(data.unmatched.estimatedWatchSeconds, t)}</span></div>`
       : `<p class="tl-empty">${t.tagLeanCoverageEmpty}</p>`}
     <p class="tl-coverage-help">${t.tagLeanCoverageHelp}</p>
     <details class="tl-coverage-details"><summary>${t.tagLeanCoverageDetails}</summary>
@@ -205,7 +205,7 @@ function coverageSection(data: TagLeanData, t: Messages): string {
       ${data.unmatched.channels > 0 ? `<p class="tl-coverage-help">${t.tagLeanUncoveredCount(data.unmatched.topChannels.length, data.unmatched.channels)}</p>
         <ul class="tl-uncovered">${data.unmatched.topChannels.map((channel) => `<li>
           ${channel.channelId ? `<a href="/channel/${html(channel.channelId)}">${html(channel.name || channel.channelId)}</a>` : `<span>${html(channel.name || t.tagLeanUnknownChannel)}</span>`}
-          <span>${hours(channel.estimatedWatchSeconds)}</span></li>`).join('')}</ul>`
+          <span>${hours(channel.estimatedWatchSeconds, t)}</span></li>`).join('')}</ul>`
         : `<p class="tl-empty">${seconds > 0 ? t.tagLeanFullyCovered : t.tagLeanCoverageEmpty}</p>`}
     </details>
   </details>`;
@@ -235,7 +235,7 @@ export function tagLeanSection(
   const hero = `<section class="card tl-hero"><div class="tl-hero-lead"><div class="eyebrow">${t.tagLeanEyebrow}</div><h2 class="tl-hero-title">${t.tagLeanTitle}</h2>
     <div class="tl-hero-figure"><strong>${pctLabel(matchedShare)}</strong><span>${lang === 'zh' ? '的觀看時間來自有分類標籤的頻道' : 'of watch time is on labeled channels'} · ${t.ranges[data.range]}</span></div></div>
     <div class="tl-hero-stats">
-      <div class="yt-stat"><strong>${hours(data.matched.estimatedWatchSeconds)}</strong><span>${t.tagLeanStatTaggedTime}</span></div>
+      <div class="yt-stat"><strong>${hours(data.matched.estimatedWatchSeconds, t)}</strong><span>${t.tagLeanStatTaggedTime}</span></div>
       <div class="yt-stat"><strong>${data.matched.channels}</strong><span>${t.tagLeanStatTaggedChannels}</span></div>
       <div class="yt-stat"><strong>${data.matched.watches}</strong><span>${t.tagLeanStatWatches}</span></div>
     </div>
@@ -250,14 +250,14 @@ export function tagLeanSection(
       .filter((group) => group.estimatedWatchSeconds > 0)
       .map((group) => {
         const share = pct(group.estimatedWatchSeconds, politicalSeconds);
-        return `<i style="background:${CAMP_COLORS[group.key]};--camp-ink:${CAMP_INK[group.key]};flex-basis:${share.toFixed(2)}%" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${hours(group.estimatedWatchSeconds)}`)}">${share >= 14 ? `<b>${html(t.tagGroups[group.key])} ${pctLabel(share)}</b>` : ''}</i>`;
+        return `<i style="background:${CAMP_COLORS[group.key]};--camp-ink:${CAMP_INK[group.key]};flex-basis:${share.toFixed(2)}%" data-tip="${pctLabel(share)}" data-tip-label="${html(`${t.tagGroups[group.key]} · ${hours(group.estimatedWatchSeconds, t)}`)}">${share >= 14 ? `<b>${html(t.tagGroups[group.key])} ${pctLabel(share)}</b>` : ''}</i>`;
       }).join('')}</div>`
     : `<p class="tl-empty">${t.tagLeanEmpty}</p>`;
 
   // The most sensitive inference on the page: it comes last, visitors open it
   // on purpose, and the owner is told that a public profile includes it.
   const politicalAxis = axisSection(
-    t.tagLeanPolitics, politicalSeconds > 0 ? `${hours(politicalSeconds)} · ${t.tagLeanPoliticsSub}` : t.tagLeanHeroNone, data.political, politicalSeconds,
+    t.tagLeanPolitics, politicalSeconds > 0 ? `${hours(politicalSeconds, t)} · ${t.tagLeanPoliticsSub}` : t.tagLeanHeroNone, data.political, politicalSeconds,
     (key) => CAMP_COLORS[key], t, stackedBar,
   );
   const politics = options.owner
