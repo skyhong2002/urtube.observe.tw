@@ -236,15 +236,15 @@ function rhythmSection(data: YoutubeDashboardData, t: Messages, owner = false): 
   return `<section class="section"><div class="section-head"><div><h2>${t.rhythm}</h2>
     <span>${t.rhythmSub(t.ranges[data.range])}</span></div>
     <div class="yt-metric-toggle" role="group" aria-label="${t.rhythm}">
-      <button type="button" data-rhythm-metric="watches" aria-pressed="true">${t.rhythmWatches}</button>
-      <button type="button" data-rhythm-metric="estimatedWatchSeconds" aria-pressed="false">${t.rhythmTime}</button>
+      <button type="button" data-rhythm-metric="watches" aria-pressed="false">${t.rhythmWatches}</button>
+      <button type="button" data-rhythm-metric="estimatedWatchSeconds" aria-pressed="true">${t.rhythmTime}</button>
     </div></div>
-    ${(['watches', 'estimatedWatchSeconds'] as const).map((metric) => `<div data-rhythm-finding="${metric}"${metric === 'watches' ? '' : ' hidden'}>${finding(rhythmFinding(data, t, metric))}</div>`).join('')}${quality}
+    ${(['watches', 'estimatedWatchSeconds'] as const).map((metric) => `<div data-rhythm-finding="${metric}"${metric === 'watches' ? ' hidden' : ''}>${finding(rhythmFinding(data, t, metric))}</div>`).join('')}${quality}
     <div class="yt-rhythm-clocks">${rhythmClock(data.hourly, 'watches', t.rhythmWatches, t)}${rhythmClock(data.hourly, 'estimatedWatchSeconds', t.rhythmTime, t)}</div>
     <details class="viz-table"><summary>${t.tableView}</summary><table>
       <thead><tr><th>${t.colHour}</th><th>${t.colVideos}</th><th>${t.colEstTime}</th></tr></thead>
       <tbody>${tableRows}</tbody></table></details>
-    <script>(()=>{const root=document.currentScript?.closest('section');if(!root)return;const toggle=root.querySelector('.yt-metric-toggle');const buttons=[...root.querySelectorAll('[data-rhythm-metric]')];const panels=[...root.querySelectorAll('[data-rhythm-panel]')];const notes=[...root.querySelectorAll('[data-rhythm-finding]')];const apply=(metric)=>{for(const panel of panels)panel.hidden=panel.dataset.rhythmPanel!==metric;for(const note of notes)note.hidden=note.dataset.rhythmFinding!==metric;for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.rhythmMetric===metric))};for(const button of buttons)button.addEventListener('click',()=>apply(button.dataset.rhythmMetric));apply('watches')})();</script>
+    <script>(()=>{const root=document.currentScript?.closest('section');if(!root)return;const toggle=root.querySelector('.yt-metric-toggle');const buttons=[...root.querySelectorAll('[data-rhythm-metric]')];const panels=[...root.querySelectorAll('[data-rhythm-panel]')];const notes=[...root.querySelectorAll('[data-rhythm-finding]')];const apply=(metric)=>{for(const panel of panels)panel.hidden=panel.dataset.rhythmPanel!==metric;for(const note of notes)note.hidden=note.dataset.rhythmFinding!==metric;for(const button of buttons)button.setAttribute('aria-pressed',String(button.dataset.rhythmMetric===metric))};for(const button of buttons)button.addEventListener('click',()=>apply(button.dataset.rhythmMetric));apply('estimatedWatchSeconds')})();</script>
   </section>`;
 }
 

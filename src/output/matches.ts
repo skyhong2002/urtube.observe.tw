@@ -19,7 +19,7 @@ import {
   type WatchComparison,
 } from '../youtube/comparison.js';
 import { messages, type Lang, type Messages } from './i18n.js';
-import { hours, html, primaryNav, rangeLabel, shell } from './pages.js';
+import { hours, hoursText, html, primaryNav, rangeLabel, shell } from './pages.js';
 import { chapterScript, radialClock, rhythmClockStyles } from './youtube.js';
 import { YOUTUBE_CHANNEL_ID_PATTERN } from './channel.js';
 import { channelPreviewDrawer } from './channel-preview.js';
@@ -118,7 +118,8 @@ const topicNames = new Map(Object.entries({
   ...genreLabels('zh'),
 }));
 export function topicName(value: string, lang: Lang) {
-  return lang === 'zh' ? topicNames.get(value) ?? value : value;
+  // One English word per interest: matching calls this one Education.
+  return lang === 'zh' ? topicNames.get(value) ?? value : value === 'Learning' ? 'Education' : value;
 }
 
 function menu(content: string, lang: Lang): string {
@@ -147,6 +148,13 @@ function matchScore(card: ActionableMatchingCandidateCard, lang: Lang) {
     : card.comparisonReady === false ? null : card.matchPercent;
   const label = percentage === null ? (lang === 'zh' ? '尚無資料' : 'No data') : `${percentage}%`;
   return { percentage, label };
+}
+
+// Accepting is a sharing decision. profileAccess() gives mutual friends the
+// Overview and Insights, and nothing else; say so before the button.
+export function friendshipShares(lang: Lang): string {
+  return lang === 'zh' ? '成為好友後，彼此能看到總覽與洞察（包含頻道分類），看不到歷史與回顧。'
+    : 'Friends can see each other’s Overview and Insights, including channel labels, but not History or Recap.';
 }
 
 export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandle: string, lang: Lang, compactFriendship = false, returnTo = '/matches'): string {
@@ -408,23 +416,24 @@ export function matchingCandidatePage(
   // Three things to talk about, from lists this pair has already unlocked and
   // the same evidence the Matches card shows.
   const channels = comparison.channels.state === 'unlocked' ? comparison.channels.items : [];
-  const totals = { a: 0, b: 0 };
-  for (const item of channels) { totals.a += item.seconds.value.a; totals.b += item.seconds.value.b; }
-  const lean = (item: CommonChannel) => item.seconds.value.a / Math.max(1, totals.a) - item.seconds.value.b / Math.max(1, totals.b);
-  const byLean = [...channels].sort((a, b) => lean(b) - lean(a));
-  const theirs = byLean.at(-1) && lean(byLean.at(-1)!) < -0.01 ? byLean.at(-1) : undefined;
-  const yours = byLean[0] && lean(byLean[0]) > 0.01 ? byLean[0] : undefined;
+  // "Watches more" has to survive a look at the list below it, so it is about
+  // hours, never about rank or share. Nothing is recommended: this page only
+  // knows channels both people already watch.
+  const gap = (item: CommonChannel) => item.seconds.value.b - item.seconds.value.a;
+  const byGap = [...channels].sort((a, b) => gap(b) - gap(a));
+  const theirs = byGap[0] && gap(byGap[0]) >= 1800 ? byGap[0] : undefined;
+  const yours = byGap.at(-1) && gap(byGap.at(-1)!) <= -1800 ? byGap.at(-1) : undefined;
   const other = html(card.displayName);
   const channelLink = (item: CommonChannel) => { const href = channelHref(item); return `<a href="${html(href)}"${href.startsWith('/') ? ' data-channel-preview aria-haspopup="dialog"' : ' rel="noopener" target="_blank"'}>${html(item.name)}</a>`; };
-  const ranks = (item: CommonChannel) => zh ? `你的第 ${item.seconds.rank.a} 名 · ${other} 的第 ${item.seconds.rank.b} 名` : `No. ${item.seconds.rank.a} for you · no. ${item.seconds.rank.b} for ${other}`;
+  const both = (item: CommonChannel) => zh ? `你 ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}` : `You ${hoursText(item.seconds.value.a, t)} · ${other} ${hoursText(item.seconds.value.b, t)}`;
   const point = (label: string, figure: string, note: string) => `<li><small>${label}</small><strong>${figure}</strong><span>${note}</span></li>`;
   const top = best[0];
   const topWords = card.topicMatch?.detailsVisible ? top?.keywords?.slice(0, 3) ?? [] : [];
   const points = [
     top ? point(zh ? '最合拍' : 'Closest match', html(genreLabels(lang)[top.genre]), [topWords.map(html).join(zh ? '、' : ', '), card.disclosure.channel ? `${zh ? '都常看' : 'both watch'} ${html(card.disclosure.channel)}` : ''].filter(Boolean).join(' · '))
-      : channels[0] ? point(zh ? '都常看' : 'You both watch', channelLink(channels[0]), ranks(channels[0])) : '',
-    theirs ? point(zh ? `${other} 比你常看` : `${other} watches more`, channelLink(theirs), ranks(theirs)) : '',
-    yours && yours !== theirs ? point(zh ? `可以推薦給 ${other}` : `Recommend to ${other}`, channelLink(yours), ranks(yours)) : '',
+      : channels[0] ? point(zh ? '都常看' : 'You both watch', channelLink(channels[0]), both(channels[0])) : '',
+    theirs ? point(zh ? `${other} 比你常看` : `${other} watches more`, channelLink(theirs), both(theirs)) : '',
+    yours ? point(zh ? `你比 ${other} 常看` : 'You watch more', channelLink(yours), both(yours)) : '',
   ].join('');
   const overlap = points || noSharedItems ? `<div class="mt-overlap"><h1>${zh ? '從這裡聊起' : 'Start here'}</h1>${points ? `<ul class="mt-points">${points}</ul>`
     : `<p class="mt-consent-note">${zh ? '尚無共同主題、頻道或影片。試試其他時間範圍。' : 'No shared topics, channels or videos in this range. Try another range.'}</p>`}</div>` : '';
@@ -558,7 +567,7 @@ export function matchesPage(
     const kind = (card: ActionableMatchingCandidateCard) => card.relationship.status === 'incoming' ? 'waiting'
       : matchScore(card, lang).percentage === null ? 'pending' : card.topicMatch?.provisional ? 'provisional' : 'scored';
     const groups = ([
-      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', zh ? '他們想加你為好友' : 'They asked to be your friend'],
+      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', friendshipShares(lang)],
       ['scored', zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
       ['provisional', zh ? '暫定分數' : 'Provisional scores', zh ? '興趣資料還在整理，分數可能變動' : 'Interest data is still being prepared, so scores may change'],
       ['pending', zh ? '還沒有分數' : 'No score yet', zh ? '有結果後會自動出現' : 'Scores appear on their own once ready'],

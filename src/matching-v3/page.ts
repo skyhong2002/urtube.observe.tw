@@ -1,6 +1,7 @@
 import { genreLabels } from '../output/genre-labels.js';
 import { html } from '../output/pages.js';
 import type { Lang } from '../output/i18n.js';
+import { friendshipShares } from '../output/matches.js';
 
 export function matchingWorkspace(directory: string, invitations: string, admin: boolean, lang: Lang): string {
   const zh = lang === 'zh';
@@ -16,7 +17,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
 .mv-topics>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;padding:12px}.mv-topics #topics{display:contents}
 .mv-workspace .btn{padding:7px 14px;font-size:13px;overflow-wrap:anywhere}
 .mv-topics button[aria-current=true]{background:var(--ink);color:var(--bg)}
-.mv-topics #search{flex:1 1 180px}
+.mv-shares{color:var(--ink-2);font-size:14px;margin:4px 0 14px}.mv-topics #search{flex:1 1 180px}
 .mv-workspace input,.mv-editor input[type=text]{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;min-height:44px;padding:9px 12px;width:100%}
 .mv-detail .detail-top{justify-content:space-between}.mv-detail h2{font-size:21px;margin:0}
 .mv-detail .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.mv-detail .chip{background:var(--raised);border-radius:999px;font-size:12px;padding:5px 12px}
@@ -51,7 +52,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
   </div>
   <div class="mv-detail">
     <div id="mv-directory">${directory}</div>
-    <section id="mv-invitations" hidden aria-label="${zh ? '好友邀請' : 'Friend requests'}">${count ? invitations : `<p class="muted">${zh ? '目前沒有待處理的好友邀請。可以從所有成員中找人加好友。' : 'No pending friend requests. Browse members to send one.'}</p>`}</section>
+    <section id="mv-invitations" hidden aria-label="${zh ? '好友邀請' : 'Friend requests'}">${count ? `<p class="mv-shares">${friendshipShares(lang)}</p>${invitations}` : `<p class="muted">${zh ? '目前沒有待處理的好友邀請。可以從所有成員中找人加好友。' : 'No pending friend requests. Browse members to send one.'}</p>`}</section>
     <section id="mv-topic" hidden><div class="notice" id="status" role="status">${zh ? '正在載入主題資料，請稍候。' : 'Loading your topics. Please wait.'}</div><section id="detail"></section></section>
   </div>
 </div>
