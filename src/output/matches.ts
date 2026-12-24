@@ -48,8 +48,8 @@ const matchesStyles = `
   .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
   .mt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .mt-card[data-closest]{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}[data-closest] .mt-person-link{gap:18px}[data-closest] img{border-radius:50%;height:80px;width:80px}[data-closest] h2{font-size:28px;margin:0}[data-closest] .mt-percent{font-size:44px;grid-column:2;grid-row:1}[data-closest] p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}[data-closest] .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
-  @media(max-width:640px){.mt-card[data-closest]{gap:10px 12px;padding:18px}[data-closest] img{height:60px;width:60px}[data-closest] h2{font-size:22px}[data-closest] .mt-percent{font-size:30px}[data-closest] .mt-percent small{display:none}[data-closest] p{font-size:15px}}
+  .mt-card[data-closest]{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}[data-closest] .mt-person-link{gap:18px}[data-closest] img{border-radius:50%;height:80px;width:80px}.mt-card[data-closest] h2{font-size:28px;margin:0}[data-closest] .mt-percent{font-size:44px;grid-column:2;grid-row:1}[data-closest] p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}[data-closest] .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
+  @media(max-width:640px){.mt-card[data-closest]{gap:10px 12px;padding:18px}[data-closest] img{height:60px;width:60px}.mt-card[data-closest] h2{font-size:22px}[data-closest] .mt-percent{font-size:30px}[data-closest] .mt-percent small{display:none}[data-closest] p{font-size:15px}}
   .mt-group{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 12px;margin:26px 0 10px}.mt-group:first-child{margin-top:16px}.mt-group h2{font-size:17px;margin:0}.mt-group span{color:var(--ink-2);font-size:13px}
   .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) 340px;align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
   .mt-person-link{min-height:44px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
@@ -588,7 +588,7 @@ export function matchesPage(
     };
     const lead = top ? closest(top) : '';
     const groups = ([
-      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', friendshipShares(lang)],
+      ['waiting', zh ? '等你回覆' : 'Waiting for your reply', top?.relationship.status === 'incoming' ? '' : friendshipShares(lang)],
       ['scored', top ? (zh ? '其他合拍的成員' : 'More matches') : zh ? '合拍的成員' : 'Your matches', zh ? '依合拍度由高到低' : 'Highest match first'],
       ['provisional', zh ? '暫定分數' : 'Provisional scores', zh ? '興趣資料還在整理，分數可能變動' : 'Interest data is still being prepared, so scores may change'],
       ['pending', zh ? '還沒有分數' : 'No score yet', zh ? '有結果後會自動出現' : 'Scores appear on their own once ready'],

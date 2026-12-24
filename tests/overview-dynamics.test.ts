@@ -78,3 +78,10 @@ test('shared race scales to the leader of each frame, empty periods and safe lab
   assert.equal($('script').length, 2);
   for (const script of $('script:not([type])').toArray()) assert.doesNotThrow(() => Function($(script).text()));
 });
+
+test('topic bars in Insights are drawn to scale at every width', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../src/output/youtube.ts', import.meta.url), 'utf8');
+  assert.match(source, /--w:\$\{\(topic\.estimatedWatchSeconds \/ Math\.max\(1, leaders\[0\]!\.estimatedWatchSeconds\) \* 100\)/);
+  assert.match(source, /\.in-mix i\{height:16px;width:var\(--w\)\}/);
+});
