@@ -11,24 +11,24 @@ const crystalStyles = `
   .cx-json{display:inline-block;line-height:24px}
   .cx-shifts{display:grid;gap:0 32px;grid-template-columns:minmax(0,1fr)}
   .cx-shift{align-items:center;background:var(--raised);border:1px solid var(--line);border-radius:11px;display:flex;gap:12px;padding:10px 12px}
-  .cx-shift-delta{font-size:13px;font-variant-numeric:tabular-nums;font-weight:700;flex:0 0 auto;min-width:74px}
+  .cx-shift-delta{font-size:14px;font-variant-numeric:tabular-nums;font-weight:700;flex:0 0 auto;min-width:74px}
   .cx-up{color:var(--accent-text)}.cx-down{color:var(--peer-text)}
   .cx-shift-copy{min-width:0}
-  .cx-shift-copy strong{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .cx-shift-copy span{color:var(--ink-2);font-size:13px}.cx-shift-copy b{color:var(--ink);font-weight:650}
+  .cx-shift-copy strong{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cx-shift-copy span{color:var(--ink-2);font-size:14px}.cx-shift-copy b{color:var(--ink);font-weight:650}
   .cx-sim{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:22px}
   .cx-sim div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 20px}
   .cx-sim strong{display:block;font-size:34px;font-weight:750;letter-spacing:-.03em}
-  .cx-sim strong small{color:var(--muted);font-size:13px;font-weight:600;letter-spacing:0;margin-left:10px}.cx-intro h1 a{color:var(--ink);text-decoration-color:var(--line-strong);text-underline-offset:8px}.cx-intro .btn-row{margin-top:18px}.cx-legend{display:flex;gap:18px;padding:10px 2px}.cx-legend span{align-items:center;display:flex;font-size:13px;font-weight:650;gap:8px}.cx-legend span::before{background:var(--data);border-radius:3px;content:"";height:12px;width:12px}.cx-legend span+span::before{background:var(--peer)}
+  .cx-sim strong small{color:var(--muted);font-size:14px;font-weight:600;letter-spacing:0;margin-left:10px}.cx-intro h1 a{color:var(--ink);text-decoration-color:var(--line-strong);text-underline-offset:8px}.cx-intro .btn-row{margin-top:18px}.cx-legend{display:flex;gap:18px;padding:10px 2px}.cx-legend span{align-items:center;display:flex;font-size:14px;font-weight:650;gap:8px}.cx-legend span::before{background:var(--data);border-radius:3px;content:"";height:12px;width:12px}.cx-legend span+span::before{background:var(--peer)}
   .cx-row.cx-both{gap:4px 12px;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)}.cx-side{align-items:center;display:grid;gap:8px;grid-template-columns:minmax(0,1fr) 46px}.cx-side i{background:var(--data);border-radius:4px;display:block;height:12px;min-width:2px}.cx-side-b i{background:var(--peer)}.cx-side em{color:var(--ink-2)}
-  .cx-sim span{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+  .cx-sim span{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
   .cx-columns{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
   .cx-none{margin-top:18px}.cx-more>summary{color:var(--ink-2);font-size:14px}
   .cx-columns>div{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 22px}
   .cx-list{border-top:1px solid var(--line)}
-  .cx-row{align-items:center;border-bottom:1px solid var(--line);display:grid;font-size:13px;gap:10px;grid-template-columns:minmax(0,1fr) auto;padding:8px 2px}
-  .cx-row em{color:var(--muted);font-size:12px;font-style:normal;font-variant-numeric:tabular-nums}
-  .cx-tag{border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);font-size:12px;letter-spacing:.06em;padding:1px 7px;text-transform:uppercase}
+  .cx-row{align-items:center;border-bottom:1px solid var(--line);display:grid;font-size:14px;gap:10px;grid-template-columns:minmax(0,1fr) auto;padding:8px 2px}
+  .cx-row em{color:var(--muted);font-size:13px;font-style:normal;font-variant-numeric:tabular-nums}
+  .cx-tag{border:1px solid var(--line-strong);border-radius:999px;color:var(--muted);font-size:13px;letter-spacing:.06em;padding:1px 7px;text-transform:uppercase}
   .cx-intro{margin:14px 0 24px}
   .cx-intro h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.08;margin:7px 0 10px}
   .cx-intro p{color:var(--ink-2);margin:0;max-width:640px}

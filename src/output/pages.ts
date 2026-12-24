@@ -97,11 +97,11 @@ const styles = `
   .skip-link:focus{transform:none}
   ::selection{background:rgba(208,59,59,.35)}
   h1,h2,h3,p{overflow-wrap:anywhere}
-  .eyebrow{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .eyebrow{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
   .muted{color:var(--ink-2)}
   .site-main[data-loading]{cursor:progress}
   .site-main[data-loading]::before{background:var(--accent);content:'';height:3px;left:0;position:fixed;right:0;top:0;z-index:100}
-  [data-navigation-status]{position:fixed;right:12px;bottom:12px;background:var(--surface);border-radius:6px;color:var(--ink);font-size:12px;z-index:100}
+  [data-navigation-status]{position:fixed;right:12px;bottom:12px;background:var(--surface);border-radius:6px;color:var(--ink);font-size:13px;z-index:100}
   [data-navigation-status]:not(:empty){padding:8px 12px}
   code{background:var(--raised);border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:max(12px,.92em);padding:1px 5px}
 
@@ -109,34 +109,35 @@ const styles = `
   .site-brand{align-items:center;color:var(--ink);display:flex;flex:0 0 auto;gap:11px;min-height:44px;text-decoration:none}
   .site-brand svg{display:block;height:30px;width:30px}
   .site-brand strong{font-size:15px;letter-spacing:.01em}
-  .site-brand small{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+  .site-brand small{color:var(--muted);display:block;font-size:13px;letter-spacing:.08em;text-transform:uppercase}
   .site-nav{display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:100%}
-  .site-nav a{align-items:center;border-radius:999px;color:var(--ink-2);display:inline-flex;flex:0 0 auto;font-size:13px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
+  .site-nav a{align-items:center;border-radius:999px;color:var(--ink-2);display:inline-flex;flex:0 0 auto;font-size:14px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
   .site-nav a:hover{background:var(--raised);color:var(--ink)}
   .site-nav a[aria-current=page]{background:var(--ink);color:#111}
   .site-nav .nav-short,.nav-short{display:none}
   /* Signed-in phones move the four destinations to a thumb-reachable bar. */
   .site-tabs{display:none}
-  .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;min-width:0;flex-direction:column;font-size:12px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
+  .site-tabs a{align-items:center;color:var(--ink-2);display:flex;flex:1 1 0;min-width:0;flex-direction:column;font-size:13px;font-weight:600;gap:3px;justify-content:center;min-height:56px;min-width:44px;text-decoration:none}
   .site-tabs svg{display:block;fill:none;height:22px;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;width:22px}
   .site-tabs a[aria-current=page]{color:var(--ink)}
+  .nav-count{background:#f5c95e;border-radius:99px;color:#191407;display:inline-block;font-size:13px;font-variant-numeric:tabular-nums;line-height:18px;margin-left:6px;min-width:18px;padding:0 5px;text-align:center}.site-tabs a{position:relative}.site-tabs .nav-count{left:calc(50% + 8px);margin:0;position:absolute;top:2px}.site-tabs a .sr-only{height:1px;width:1px}
   .site-tabs a span{border-radius:999px;display:grid;height:28px;place-items:center;width:52px}
   .site-tabs a[aria-current=page] span{background:var(--ink);color:#111}
   .site-main{margin:0 auto;max-width:1180px;padding:26px 22px 90px}
-  .site-footer{border-top:1px solid var(--line);color:var(--muted);font-size:12px;margin:0 auto;max-width:1180px;padding:24px 22px 54px}
+  .site-footer{border-top:1px solid var(--line);color:var(--muted);font-size:13px;margin:0 auto;max-width:1180px;padding:24px 22px 54px}
   .site-footer a{align-items:center;display:inline-flex;min-height:44px;min-width:44px;padding:0 4px;vertical-align:middle}
 
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
   .section{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-top:18px;padding:22px 24px}
   .section-head{align-items:baseline;display:flex;flex-wrap:wrap;gap:6px 14px;justify-content:space-between;margin-bottom:16px}
   .section-head h2{font-size:15px;letter-spacing:.01em;margin:0}
-  .section-head span{color:var(--muted);font-size:12px}
+  .section-head span{color:var(--muted);font-size:13px}
   .section-head a{color:inherit}
 
-  .viz-tip{background:#262623;border:1px solid var(--line-strong);border-radius:9px;box-shadow:0 10px 30px -10px rgba(0,0,0,.8);color:var(--ink-2);font-size:12px;left:0;line-height:1.5;padding:7px 10px;pointer-events:none;position:fixed;top:0;transform:translate(-50%,calc(-100% - 10px));visibility:hidden;white-space:nowrap;z-index:30}
-  .viz-tip strong{color:var(--ink);display:block;font-size:13px}
-  details.viz-table{color:var(--ink-2);font-size:12px;margin-top:12px}
-  details.viz-table summary{color:var(--muted);cursor:pointer;font-size:12px}
+  .viz-tip{background:#262623;border:1px solid var(--line-strong);border-radius:9px;box-shadow:0 10px 30px -10px rgba(0,0,0,.8);color:var(--ink-2);font-size:13px;left:0;line-height:1.5;padding:7px 10px;pointer-events:none;position:fixed;top:0;transform:translate(-50%,calc(-100% - 10px));visibility:hidden;white-space:nowrap;z-index:30}
+  .viz-tip strong{color:var(--ink);display:block;font-size:14px}
+  details.viz-table{color:var(--ink-2);font-size:13px;margin-top:12px}
+  details.viz-table summary{color:var(--muted);cursor:pointer;font-size:13px}
   details.viz-table table{border-collapse:collapse;display:block;margin-top:8px;max-width:100%;overflow-x:auto}
   details.viz-table td,details.viz-table th{border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;padding:4px 14px 4px 0;text-align:left}
 
@@ -161,11 +162,11 @@ const styles = `
   .site-nav a[href="/account/profile"][aria-current=page]{background:var(--ink);color:#111}
 
   .yt-profile-copy h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.025em;line-height:1.15;margin:0}
-  .yt-profile-meta{color:var(--muted);font-size:12px}.yt-profile-meta a{color:var(--ink-2);display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;margin-top:8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--raised);text-decoration:none;font-weight:600}
+  .yt-profile-meta{color:var(--muted);font-size:13px}.yt-profile-meta a{color:var(--ink-2);display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;margin-top:8px;border:1px solid var(--line-strong);border-radius:999px;background:var(--raised);text-decoration:none;font-weight:600}
   h1 .h1-scope{color:var(--muted);font-size:.42em;font-style:normal;font-weight:600;letter-spacing:0;margin-left:8px;vertical-align:.22em;white-space:nowrap}
   /* Wrap rather than scroll sideways: on a phone every range stays in view. */
   .yt-range,.seg{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:inline-flex;flex-wrap:wrap;gap:2px;margin-bottom:18px;padding:3px;max-width:100%}
-  .yt-range a,.seg :is(a,button){align-items:center;background:none;border:0;border-radius:9px;color:var(--ink-2);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:13px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
+  .yt-range a,.seg :is(a,button){align-items:center;background:none;border:0;border-radius:9px;color:var(--ink-2);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:14px;font-weight:600;justify-content:center;min-height:44px;min-width:44px;padding:7px 14px;text-decoration:none;white-space:nowrap}
   .yt-range a:hover,.seg :is(a,button):hover{background:var(--raised);color:var(--ink)}
   /* Selection is always light ink; red stays reserved for the main action. */
   .yt-range a[aria-current=page],.seg :is([aria-current=page],[aria-current=true],[aria-pressed=true]){background:var(--ink);color:#111}
@@ -183,21 +184,21 @@ const styles = `
   .msg h1{font-size:clamp(28px,4vw,38px);letter-spacing:-.03em;line-height:1.15;margin:8px 0 12px}
   .msg p{color:var(--ink-2);margin:0 0 12px}.msg .btn-row{margin-top:26px}
   .yt-stat strong{display:block;font-size:22px;font-weight:650;letter-spacing:-.02em}
-  .yt-stat span{color:var(--muted);display:block;font-size:12px;font-weight:700;letter-spacing:.09em;margin-top:2px;text-transform:uppercase}
+  .yt-stat span{color:var(--muted);display:block;font-size:13px;font-weight:700;letter-spacing:.09em;margin-top:2px;text-transform:uppercase}
 
   @media(max-width:760px){.site-header{gap:8px;padding-block:6px}.site-nav{flex:1 1 auto;gap:2px}.site-main{padding-top:14px}.section{padding:16px}
     .has-tabs .site-nav a:not(.nav-lang){display:none}
     .site-tabs{background:#161614;border-top:1px solid var(--line-strong);bottom:0;display:flex;left:0;padding:2px max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(8px,env(safe-area-inset-left));position:fixed;right:0;z-index:90}
     .has-tabs{scroll-padding-bottom:80px}.has-tabs body{padding-bottom:calc(60px + env(safe-area-inset-bottom))}.has-tabs [data-navigation-status]{bottom:calc(72px + env(safe-area-inset-bottom))}}
-  @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:13px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}.site-main{padding-bottom:44px}.site-footer{padding-block:12px 24px}
+  @media(max-width:480px){.site-header{padding-inline:16px}.site-brand small{display:none}.site-nav a{font-size:14px;padding-inline:8px}.site-nav .nav-full,.nav-full{display:none}.site-nav .nav-short,.nav-short{display:inline}.site-main,.site-footer{padding-inline:16px}.site-main{padding-bottom:44px}.site-footer{padding-block:12px 24px}
     .yt-range{display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;width:100%}.yt-range a{padding-inline:4px}}
   @media(max-width:560px){.yt-profile{flex-wrap:wrap;gap:12px;margin:4px 0 8px}.yt-profile-copy{flex:1 1 calc(100% - 64px)}.yt-profile-actions{justify-content:flex-start;width:100%}.yt-avatar{flex-basis:52px;height:52px;width:52px}.yt-view-bar{flex-wrap:nowrap;gap:6px;margin:0 -16px 18px;padding:0 16px}.yt-view-bar:not(.has-period){flex-wrap:wrap}.yt-page-nav{flex:1 1 auto;gap:0}.yt-page-nav a{flex:1 1 0;font-size:14px;min-height:48px;padding-inline:4px}
-    .yt-period:not([hidden]){align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:13px;font-weight:650;gap:6px;min-height:44px;padding:0 10px}.yt-period::after{border:solid currentColor;border-width:0 2px 2px 0;content:"";height:6px;margin-top:-3px;transform:rotate(45deg);width:6px}
+    .yt-period:not([hidden]){align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);cursor:pointer;display:inline-flex;flex:0 0 auto;font:inherit;font-size:14px;font-weight:650;gap:6px;min-height:44px;padding:0 10px}.yt-period::after{border:solid currentColor;border-width:0 2px 2px 0;content:"";height:6px;margin-top:-3px;transform:rotate(45deg);width:6px}
     .has-period .yt-range{display:none}.has-period.is-open .yt-range{background:var(--surface);border-color:var(--line-strong);box-shadow:0 14px 30px #000a;display:grid;left:16px;margin:0;position:absolute;right:16px;top:calc(100% + 6px);width:auto}
     /* Past Overview the reader knows whose archive this is. */
     .yt-profile.is-sub{align-items:center;flex-wrap:nowrap;gap:10px;margin:0 0 4px;padding-right:0}.yt-profile.is-sub .yt-avatar{flex-basis:32px;height:32px;width:32px}.yt-profile.is-sub h1{font-size:17px}.yt-profile.is-sub :is(.profile-details,.yt-friendship){display:none}.yt-profile.is-sub .yt-profile-actions{width:auto}}
   /* English tab names and the period button on the narrowest phones. */
-  @media(max-width:374px){.yt-view-bar{gap:4px}.yt-page-nav a{font-size:13px;letter-spacing:-.01em;min-width:44px;padding-inline:1px}.yt-period:not([hidden]){gap:4px;padding:0 7px}}
+  @media(max-width:374px){.yt-view-bar{gap:4px}.yt-page-nav a{font-size:14px;letter-spacing:-.01em;min-width:44px;padding-inline:1px}.yt-period:not([hidden]){gap:4px;padding:0 7px}}
   @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 `;
 
@@ -229,6 +230,8 @@ const tooltipScript = `(()=>{
 export const brandMark = `<svg viewBox="0 0 128 128" aria-hidden="true"><rect width="128" height="128" rx="28" fill="#d03b3b"/><ellipse cx="64" cy="64" rx="46" ry="16" fill="none" stroke="#fcfcfb" stroke-width="6" transform="rotate(-24 64 64)"/><path d="M52 40 L90 64 L52 88 Z" fill="#c23535" stroke="#c23535" stroke-width="14" stroke-linejoin="round"/><path d="M52 40 L90 64 L52 88 Z" fill="#fcfcfb" stroke="#fcfcfb" stroke-width="4" stroke-linejoin="round"/></svg>`;
 
 export interface ShellNavItem {
+  // Trusted markup placed after the label.
+  mark?: string;
   label: string;
   href: string;
   active?: boolean;
@@ -269,7 +272,7 @@ const tabIcons: Record<string, string> = {
 function bottomTabs(nav: ShellNavItem[], label: string): string {
   const icon = (href: string) => tabIcons[href === '/account' ? 'account' : href === '/matches' ? 'matches' : href === '/channel/' ? 'channels' : 'dashboard'];
   return `<nav class="site-tabs" aria-label="${html(label)}">${nav.filter(item => !item.language).map(item =>
-    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.label)}</a>`).join('')}</nav>`;
+    `<a href="${html(item.href)}"${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}><span aria-hidden="true"><svg viewBox="0 0 24 24">${icon(item.href)}</svg></span>${html(item.label)}${item.mark ?? ''}</a>`).join('')}</nav>`;
 }
 
 // Page tabs and period in one sticky row. Phones fold the five periods behind
@@ -299,6 +302,14 @@ export interface PrimaryNavOptions {
 // the viewer is signed in; anonymous viewers get the combined account entry
 // and a safe public example instead. The brand already links home, so the
 // menu does not spend scarce mobile space on a duplicate Home item.
+// Replaced with the number of waiting friend requests just before the page is
+// sent (src/index.ts), so page templates need not know the viewer's inbox.
+export const NAV_REQUESTS = '<!--requests-->';
+export function withRequestCount(page: string, count: number): string {
+  const lang = /<html lang="zh/.test(page) ? 'zh' : 'en';
+  return page.replaceAll(NAV_REQUESTS, count > 0 ? `<b class="nav-count" aria-hidden="true">${count}</b><span class="sr-only">${lang === 'zh' ? `，${count} 個好友邀請` : `, ${count} friend ${count === 1 ? 'request' : 'requests'}`}</span>` : '');
+}
+
 export function primaryNav(lang: Lang, options: PrimaryNavOptions = {}): ShellNavItem[] {
   const t = messages(lang);
   const language = {
@@ -310,7 +321,7 @@ export function primaryNav(lang: Lang, options: PrimaryNavOptions = {}): ShellNa
     return [
       { label: t.navDashboard, shortLabel: t.navDashboardShort, ariaLabel: t.navDashboardAria, href: options.dashboardHref, active: options.active === 'dashboard' },
       { label: t.channelDirectory, href: '/channel/', active: options.active === 'channels' },
-      { label: t.navMatches, href: '/matches', active: options.active === 'matches' },
+      { label: t.navMatches, href: '/matches', active: options.active === 'matches', mark: NAV_REQUESTS },
       { label: t.navAccount, href: '/account', active: options.active === 'account' },
       language,
     ];
@@ -334,7 +345,7 @@ export function shell(rawTitle: string, body: string, nav: ShellNavItem[] = [], 
   const links = nav.map((item) => {
     const label = item.shortLabel && item.ariaLabel && item.shortLabel !== item.label
       ? `<span class="nav-full">${html(item.label)}</span><span class="nav-short">${html(item.shortLabel)}</span>`
-      : html(item.label);
+      : html(item.label) + (item.mark ?? '');
     return `<a href="${html(item.href)}"${item.language ? ' class="nav-lang"' : ''}${item.active ? ' aria-current="page"' : ''}${item.ariaLabel ? ` aria-label="${html(item.ariaLabel)}"` : ''}>${label}</a>`;
   }).join('');
   // Query-free canonical (?range/?sort/?lang/?key variants all collapse onto

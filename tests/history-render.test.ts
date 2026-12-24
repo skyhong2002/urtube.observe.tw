@@ -66,3 +66,16 @@ test('a single month is named and links to its neighbours, across years and with
   assert.deepEqual([after!.get('from'), after!.get('to')], ['2024-02-01', '2024-02-29'], 'leap years end on the 29th');
   assert.equal(page('2024-01-02', '2024-01-31')('.hs-jump a').length, 0, 'other ranges are not presented as a month');
 });
+
+test('search matches are marked without letting titles or the search become markup', () => {
+  const page = (q: string, title: string) => load(historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: false, nav: [], lang: 'en',
+    result: { entries: [entry({ title })], filters: { range: 'all', q, from: '', to: '' }, olderCursor: null, newerCursor: null } }));
+  const plain = page('music', 'My MUSIC mix, music only');
+  assert.deepEqual(plain('.hs-copy strong mark').toArray().map((el) => plain(el).text()), ['MUSIC', 'music']);
+  assert.equal(plain('.hs-copy strong').text(), 'My MUSIC mix, music only');
+  const hostile = page('<img', '<img src=x> (a+b)');
+  assert.equal(hostile('.hs-copy img').length, 0);
+  assert.equal(hostile('.hs-copy mark').text(), '<img');
+  assert.equal(page('a+b', '<img src=x> (a+b)')('.hs-copy mark').text(), 'a+b');
+  assert.equal(page('', 'My music')('.hs-copy mark').length, 0);
+});

@@ -25,6 +25,8 @@ export interface GuidedOnboardingState {
   scanStatus: GuidedScanStatus;
   // What the extension has reported so far; the setup page shows progress.
   scan?: { videos: number | null; startedAt: string } | null;
+  // Watches already stored; the journey shows them as they arrive.
+  received?: number;
 }
 
 export interface GuidedOnboardingInput {
@@ -69,6 +71,7 @@ export function guidedOnboardingState(input: GuidedOnboardingInput): GuidedOnboa
     processing: input.processing,
     dimensions: input.dimensions,
     scanStatus: scanStatus(input.latestScan, input.now),
+    received: input.watchEvents,
     scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.startedAt } : null,
   };
   // Existing sharing preferences alone do not prove completion of this step.

@@ -242,3 +242,36 @@ test('registry upgrade adds mutual-match storage and bounds profile text by code
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('waiting requests show in the menu of every page, only for their recipient, and never break a page', async () => {
+  const registry = new UserRegistry(':memory:');
+  const app = createApp(registry);
+  try {
+    const alice = registry.createUser('alice-menu', 'Alice');
+    const bob = registry.createUser('bob-menu', 'Bob');
+    for (const user of [alice, bob]) publish(registry, user);
+    const cookie = (user: User) => ({ cookie: `urtube_session=${registry.createSession(user)}` });
+    const counts = async (path: string, headers: Record<string, string> = {}) => {
+      const response = await app.request(path, { headers });
+      const page = await response.text();
+      assert.equal(response.status, 200, path);
+      assert.doesNotMatch(page, /<!--requests-->/, `${path} keeps no placeholder`);
+      return load(page)('.nav-count').toArray().map((el) => load(el).text());
+    };
+    const directory = load(await (await app.request('/matches', { headers: cookie(alice) })).text());
+    const token = directory('.mt-card').filter((_, el) => directory(el).find('h2').text() === 'Bob').find('[name=actionToken]').attr('value')!;
+    assert.deepEqual(await counts('/account', cookie(bob)), []);
+    await app.request('/matches/request', { ...form({ actionToken: token }), headers: { 'content-type': 'application/x-www-form-urlencoded', ...cookie(alice) } });
+    for (const path of ['/account', '/matches', '/channel/']) {
+      const seen = await counts(path, cookie(bob));
+      assert.ok(seen.length && seen.every((count) => count === '1'), `${path}: ${seen}`);
+      assert.deepEqual(await counts(path, cookie(alice)), [], `${path} for the sender`);
+    }
+    assert.deepEqual(await counts('/'), []);
+    const page = load(await (await app.request('/account?lang=en', { headers: cookie(bob) })).text());
+    assert.match(page('.nav-count').first().parent().text(), /1 friend request/);
+    // The count is extra: a page still opens when it cannot be read.
+    registry.matchingInboxFor = () => { throw new Error('unavailable'); };
+    assert.deepEqual(await counts('/account', cookie(bob)), []);
+  } finally { registry.close(); }
+});

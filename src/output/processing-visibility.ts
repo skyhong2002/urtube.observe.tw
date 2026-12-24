@@ -5,7 +5,7 @@ html[data-processing-visibility="hidden"] :is([data-processing-status],.yt-v3-pr
 .processing-display-setting{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:18px 22px}
 .processing-display-setting label{align-items:center;display:flex;gap:12px;min-height:44px;cursor:pointer;font-size:15px;font-weight:700}
 .processing-display-setting input{accent-color:var(--accent);width:20px;height:20px;flex-shrink:0}
-.processing-display-setting p{color:var(--ink-2);font-size:13px;margin:6px 0}
+.processing-display-setting p{color:var(--ink-2);font-size:14px;margin:6px 0}
 `;
 
 // Runs in the head before any notices are painted; survives range navigation.

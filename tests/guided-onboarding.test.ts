@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { load } from 'cheerio';
-import { guidedOnboardingState } from '../src/onboarding-flow.js';
+import { guidedOnboardingState, type GuidedOnboardingState } from '../src/onboarding-flow.js';
 import { createApp } from './browser-app.js';
 import { matchesPage } from '../src/output/matches.js';
 import { guidedOnboardingPage } from '../src/output/onboarding.js';
@@ -290,4 +290,30 @@ test('sharing form reflects saved opt-outs, does not refresh during edits, and r
   } finally {
     registry.close();
   }
+});
+
+test('the import shows what arrived, for how long, and what runs next', () => {
+  const registry = new UserRegistry(':memory:');
+  try {
+    const user = registry.createUser('journey', 'Journey');
+    const page = (changes: Partial<GuidedOnboardingState>) => {
+      const $ = load(guidedOnboardingPage(user, { step: 'processing', activeStep: 3, provisional: false, processing: idleProcessing,
+        dimensions: registry.matchingDimensionsFor(user), scanStatus: null, scan: null, received: 1234, ...changes }, 'zh'));
+      const text = (status: string) => $(`.go-status .${status} strong:first-child`).toArray().map((el) => $(el).text());
+      return { all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
+    };
+    const scan = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), videos: 0 };
+    const running = page({ scan, scanStatus: 'running' });
+    assert.match(running.all, /1,234 筆觀看 · 已進行 12 分鐘/);
+    assert.deepEqual([running.done, running.current, running.next], [['擴充功能已連接'], ['正在讀取 YouTube 紀錄'], ['分析主題與配對']]);
+    const waiting = page({ step: 'setup', activeStep: 2, scan, scanStatus: 'running', received: 0 });
+    assert.match(waiting.all, /還沒收到第一批紀錄/);
+    assert.doesNotMatch(waiting.all, /現在就能看/);
+    assert.deepEqual(page({ scan }).done, ['擴充功能已連接', '觀看紀錄已匯入']);
+    assert.deepEqual(page({ scan, scanStatus: 'empty' }).done, ['擴充功能已連接', '觀看紀錄已匯入'], 'reaching the end is a finished scan');
+    // A Takeout upload never claims an extension, and a broken-off scan never claims to be done.
+    assert.deepEqual(page({}).done, ['觀看紀錄已匯入']);
+    const stopped = page({ scan, scanStatus: 'retry' });
+    assert.deepEqual([stopped.done, stopped.stopped], [['擴充功能已連接'], ['上次讀取沒有完成']]);
+  } finally { registry.close(); }
 });

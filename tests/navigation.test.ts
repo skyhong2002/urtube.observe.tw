@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createApp } from '../src/index.js';
-import { primaryNav, shell } from '../src/output/pages.js';
+import { NAV_REQUESTS, primaryNav, shell } from '../src/output/pages.js';
 import { DEFAULT_HANDLE, UserRegistry } from '../src/users.js';
 
 interface RenderedNavLink {
@@ -35,7 +35,7 @@ test('primary navigation has one anonymous and one signed-in contract in both la
     // Phones show the short form so five items fit on one row.
     { label: 'Dashboard', shortLabel: 'You', ariaLabel: 'Your dashboard', href: '/alex', active: false },
     { label: 'Channels', href: '/channel/', active: false },
-    { label: 'Matches', href: '/matches', active: true },
+    { label: 'Matches', href: '/matches', active: true, mark: NAV_REQUESTS },
     { label: 'Settings', href: '/account', active: false },
     { label: '中文', href: '/matches?lang=zh', language: true },
   ]);
@@ -89,9 +89,12 @@ test('signed-in pages share navigation, active state, and query-preserving langu
       ['/matches?page=2&lang=zh', '配對', '/matches?page=2&lang=en'],
       ['/account?lang=zh', '設定', '/account?lang=en'],
       ['/onboarding?lang=zh', undefined, '/onboarding?lang=en'],
+      // Step two of the import until setup is finished, then a settings page.
+      ['/extension-setup?lang=zh', undefined, '/extension-setup?lang=en'],
       ['/extension-setup?lang=zh', '設定', '/extension-setup?lang=en'],
     ] as const;
     for (const [path, active, languageHref] of cases) {
+      if (path.startsWith('/extension-setup') && active) registry.completeOnboarding('alex', false, 'topics_and_channel');
       const response = await app.request(path, { headers: { cookie } });
       assert.ok(response.status === 200 || response.status === 403, `${path} renders a complete page`);
       const links = renderedNav(await response.text());

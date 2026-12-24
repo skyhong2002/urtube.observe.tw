@@ -25,27 +25,27 @@ export const formStyles = `
   .ob-card h2{font-size:16px;margin:0 0 6px}
   .ob-card h2:not(:first-child){margin-top:34px}
   .ob-card details:not(:first-child){margin-top:26px}
-  .ob-card p{color:var(--ink-2);font-size:13px;margin:0 0 16px}
+  .ob-card p{color:var(--ink-2);font-size:14px;margin:0 0 16px}
   .ob-form{display:grid;gap:10px}
-  .ob-form label{color:var(--ink-2);font-size:12px;font-weight:700;margin-top:6px}
+  .ob-form label{color:var(--ink-2);font-size:13px;font-weight:700;margin-top:6px}
   .ob-form input[type=text],.ob-form input[type=password],.ob-form select,.ob-form textarea{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;padding:11px 12px;width:100%}
   .ob-form textarea{min-height:82px;resize:vertical}
   .ob-drop{position:relative}.ob-drop>span{display:none}.ob-drop.is-drawn>span{align-items:center;background:var(--raised);border:1px dashed var(--muted);border-radius:10px;color:var(--ink-2);display:flex;flex-wrap:wrap;font-size:14px;gap:8px 14px;min-height:92px;padding:16px;overflow-wrap:anywhere}.ob-drop b{background:var(--ink);border-radius:999px;color:#111;padding:10px 18px}.ob-drop.is-drawn input[type=file]{cursor:pointer;height:100%;inset:0;margin:0;opacity:0;position:absolute;width:100%;z-index:1}.ob-drop:hover>span{border-color:var(--ink-2)}.ob-drop:focus-within>span{outline:2px solid var(--accent-text);outline-offset:3px}
-  .ob-form input[type=file]{background:var(--raised);border:1px dashed var(--line-strong);border-radius:8px;color:var(--ink-2);font:inherit;font-size:13px;padding:14px 12px;width:100%}
+  .ob-form input[type=file]{background:var(--raised);border:1px dashed var(--line-strong);border-radius:8px;color:var(--ink-2);font:inherit;font-size:14px;padding:14px 12px;width:100%}
   .ob-form input:focus{border-color:var(--ink);outline:2px solid var(--ink)}
-  .ob-check{align-items:center;color:var(--ink-2);display:flex;font-size:13px;gap:8px;margin-top:6px;min-height:44px}
+  .ob-check{align-items:center;color:var(--ink-2);display:flex;font-size:14px;gap:8px;margin-top:6px;min-height:44px}
   .ob-check input,.ob-switch input{accent-color:var(--ink);width:18px;height:18px;flex-shrink:0}
   .ob-form button{min-height:44px}.ob-form button:disabled{cursor:not-allowed;color:var(--ink-2)}
-  .ob-error{background:rgba(250,178,25,.08);border:1px solid rgba(250,178,25,.4);border-radius:10px;color:#f5c95e;font-size:13px;margin-bottom:14px;padding:10px 12px}
-  .ob-token{background:var(--raised);border:1px solid var(--line);border-radius:8px;display:block;font-family:ui-monospace,monospace;font-size:12px;margin:6px 0 14px;overflow-wrap:anywhere;padding:10px 12px;user-select:all}
-  .ob-warn{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.35);border-radius:10px;color:#f5c95e;font-size:13px;margin:14px 0;padding:10px 12px}
+  .ob-error{background:rgba(250,178,25,.08);border:1px solid rgba(250,178,25,.4);border-radius:10px;color:#f5c95e;font-size:14px;margin-bottom:14px;padding:10px 12px}
+  .ob-token{background:var(--raised);border:1px solid var(--line);border-radius:8px;display:block;font-family:ui-monospace,monospace;font-size:13px;margin:6px 0 14px;overflow-wrap:anywhere;padding:10px 12px;user-select:all}
+  .ob-warn{background:rgba(250,178,25,.1);border:1px solid rgba(250,178,25,.35);border-radius:10px;color:#f5c95e;font-size:14px;margin:14px 0;padding:10px 12px}
   .ob-steps{color:var(--ink-2);font-size:14px;line-height:1.7;padding-left:20px}
   .ob-steps strong{color:var(--ink)}
   .ob-google{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:999px;color:var(--ink);display:inline-flex;font-size:14px;font-weight:700;gap:10px;padding:11px 20px;text-decoration:none}
   .ob-google:hover{border-color:var(--muted)}
   .ob-advanced{border-top:1px solid var(--line);padding-top:22px}
-  .ob-success{background:rgba(94,182,125,.1);border:1px solid rgba(94,182,125,.35);border-radius:10px;color:#7ecf9d;font-size:13px;margin-bottom:14px;padding:10px 12px}.ob-help{color:var(--muted)!important;font-size:12px!important;margin:0!important}
-  .ob-switches{display:grid;gap:8px;margin:4px 0 10px}.ob-switch{align-items:flex-start;background:var(--raised);border:1px solid var(--line);border-radius:10px;cursor:pointer;display:flex;gap:12px;padding:11px 12px}.ob-switch input{flex:0 0 auto;height:18px;margin:2px 0 0;width:18px}.ob-switch strong{color:var(--ink);display:block;font-size:13px}.ob-switch small{color:var(--ink-2);display:block;font-size:12px;line-height:1.5;margin-top:2px}
+  .ob-success{background:rgba(94,182,125,.1);border:1px solid rgba(94,182,125,.35);border-radius:10px;color:#7ecf9d;font-size:14px;margin-bottom:14px;padding:10px 12px}.ob-help{color:var(--muted)!important;font-size:13px!important;margin:0!important}
+  .ob-switches{display:grid;gap:8px;margin:4px 0 10px}.ob-switch{align-items:flex-start;background:var(--raised);border:1px solid var(--line);border-radius:10px;cursor:pointer;display:flex;gap:12px;padding:11px 12px}.ob-switch input{flex:0 0 auto;height:18px;margin:2px 0 0;width:18px}.ob-switch strong{color:var(--ink);display:block;font-size:14px}.ob-switch small{color:var(--ink-2);display:block;font-size:13px;line-height:1.5;margin-top:2px}
 `;
 
 function signupNav(lang: Lang) {
@@ -70,12 +70,12 @@ function extensionInstallInstructions(lang: Lang): string {
 const signupStartStyles = `
   .ob-start{margin:0 auto;max-width:760px}.ob-start .ob-intro{margin:6px 0 20px}
   .ob-start .ob-card{max-width:none}.ob-start .ob-google{min-height:52px;font-size:16px;background:var(--ink);color:var(--bg);width:100%}.ob-start .ob-google:hover{background:white}
-  .ob-start .ob-card p.ob-google-note{font-size:13px;margin:14px 0 0}
+  .ob-start .ob-card p.ob-google-note{font-size:14px;margin:14px 0 0}
   .ob-start .ob-card .ob-prep-summary{border-top:1px solid var(--line-strong);margin:18px 0 0;padding-top:16px}.ob-start .ob-card .ob-prep-summary p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:0}.ob-start .ob-card .ob-prep-summary p.ob-prep-links{display:flex;flex-wrap:wrap;gap:0 18px}.ob-prep-links a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}.ob-inline-link{font-weight:600;padding-block:5px}
   .ob-prep{margin-top:28px;scroll-margin-top:16px}.ob-prep h2{font-size:20px;letter-spacing:-.01em;margin:0 0 4px}.ob-prep>p{color:var(--ink-2);font-size:14px;margin:0 0 14px}
   .ob-methods{display:grid;gap:12px;grid-template-columns:1fr 1fr}
   .ob-method{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}.ob-method h3{font-size:16px;margin:0}
-  .ob-method-tag{color:#88d5b4;display:block;font-size:13px;font-weight:600;margin-top:2px}
+  .ob-method-tag{color:#88d5b4;display:block;font-size:14px;font-weight:600;margin-top:2px}
   .ob-method ul,.ob-checklist{color:var(--ink-2);font-size:14px;line-height:1.6;margin:10px 0 0;padding-left:18px}.ob-method li+li,.ob-checklist li+li{margin-top:6px}
   .ob-checklist{list-style:none;margin-top:16px;padding:0}.ob-checklist li{display:flex;gap:10px}.ob-checklist li::before{color:#7ecf9d;content:"✓";flex:0 0 auto;font-weight:700}
   .ob-checklist strong{color:var(--ink)}.ob-prep p.ob-phone{color:var(--ink-2);font-size:14px;line-height:1.6;margin:14px 0 0}.ob-phone strong{color:var(--ink)}
@@ -167,7 +167,7 @@ export function signupCompletePage(
       ${invalid === 'displayName' ? feedback : ''}
       <button class="btn btn-primary" type="submit">${t.signupSubmit}</button>
     </form>
-    <details style="margin-top:18px"${claim ? ' open' : ''}><summary style="cursor:pointer;color:var(--ink-2);font-size:13px">${t.signupClaimSummary}</summary>
+    <details style="margin-top:18px"${claim ? ' open' : ''}><summary style="cursor:pointer;color:var(--ink-2);font-size:14px">${t.signupClaimSummary}</summary>
     <form class="ob-form" method="post" action="/signup" style="margin-top:10px">
       <p style="margin:0">${t.signupClaimPara}</p>
       <label for="claimHandle">${t.signupClaimHandle}</label>
@@ -327,15 +327,15 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
   const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
     `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
   const body = `<style>${formStyles}${v3ProcessingStyles}${sharingPreviewStyles}
-    .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:13px;min-height:44px}
-    .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:13px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:13px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
+    .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
+    .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:14px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:14px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
     .st-warn,.st-group>summary span.st-warn{color:#f5c95e}.st-sync strong{color:inherit;font-size:15px}.st-save{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:20px;padding:10px 14px;position:sticky}.st-save[hidden]{display:none}.st-save p{margin:0}.st-content .sp-contents{margin:0 0 12px}
     @media(max-width:760px){.st-save{bottom:calc(72px + env(safe-area-inset-bottom))}}
     .st-page{overflow-wrap:anywhere}.st-page .processing-display-setting input{accent-color:var(--ink)}
-    .st-group>summary{display:grid;gap:2px 12px;grid-template-columns:minmax(0,1fr) auto}.st-group>summary::after{grid-column:2;grid-row:1/3;align-self:center}.st-group>summary span{display:block;grid-column:1;margin:0;font-size:13px;color:var(--ink-2);font-weight:400}
+    .st-group>summary{display:grid;gap:2px 12px;grid-template-columns:minmax(0,1fr) auto}.st-group>summary::after{grid-column:2;grid-row:1/3;align-self:center}.st-group>summary span{display:block;grid-column:1;margin:0;font-size:14px;color:var(--ink-2);font-weight:400}
     .st-group>summary{padding:14px 20px}.st-group[open]>summary span{display:none}
     #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
-    #settings-privacy form details{order:1;width:100%;font-size:13px}
+    #settings-privacy form details{order:1;width:100%;font-size:14px}
     #settings-privacy .ob-switch,#settings-privacy .ob-check,#settings-privacy .ob-switches{margin:0;padding:0;background:none;border:0;align-items:center;font-size:14px}
     #settings-privacy .ob-switch strong{font-size:14px}#settings-privacy button:disabled{color:var(--muted)}#settings-feedback{color:#88d5b4}#settings-feedback.ob-warn{color:#ffd99c}#settings-feedback:focus-visible{outline-color:#88d5b4}
     #settings-privacy h2:not(:first-child){padding-top:18px;border-top:1px solid var(--line)}
@@ -446,7 +446,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
 const guidedStyles = `
   .go-page{margin:0 auto;max-width:700px}.go-page .ob-intro{margin:4px 0 20px;max-width:none}
   .go-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:0 0 18px;padding:0}
-  .go-progress li{list-style:none;min-height:36px;padding:7px 2px;border-radius:7px;background:var(--raised);color:var(--ink-2);font-size:12px;text-align:center;overflow-wrap:anywhere}
+  .go-progress li{list-style:none;min-height:36px;padding:7px 2px;border-radius:7px;background:var(--raised);color:var(--ink-2);font-size:13px;text-align:center;overflow-wrap:anywhere}
   .go-progress .done{color:#88d5b4}.go-progress .done::before{content:'✓ ';font-weight:700}.go-progress .current{background:var(--ink);color:var(--bg);font-weight:750}
   .go-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;overflow-wrap:anywhere}
   .go-card h2{font-size:21px;margin:0 0 8px}.go-card h3{margin:0 0 6px;font-size:16px}.go-card p{color:var(--ink-2);font-size:14px;line-height:1.6;margin:8px 0 14px}
@@ -454,10 +454,11 @@ const guidedStyles = `
   .go-live progress{accent-color:var(--ink);display:block;height:8px;width:100%}.go-live p{font-size:16px;margin:10px 0 16px}.go-live strong{color:var(--ink);font-variant-numeric:tabular-nums}.go-saved{list-style:none;margin:0 0 18px;padding:0}.go-saved li{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px 18px;padding:12px 0}.go-saved strong{flex:0 0 96px}.go-saved span{color:var(--ink-2)}
   .go-narrow{display:none}@media(max-width:600px){.go-wide{display:none}.go-narrow{display:inline}}
   .go-phone{display:none}@media(max-width:600px){.go-phone{background:var(--raised);border-radius:12px;display:grid;gap:10px;padding:14px}.go-phone~.btn-row .btn-primary{background:var(--raised);border-color:var(--line-strong)}.go-phone .btn{background:var(--accent);border-color:var(--accent);color:#fff;justify-self:start}}
+  .go-status{list-style:none;margin:16px 0;padding:0}.go-status li{display:grid;gap:14px;grid-template-columns:28px minmax(0,1fr);padding-bottom:20px;position:relative}.go-status li::before{background:var(--raised);border:2px solid var(--line-strong);border-radius:50%;content:'';height:24px;width:24px;z-index:1}.go-status li:not(:last-child)::after{background:var(--line-strong);bottom:0;content:'';left:13px;position:absolute;top:26px;width:2px}.go-status .done::before{align-content:center;background:#1c3a2b;border-color:#4f9c78;color:#a5e3c6;content:'✓';font-size:14px;font-weight:700;text-align:center}.go-status .stopped::before{align-content:center;border-color:#d9a441;color:#f5c95e;content:'!';font-size:13px;font-weight:700;text-align:center}.go-status .current::before{border-color:var(--data);border-top-color:transparent;animation:go-turn 1.2s linear infinite}.go-status strong{font-size:16px}.go-status p{color:var(--ink-2);margin:3px 0 0}.go-status p strong{color:var(--ink);font-size:inherit}.go-status .next strong{color:var(--ink-2);font-weight:600}@keyframes go-turn{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){.go-status .current::before{animation:none;border-top-color:var(--data)}}
   .go-methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .go-methods article{border:1px solid var(--line-strong);border-radius:12px;padding:16px;display:flex;flex-direction:column;align-items:start}
-  .go-methods h3{align-items:center;display:flex;gap:10px;justify-content:space-between;width:100%}.go-methods h3 span{border:1px solid var(--line-strong);border-radius:99px;color:#88d5b4;font-size:12px;font-weight:600;padding:2px 10px}.go-methods dl{display:grid;gap:6px;margin:12px 0 16px}.go-methods dl>div{display:grid;gap:10px;grid-template-columns:52px minmax(0,1fr)}.go-methods dt{color:var(--ink-2);font-size:13px}.go-methods dd{font-size:14px;margin:0}
-  .go-methods article .btn{margin-top:0}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:13px;margin-top:0}
+  .go-methods h3{align-items:center;display:flex;gap:10px;justify-content:space-between;width:100%}.go-methods h3 span{border:1px solid var(--line-strong);border-radius:99px;color:#88d5b4;font-size:13px;font-weight:600;padding:2px 10px}.go-methods dl{display:grid;gap:6px;margin:12px 0 16px}.go-methods dl>div{display:grid;gap:10px;grid-template-columns:52px minmax(0,1fr)}.go-methods dt{color:var(--ink-2);font-size:14px}.go-methods dd{font-size:14px;margin:0}
+  .go-methods article .btn{margin-top:0}.go-methods .go-takeout .go-request{margin:10px 0}.go-methods .go-help{font-size:14px;margin-top:0}
   .go-card>p:last-child{margin-bottom:0}.go-card .ob-switches{gap:6px;margin:0}.go-card .ob-switch{margin:0;align-items:center}
   .go-card .ob-switch:has(:checked){border-color:var(--ink)}
   /* The extension needs a computer, so on phones Takeout is the main action. */
@@ -474,6 +475,38 @@ function guidedScanMessage(status: GuidedScanStatus, lang: Lang): string {
   return '';
 }
 
+// The four steps, shown on every page of the import, wherever its link leads.
+function journeySteps(active: number, lang: Lang): string {
+  return `<ol class="go-progress">${messages(lang).onboardingSteps.map((label, index) => {
+    const step = index + 1;
+    const status = active > step ? 'done' : active === step ? 'current' : '';
+    return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}>${html(label)}</li>`;
+  }).join('')}</ol>`;
+}
+
+// One list answers "is it working, how far, what next" from the first scan to
+// the finished analysis, using only what this account has already stored.
+function journeyStatus(state: GuidedOnboardingState, lang: Lang): string {
+  const zh = lang === 'zh';
+  const number = (value: number) => value.toLocaleString(zh ? 'zh-TW' : 'en');
+  const running = state.scanStatus === 'running';
+  const received = state.received ?? 0;
+  const minutes = state.scan ? Math.max(0, Math.floor((Date.now() - Date.parse(state.scan.startedAt)) / 60_000)) : 0;
+  const count = received ? (zh ? `已收到 <strong>${number(received)}</strong> 筆觀看` : `<strong>${number(received)}</strong> watches received`)
+    : zh ? '還沒收到第一批紀錄' : 'No records received yet';
+  const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string) => `<li class="${status}"><div><strong>${title}</strong><p>${note}</p></div></li>`;
+  // 'empty' also covers a scan that reached the end of the history normally.
+  const interrupted = state.scanStatus === 'retry' || state.scanStatus === 'history-paused' || state.scanStatus === 'signed-out';
+  // A Takeout upload has no extension behind it, so none is claimed.
+  return `<ol class="go-status">${state.scan ? item('done', zh ? '擴充功能已連接' : 'Extension connected', zh ? '紀錄會傳到你的帳號，分享設定不變。' : 'Records go to your account. Your sharing settings stay as they are.') : ''}
+    ${running
+      ? item('current', zh ? '正在讀取 YouTube 紀錄' : 'Reading your YouTube history', `${count} · ${zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}<br>${zh ? '紀錄多時可能要一小時。請讓電腦上的 YouTube 紀錄分頁開著。太久沒完成時，這裡會說明怎麼繼續。' : 'A long history can take up to an hour. Keep the YouTube History tab open on your computer. If it takes too long, this page explains how to continue.'}`)
+      : interrupted
+        ? item('stopped', zh ? '上次讀取沒有完成' : 'The last read did not finish', `${count}<br>${guidedScanMessage(state.scanStatus, lang)}`)
+        : item('done', zh ? '觀看紀錄已匯入' : 'History imported', count)}
+    ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.')}</ol>`;
+}
+
 export function guidedOnboardingPage(
   user: User,
   state: GuidedOnboardingState,
@@ -482,11 +515,7 @@ export function guidedOnboardingPage(
 ): string {
   const t = messages(lang);
   const dashboardHref = `/${user.handle}`;
-  const progress = `<ol class="go-progress">${t.onboardingSteps.map((label, index) => {
-    const step = index + 1;
-    const status = state.activeStep > step ? 'done' : state.activeStep === step ? 'current' : '';
-    return `<li class="${status}"${status === 'current' ? ' aria-current="step"' : ''}>${html(label)}</li>`;
-  }).join('')}</ol>`;
+  const progress = journeySteps(state.activeStep, lang);
   const provisional = state.provisional
     ? `<div class="go-note warn" data-processing-status>${t.onboardingProvisional}</div>` : '';
   let content: string;
@@ -511,15 +540,14 @@ export function guidedOnboardingPage(
         <a class="btn go-request" href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">${zh ? '向 Google 申請匯出 ↗' : 'Request your export from Google ↗'}</a>
         <p class="go-help">${zh ? '手機也能申請。只選 YouTube 歷史記錄，格式選 HTML，壓縮檔選 ZIP。收到通知後，在電腦用同一帳號登入，上傳原始 ZIP。' : 'You can start on your phone. Choose only YouTube history in HTML format and select ZIP. When Google emails you, sign in on a computer with the same account and upload the original ZIP.'}</p>
         <a class="btn" href="/account#account-takeout">${zh ? '查看步驟與上傳 ZIP' : 'See steps and upload ZIP'}</a>
+        <button class="btn go-carry" type="button" hidden>${zh ? '把上傳連結帶到電腦' : 'Take the upload link to a computer'}</button><p class="go-help" data-carried role="status"></p>
+        <script>(()=>{const button=document.currentScript.parentElement.querySelector('.go-carry'),note=document.currentScript.parentElement.querySelector('[data-carried]'),url=location.origin+'/account#account-takeout';if(!navigator.share&&!navigator.clipboard)return;button.hidden=false;button.addEventListener('click',async()=>{try{if(navigator.share&&matchMedia('(pointer:coarse)').matches)await navigator.share({title:'urtube',url});else{await navigator.clipboard.writeText(url);note.textContent=${JSON.stringify(zh ? '已複製。Google 寄信通知後，在電腦打開這個連結上傳 ZIP。' : 'Copied. When Google emails you, open this link on a computer and upload the ZIP.')}}}catch{}})})()</script>
       </article>
     </div>`;
-    const clock = (iso: string) => new Intl.DateTimeFormat(zh ? 'zh-TW' : 'en', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(iso));
     const running = state.scanStatus === 'running';
-    const progressNote = running ? `<h2>${zh ? '正在匯入觀看紀錄' : 'Importing your watch history'}</h2>
-        <div class="go-live"><progress aria-label="${zh ? '匯入進行中' : 'Import in progress'}"></progress>
-        <p>${state.scan?.videos ? (zh ? `已收到 <strong>${state.scan.videos.toLocaleString('zh-TW')}</strong> 部影片的進度` : `Progress for <strong>${state.scan.videos.toLocaleString('en')}</strong> videos received`) : (zh ? '等待擴充功能送出第一批紀錄' : 'Waiting for the first records from the extension')}${state.scan ? (zh ? ` · ${clock(state.scan.startedAt)} 開始` : ` · started ${clock(state.scan.startedAt)}`) : ''}</p></div>` : '';
+    const progressNote = running ? `<h2>${zh ? '正在匯入觀看紀錄' : 'Importing your watch history'}</h2>${journeyStatus(state, lang)}` : '';
     content = scan
-      ? `${progressNote || `<h2>${state.scanStatus === 'history-paused' ? (zh ? 'YouTube 觀看紀錄已暫停' : 'YouTube history is paused') : state.scanStatus === 'signed-out' ? (zh ? 'YouTube 尚未登入' : 'Not signed in to YouTube') : state.scanStatus === 'retry' ? (zh ? '上次匯入中斷了' : 'The last import stopped') : (zh ? '還沒有找到紀錄' : 'No history found yet')}</h2>`}<div class="go-note${running ? '' : ' warn'}" role="status">${scan}${running ? `<br>${zh ? '這個頁面每 15 秒自動更新，筆數以擴充功能視窗為準。' : 'This page refreshes every 15 seconds; the extension popup shows the live count.'}` : ''}</div>
+      ? `${progressNote || `<h2>${state.scanStatus === 'history-paused' ? (zh ? 'YouTube 觀看紀錄已暫停' : 'YouTube history is paused') : state.scanStatus === 'signed-out' ? (zh ? 'YouTube 尚未登入' : 'Not signed in to YouTube') : state.scanStatus === 'retry' ? (zh ? '上次匯入中斷了' : 'The last import stopped') : (zh ? '還沒有找到紀錄' : 'No history found yet')}</h2>`}${running ? '' : `<div class="go-note warn" role="status">${scan}</div>`}
           ${running ? '' : `<p class="go-phone">${zh ? '這些步驟要在裝了擴充功能的電腦上完成。用手機的話，可以改用 Google Takeout。' : 'These steps need the computer with the extension. On a phone, use Google Takeout instead.'} <a class="btn" href="/account#account-takeout">${zh ? '改用 Takeout' : 'Use Takeout'}</a></p>`}${running ? '' : `<details class="go-steps" open><summary>${zh ? '在電腦上繼續的步驟' : 'Steps to continue on a computer'}</summary><ol class="ob-steps">${history ? `<li>${state.scanStatus === 'history-paused' ? (zh ? '在 YouTube 紀錄頁開啟觀看紀錄' : 'Turn watch history on in YouTube History') : (zh ? '在 YouTube 登入要分析的 Google 帳號' : 'Sign in to YouTube with the account to analyze')}</li>` : ''}<li>${zh ? '在電腦版 Chrome 點工具列上的 urtube 圖示' : 'In desktop Chrome, click the urtube icon in the toolbar'}</li><li>${zh ? '在開啟的小視窗按「立即同步」，會從中斷處繼續' : 'In the window that opens, choose Sync now to continue where it stopped'}</li><li>${zh ? '找不到圖示或要求重新連接，就從下方重新連接' : 'No icon, or asked to reconnect? Reconnect below'}</li></ol></details><script>if(matchMedia('(max-width:600px)').matches)document.currentScript.previousElementSibling.open=false</script>`}<div class="btn-row">${retry ? `<a class="btn btn-primary" href="/extension-setup">${zh ? '重新連接並同步' : 'Reconnect and sync'}</a>` : fix}${refresh}</div>
           <details><summary>${zh ? '重新連接或改用 Google Takeout' : 'Reconnect or use Google Takeout'}</summary>${methods}</details>`
       : `<h2>${zh ? '選擇觀看紀錄匯入方式' : 'Import your watch history'}</h2>
@@ -527,7 +555,7 @@ export function guidedOnboardingPage(
          ${methods}<div class="btn-row">${refresh}</div>`;
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
-    content = `<div data-processing-status><h2>${t.onboardingProcessingTitle}</h2><p>${t.onboardingProcessingPara}</p></div>
+    content = `<div data-processing-status><h2>${state.scanStatus === 'running' ? (lang === 'zh' ? '正在匯入觀看紀錄' : 'Importing your watch history') : t.onboardingProcessingTitle}</h2>${journeyStatus(state, lang)}</div>
       ${notice || `<div class="go-note warn" data-processing-status>${t.onboardingMoreData}</div>`}
       <div class="btn-row"><a class="btn btn-primary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>
       <details><summary>${lang === 'zh' ? '再匯入更多紀錄' : 'Import more history'}</summary><div class="btn-row"><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="/account#account-takeout">${lang === 'zh' ? '上傳 Takeout ZIP' : 'Upload a Takeout ZIP'}</a></div></details>`;
@@ -537,7 +565,7 @@ export function guidedOnboardingPage(
       <form method="post" action="/onboarding/finish" class="ob-form">
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
-          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員能找到你並送邀請，也會在頻道頁看到你的名字、觀看時數與次數。' : 'Members can find you and send requests. Channel pages show them your name, hours and watches.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員能找到你並送邀請。頻道頁會列出你的名字、觀看時數與次數，以及成員看過的影片；如果只有你看過，等於顯示你看了什麼。' : 'Members can find you and send requests. Channel pages list your name, hours and watches, and the videos members watched; if only you watched, that shows what you watched.'}</small></span></label>
           <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到下方列出的內容，包含頻道分類。' : 'Anyone can see the contents listed below, including channel labels.'}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
@@ -565,9 +593,10 @@ export function guidedOnboardingPage(
 // dataset attributes + events — the same bridge pattern dashboard.js uses.
 export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
   const t = messages(lang);
-  const body = `<style>${formStyles}${collectionStyles}</style><section class="ob-intro"><h1>${t.esTitle}</h1>
+  const journey = !user.onboardingCompletedAt;
+  const body = `<style>${formStyles}${collectionStyles}${guidedStyles}</style><div class="${journey ? 'go-page' : ''}"><section class="ob-intro"><h1>${t.esTitle}</h1>
     <p>${t.esPara(html(user.googleEmail ?? user.handle))}</p></section>
-    <div class="ob-card" data-urtube-provision>
+    ${journey ? journeySteps(2, lang) : ''}<div class="ob-card" data-urtube-provision>
       <div id="es-waiting">
         <p>${t.esWaiting}</p>
         ${extensionInstallInstructions(lang)}
@@ -587,6 +616,7 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       </div>
 
     </div>
+</div>
     <script>(() => {
       const root = document.querySelector('[data-urtube-provision]');
       const show = (id) => {
@@ -625,7 +655,7 @@ export function extensionSetupPage(user: User, lang: Lang = 'en'): string {
       });
     })();</script>`;
   return shell(t.esTitle, body, primaryNav(lang, {
-    active: 'account', dashboardHref: `/${user.handle}`,
+    active: journey ? undefined : 'account', dashboardHref: `/${user.handle}`,
     languageHref: `/extension-setup?lang=${lang === 'zh' ? 'en' : 'zh'}`,
   }), '', lang, '/extension-setup');
 }

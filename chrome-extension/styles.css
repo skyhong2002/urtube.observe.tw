@@ -85,3 +85,10 @@ dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 #advanced summary::-webkit-details-marker { display: none; }
 #advanced summary::after { border: solid; border-width: 0 2px 2px 0; content: ""; height: 7px; margin-top: -4px; transform: rotate(45deg); width: 7px; }
 #advanced[open] summary::after { margin-top: 4px; transform: rotate(225deg); }
+
+.popup #dashboard:not(.secondary) { flex-basis: 100%; order: -1; }
+.popup #details { border-top: 1px solid var(--line, #3a3a36); margin-top: 14px; }
+.popup #details summary { align-items: center; color: #b8b5ad; cursor: pointer; display: flex; font-size: 14px; gap: 10px; list-style: none; min-height: 44px; }
+.popup #details summary::-webkit-details-marker { display: none; }
+.popup #details summary::after { border: solid; border-width: 0 2px 2px 0; content: ""; height: 7px; margin-top: -4px; transform: rotate(45deg); width: 7px; }
+.popup #details[open] summary::after { margin-top: 4px; transform: rotate(225deg); }

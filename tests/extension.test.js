@@ -1475,7 +1475,7 @@ test('a history import authorization error also overrides an old daily completio
 test('popup leads with one relevant action for setup, ready, running and reconnect states', async () => {
   const fake = fakeChrome({ captureSettings: { enabled: true } });
   const popup = await extensionPage(fake, 'popup');
-  const primary = () => ['#connect', '#sync', '#history'].filter(id =>
+  const primary = () => ['#connect', '#sync', '#history', '#dashboard'].filter(id =>
     !popup.element(id).hidden && !popup.element(id).classList.secondary);
   assert.deepEqual(primary(), ['#connect']);
   assert.match(popup.text('#state'), /Connect your urtube account/);
@@ -1485,7 +1485,7 @@ test('popup leads with one relevant action for setup, ready, running and reconne
   fake.data.captureSettings = { ...accountA, enabled: true };
   fake.data.lifelogSyncStatus = { state: 'complete' };
   await popup.render();
-  assert.deepEqual(primary(), ['#sync']);
+  assert.deepEqual(primary(), ['#dashboard']);
   assert.match(popup.text('#state'), /up to date/);
 
   fake.data.lifelogSyncStatus = { state: 'running', stage: 'activity', events: 420 };

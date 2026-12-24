@@ -50,14 +50,14 @@ const COPY = {
 export const popularityStyles = `
   .yt-popularity-grid{display:grid;gap:28px}
   .yt-popularity h3{font-size:15px;margin:0 0 4px}
-  .yt-popularity p{font-size:13px;margin:4px 0}
+  .yt-popularity p{font-size:14px;margin:4px 0}
   .yt-popularity-bars{display:grid;gap:10px;list-style:none;margin:14px 0 10px;padding:0}
-  .yt-popularity-bars li{align-items:center;display:grid;gap:10px;grid-template-columns:96px minmax(0,1fr) 92px;font-size:12px}
+  .yt-popularity-bars li{align-items:center;display:grid;gap:10px;grid-template-columns:96px minmax(0,1fr) 92px;font-size:13px}
   .yt-popularity-bars li>span:first-child{color:var(--ink-2)}
   .yt-popularity-bars li>span:last-child{color:var(--ink-2);font-variant-numeric:tabular-nums;text-align:right}
-  .yt-popularity-bars small{color:var(--muted);font-size:12px;margin-left:6px}
+  .yt-popularity-bars small{color:var(--muted);font-size:13px;margin-left:6px}
   .yt-popularity-bars .yt-mix-track i{background:var(--accent);border-radius:4px;min-width:0}
-  .yt-popularity details{color:var(--ink-2);font-size:13px;margin-top:18px}
+  .yt-popularity details{color:var(--ink-2);font-size:14px;margin-top:18px}
   .yt-popularity summary{cursor:pointer;width:fit-content}
   .yt-popularity summary:focus-visible{outline:2px solid var(--accent-text);outline-offset:4px}
   @media(min-width:900px){.yt-popularity-grid{column-gap:36px;grid-template-columns:repeat(2,minmax(0,1fr))}}

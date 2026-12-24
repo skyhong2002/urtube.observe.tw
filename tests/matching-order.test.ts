@@ -100,5 +100,6 @@ test('the topic view keeps server order and never calls provisional, missing or 
     { memberHtml: 'c', score: .4, provisional: false }, { memberHtml: 'd', score: .3, provisional: false },
   ]);
   assert.deepEqual(ties.order, ['b', 'a', 'c', 'd']);
-  assert.deepEqual(ties.badged, ['b', 'a', 'c']);
+  // One best match, or everyone who shares that score.
+  assert.deepEqual(ties.badged, ['b', 'a']);
 });

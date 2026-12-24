@@ -174,15 +174,16 @@ function renderMatches(data, result) {
   }
   const cards = element('div', undefined, 'mt-grid');
   // Server order is the ranking contract (complete before provisional, then
-  // score); never re-sort here. Only complete, positive scores are top matches.
-  let position = 0;
+  // score); never re-sort here. Only the highest score is the top match, shared
+  // by ties, and only when it is complete and positive.
+  const top = data.candidates[0];
   for (const candidate of data.candidates) {
     // HTML comes from the same escaped server renderer as the member directory.
     const template = document.createElement('template');
     template.innerHTML = candidate.memberHtml || '';
     const card = template.content.querySelector('.mt-card');
     if (!card) continue;
-    if (position++ < 3 && candidate.provisional === false && typeof candidate.score === 'number' && candidate.score > 0) {
+    if (top.provisional === false && candidate.provisional === false && typeof candidate.score === 'number' && candidate.score > 0 && candidate.score === top.score) {
       const name = card.querySelector('.mt-person-link > div');
       if (name) name.append(element('span', lang === 'zh' ? '最佳拍檔' : 'Top match', 'mt-partner'));
     }
@@ -288,6 +289,13 @@ document.addEventListener('submit', async event => {
     $('mv-invitations').replaceChildren(...[...invitations.childNodes].map(node => document.importNode(node, true)));
     const count = invitations.querySelectorAll('.mt-card').length;
     $('mv-count').textContent = count || '';
+    // The menu's own count, with its spoken text.
+    for (const badge of document.querySelectorAll('.nav-count')) {
+      const spoken = badge.nextElementSibling;
+      if (!count) { spoken?.remove(); badge.remove(); continue; }
+      badge.textContent = count;
+      if (spoken) spoken.textContent = t(`，${count} 個好友邀請`, `, ${count} friend ${count === 1 ? 'request' : 'requests'}`);
+    }
     feedback.textContent = lang === 'zh' ? '好友邀請狀態已更新。' : 'Friend request updated.';
     // A topic result can include someone outside the current directory page.
     // Refresh that selection through the normal ranking and consent checks.

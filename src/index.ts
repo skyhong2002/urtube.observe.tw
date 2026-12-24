@@ -60,7 +60,7 @@ import {
 import { fetchYoutubeChannelMetadata, youtubeApiUsage } from './youtube/metadata.js';
 import {
   brandMark, html, messagePage, primaryNav, shell,
-  type PrimaryNavActive, type ShellNavItem,
+  NAV_REQUESTS, withRequestCount, type PrimaryNavActive, type ShellNavItem,
 } from './output/pages.js';
 import { youtubeDashboardPage, type YoutubeDashboardPageKind } from './output/youtube.js';
 import { evolutionPage } from './output/evolution-page.js';
@@ -306,6 +306,22 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   app.use('*', privateResponses());
   app.use('*', forceHttps());
   app.use('*', sameOriginWrites(config.publicBaseUrl));
+  // Waiting friend requests show in the menu of every page, not only Matches.
+  app.use('*', async (c, next) => {
+    await next();
+    if (!c.res.headers.get('content-type')?.startsWith('text/html') || c.res.body === null) return;
+    const page = await c.res.text();
+    let waiting = 0;
+    if (page.includes(NAV_REQUESTS)) {
+      // A count that cannot be read never takes the page down with it.
+      try {
+        const me = sessionUser(c);
+        if (me?.matchingOptIn) waiting = registry.matchingInboxFor(me).incoming.length;
+      } catch { waiting = 0; }
+    }
+    const { status, headers } = c.res;
+    c.res = new Response(withRequestCount(page, waiting), { status, headers });
+  });
   app.use('/account/profile', bodyLimit({ maxSize: 100_000 }));
   // Every other form on the site is small; cap them all.
   // Takeout uploads (the form and its chunks) enforce their own limits while

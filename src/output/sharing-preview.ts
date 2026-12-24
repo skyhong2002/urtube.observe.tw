@@ -60,7 +60,7 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
     <h3>${zh ? '別人會看到什麼？' : 'What will others see?'}</h3>
     <p>${zh ? '按下「完成設定」才會儲存。' : 'These choices take effect when you finish setup.'}</p>
     <div aria-live="polite" aria-atomic="true" data-sharing-preview>${variants}</div>
-    ${publicContents(lang)}
+    <div data-sharing-contents${user.matchingOptIn || user.dashboardPublic ? '' : ' hidden'}>${publicContents(lang)}</div>
     <p>${zh ? '歷史頁與回顧不會因以上選項而公開，仍限本人或持有私人存取金鑰的人查看。請勿分享金鑰。' : 'These choices never publish History or Recap. Access still requires your account or private access key. Do not share that key.'}</p>
     <details><summary>${zh ? '資料如何儲存與分析' : 'How storage and analysis work'}</summary>
     <p>${zh ? '配對內容取決於雙方的分享選擇與可用資料。' : 'Matching depends on both members’ sharing choices and available data.'}</p>
@@ -71,14 +71,14 @@ export function sharingPreview(user: Pick<User, 'displayName' | 'handle' | 'matc
 
 export const collectionStyles = `
 .sp-collect{background:var(--raised);border-radius:12px;color:var(--ink);font-size:14px;line-height:1.6;list-style:none;margin:14px 0;padding:12px 16px}.sp-collect li{padding:3px 0 3px 22px;position:relative}.sp-collect li::before{color:#88d5b4;content:"✓";left:0;position:absolute}
-.sp-example{margin:10px 0}.sp-example small{color:var(--ink-2);display:block;font-size:12px;margin-bottom:6px}.sp-example>div{align-items:center;background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 12px}.sp-example>div>span:first-child{background:#5b4da8;border-radius:50%;color:#fff;display:grid;font-weight:700;height:30px;place-items:center;width:30px}.sp-example>div>span:last-child{color:var(--ink-2);font-size:13px}
+.sp-example{margin:10px 0}.sp-example small{color:var(--ink-2);display:block;font-size:13px;margin-bottom:6px}.sp-example>div{align-items:center;background:var(--surface);border:1px dashed var(--line-strong);border-radius:10px;display:flex;flex-wrap:wrap;gap:4px 10px;padding:8px 12px}.sp-example>div>span:first-child{background:#5b4da8;border-radius:50%;color:#fff;display:grid;font-weight:700;height:30px;place-items:center;width:30px}.sp-example>div>span:last-child{color:var(--ink-2);font-size:14px}
 `;
 export const sharingPreviewStyles = `${collectionStyles}
-.sharing-preview{font-size:13px;border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px;margin:4px 0}
-.sp-contents{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:12px 0}.sp-contents strong{font-size:13px}.sp-contents ul{color:var(--ink-2);font-size:13px;line-height:1.6;margin:4px 0 0;padding-left:18px}
-.sharing-preview h3{margin:0 0 8px;font-size:16px}.go-card .sharing-preview p{font-size:13px;line-height:1.5;margin:6px 0}
+.sharing-preview{font-size:14px;border:1px solid var(--line);border-radius:12px;background:var(--raised);padding:14px;margin:4px 0}
+.sp-contents{display:grid;gap:12px 24px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin:12px 0}.sp-contents strong{font-size:14px}.sp-contents ul{color:var(--ink-2);font-size:14px;line-height:1.6;margin:4px 0 0;padding-left:18px}
+.sharing-preview h3{margin:0 0 8px;font-size:16px}.go-card .sharing-preview p{font-size:14px;line-height:1.5;margin:6px 0}
 .sharing-preview [hidden]{display:none}.sp-audiences{margin:12px 0}.sp-audiences>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);gap:12px;padding:9px 0;border-top:1px solid var(--line-strong)}
-.sp-audiences dt{font-size:13px;font-weight:700}.sp-audiences dd{margin:0;font-size:13px;color:var(--ink-2);line-height:1.7}
+.sp-audiences dt{font-size:14px;font-weight:700}.sp-audiences dd{margin:0;font-size:14px;color:var(--ink-2);line-height:1.7}
 .go-card .sharing-preview .sp-warning{color:#f5c95e}
 `;
 
@@ -91,6 +91,8 @@ export const sharingPreviewScript = `<script>(()=>{
   const update=()=>{
     const key=String(Number(matching.checked))+String(Number(publicPage.checked));
     preview.querySelectorAll('[data-sharing-variant]').forEach(panel=>{panel.hidden=panel.dataset.sharingVariant!==key;});
+    // Nothing chosen, nothing listed.
+    const contents=document.querySelector?.('[data-sharing-contents]');if(contents)contents.hidden=key==='00';
   };
   form.addEventListener('change',update);window.addEventListener('pageshow',update);update();
 })();</script>`;
