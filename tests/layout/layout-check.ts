@@ -609,6 +609,8 @@ describe('page layout in a real browser', () => {
     const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
     await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
     if (chapter) assert.equal(await page.locator(`#${chapter} [data-evidence]`).getAttribute('open'), '', `a link to ${chapter} opens its charts`);
+    // The link lands on its answer; the page itself is measured from the top.
+    if (chapter) await page.evaluate(() => scrollTo(0, 0));
     // Measure collapsed content too: open every <details> first.
     await page.evaluate(() => new Promise<void>(resolve => {
       for (const details of document.querySelectorAll('details')) details.open = true;

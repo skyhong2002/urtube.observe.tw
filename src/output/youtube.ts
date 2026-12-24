@@ -1209,7 +1209,7 @@ export function youtubeDashboardPage(
   const recap = recapSection(data, t, options.archiveEmpty);
   // A private page is not a private default, and friends may still have access.
   const bare = page === 'overview' && Boolean(setup || nothingYet);
-  const content = (bare ? '' : options.processingHtml ?? '') + (page === 'overview' ? overview
+  const content = (bare ? '' : options.processingHtml ?? '') + (page === 'overview' ? overview + (bare ? options.processingHtml ?? '' : '')
     : page === 'insights' ? insights
       : page === 'history' ? history : recap);
   return shell(`${ownerName} · YouTube · ${scope}`, intro + `${viewBar(pageNav, bare ? '' : rangeNav, data.range, lang)}` + `<div class="yt-dashboard-content">${content}</div>`,

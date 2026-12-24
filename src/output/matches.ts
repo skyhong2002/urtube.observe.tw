@@ -48,8 +48,8 @@ const matchesStyles = `
   .mt-intro h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.2;margin:0 0 16px}
   .mt-cohort{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin:0 0 20px;padding:20px}.mt-cohort h2{font-size:17px;margin:0 0 7px}.mt-cohort>p{color:var(--ink-2);font-size:12px;margin:0 0 14px;max-width:680px}.mt-cohort-groups{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}.mt-cohort-group strong{color:var(--muted);display:block;font-size:12px;letter-spacing:.08em;margin-bottom:7px;text-transform:uppercase}
   .mt-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-  .mt-card.mt-closest{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}.mt-closest .mt-person-link{gap:18px}.mt-closest img{border-radius:50%;height:80px;width:80px}.mt-closest h2{font-size:28px;margin:0}.mt-closest .mt-percent{font-size:44px;grid-column:2;grid-row:1}.mt-closest p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}.mt-closest .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
-  @media(max-width:640px){.mt-card.mt-closest{gap:10px 12px;padding:18px}.mt-closest img{height:60px;width:60px}.mt-closest h2{font-size:22px}.mt-closest .mt-percent{font-size:30px}.mt-closest .mt-percent small{display:none}.mt-closest p{font-size:15px}}
+  .mt-card[data-closest]{background:radial-gradient(120% 170% at 100% 0,#46347f 0,#1c1830 60%,var(--surface) 100%);border-color:#4b3f7d;gap:14px 24px;grid-template-columns:minmax(0,1fr) auto;padding:26px 28px}[data-closest] .mt-person-link{gap:18px}[data-closest] img{border-radius:50%;height:80px;width:80px}[data-closest] h2{font-size:28px;margin:0}[data-closest] .mt-percent{font-size:44px;grid-column:2;grid-row:1}[data-closest] p{font-size:17px;grid-column:1/-1;line-height:1.6;margin:0}[data-closest] .mt-tools{grid-column:1/-1;grid-row:auto;justify-content:flex-start;max-width:none}
+  @media(max-width:640px){.mt-card[data-closest]{gap:10px 12px;padding:18px}[data-closest] img{height:60px;width:60px}[data-closest] h2{font-size:22px}[data-closest] .mt-percent{font-size:30px}[data-closest] .mt-percent small{display:none}[data-closest] p{font-size:15px}}
   .mt-group{align-items:baseline;display:flex;flex-wrap:wrap;gap:2px 12px;margin:26px 0 10px}.mt-group:first-child{margin-top:16px}.mt-group h2{font-size:17px;margin:0}.mt-group span{color:var(--ink-2);font-size:13px}
   .mt-card{display:grid;grid-template-columns:minmax(260px,1fr) minmax(160px,1fr) 340px;align-items:center;gap:8px 22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px 18px;overflow-wrap:anywhere}
   .mt-person-link{min-height:44px;display:flex;align-items:center;gap:12px;color:inherit;text-decoration:none}
@@ -159,6 +159,11 @@ export function friendshipShares(lang: Lang): string {
     : 'Friends can see each other’s Overview and Insights, including channel labels, but not History or Recap.';
 }
 
+// The comparison must score the interests this card was scored on.
+function scoringScope(card: ActionableMatchingCandidateCard): string {
+  return card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
+}
+
 export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandle: string, lang: Lang, compactFriendship = false, returnTo = '/matches'): string {
   const t = messages(lang);
   const topics = card.disclosure.topics;
@@ -168,7 +173,7 @@ export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandl
   const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!)[0] : undefined;
   const clue = best ? `<div><span class="mt-clue-label">${lang === 'zh' ? '最合拍' : 'Strongest'}</span>${html(genreLabels(lang)[best.genre])}${best.keywords?.length ? `<span class="mt-clue-words">${best.keywords.slice(0, 3).map(html).join(lang === 'zh' ? '、' : ', ')}</span>` : ''}</div>`
     : topics.length && !card.topicMatch?.scoped ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : '';
-  const blendQuery = card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
+  const blendQuery = scoringScope(card);
   const compact = compactFriendship || Boolean(card.topicMatch);
   const tools = compact ? directoryFriendship(card, lang, returnTo) : '';
   // Without a score the comparison still shows viewing side by side; say so.
@@ -577,9 +582,9 @@ export function matchesPage(
       const channel = card.disclosure.channel ? html(card.disclosure.channel) : '';
       const line = best ? (zh ? `最合拍的是<b>${html(genreLabels(lang)[best.genre])}</b>${words ? `（${words}）` : ''}${channel ? `，也都看 <b>${channel}</b>` : ''}。` : `Closest on <b>${html(genreLabels(lang)[best.genre])}</b>${words ? ` (${words})` : ''}${channel ? `, and you both watch <b>${channel}</b>` : ''}.`)
         : channel ? (zh ? `你們都看 <b>${channel}</b>。` : `You both watch <b>${channel}</b>.`) : '';
-      const compare = card.targetPublic || card.relationship.status === 'connected' ? `<a class="btn${card.relationship.status === 'incoming' ? '' : ' btn-primary'}" href="/${html(viewer.handle)}/compare/${html(card.handle)}">${html(t.memberProfileBlend)}</a>` : '';
+      const compare = card.targetPublic || card.relationship.status === 'connected' ? `<a class="btn${card.relationship.status === 'incoming' ? '' : ' btn-primary'}" href="/${html(viewer.handle)}/compare/${html(card.handle)}${html(scoringScope(card))}">${html(t.memberProfileBlend)}</a>` : '';
       return `<header class="mt-group"><h2>${zh ? '最合拍' : 'Your closest match'}</h2>${card.relationship.status === 'incoming' ? `<span>${zh ? '正在等你回覆。' : 'Waiting for your reply. '}${friendshipShares(lang)}</span>` : ''}</header>
-        <article class="mt-card mt-closest" data-compact-friendship="${card.relationship.status}" data-compatibility="${matchScore(card, lang).percentage ?? -1}"><a class="mt-person-link" href="/${html(card.handle)}"><img src="/avatar/member/${html(card.handle)}" alt="" width="88" height="88"><h2>${html(card.displayName)}</h2></a><p>${line}</p><div class="mt-percent">${matchScore(card, lang).label}<small>${html(t.matchesFit)}</small></div><div class="mt-tools">${compare}${directoryFriendship(card, lang, returnTo)}</div></article>`;
+        <article class="mt-card" data-closest data-compact-friendship="${card.relationship.status}" data-compatibility="${matchScore(card, lang).percentage ?? -1}"><a class="mt-person-link" href="/${html(card.handle)}"><img src="/avatar/member/${html(card.handle)}" alt="" width="88" height="88"><h2>${html(card.displayName)}</h2></a><p>${line}</p><div class="mt-percent">${matchScore(card, lang).label}<small>${html(t.matchesFit)}</small></div><div class="mt-tools"><div class="mt-actions">${compare}</div>${directoryFriendship(card, lang, returnTo)}</div></article>`;
     };
     const lead = top ? closest(top) : '';
     const groups = ([
