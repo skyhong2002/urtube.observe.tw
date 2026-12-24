@@ -17,5 +17,6 @@ export const popularShelfStyles = `
 .yt-popular-shelf .yt-top-video-media{width:100%;flex:none}.yt-popular-shelf .yt-top-video-main strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere}.yt-popular-shelf .yt-top-video-nums{text-align:left}.yt-popular-shelf .yt-top-video-nums strong,.yt-popular-shelf .yt-channel-nums strong{display:inline;margin-right:8px}
 .yt-popular-shelf.is-grid .ch-rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));overflow:visible;row-gap:16px;scroll-snap-type:none}
 @media(min-width:1000px){.yt-popular-shelf .yt-channel-row,.yt-popular-shelf .yt-top-video{flex-basis:calc((100% - 72px)/7)}.yt-popular-shelf.is-grid .ch-rows{grid-template-columns:repeat(7,minmax(0,1fr))}}
-@media(max-width:560px){.yt-popular-shelf .ch-rows{gap:12px}.yt-popular-shelf .yt-channel-row,.yt-popular-shelf .yt-top-video{flex-basis:132px}.yt-popular-shelf.is-grid .ch-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.yt-popular-shelf :is(.yt-channel-nums,.yt-top-video-nums) :is(strong,span){display:inline-block;white-space:nowrap}
+@media(max-width:560px){/* A finger scrolls the row; the arrows only took a line. */.yt-shelf-controls [data-ch-scroll]{display:none}.yt-popular-shelf .ch-rows{gap:12px}.yt-popular-shelf .yt-channel-row,.yt-popular-shelf .yt-top-video{flex-basis:132px}.yt-popular-shelf.is-grid .ch-rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
 `;

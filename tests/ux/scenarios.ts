@@ -46,6 +46,7 @@ export const scenarios: Scenario[] = [
 
   { id: 'onboarding-setup', area: 'onboarding', label: '開始匯入', path: '/onboarding', session: 'fresh' },
   { id: 'onboarding-scanning', area: 'onboarding', label: '匯入掃描中', path: '/onboarding', session: 'scanning' },
+  { id: 'onboarding-reading', area: 'onboarding', label: '掃描中，已收到部分紀錄', path: '/onboarding', session: 'reading', act: settle },
   { id: 'onboarding-paused', area: 'onboarding', label: 'YouTube 紀錄已暫停', path: '/onboarding', session: 'paused' },
   { id: 'onboarding-signedout', area: 'onboarding', label: 'YouTube 未登入', path: '/onboarding', session: 'signedout' },
   { id: 'onboarding-retry', area: 'onboarding', label: '掃描中斷，需要重試', path: '/onboarding', session: 'retry' },
@@ -53,14 +54,14 @@ export const scenarios: Scenario[] = [
   { id: 'onboarding-consent', area: 'onboarding', label: '選擇分享範圍', path: '/onboarding', session: 'consent' },
   { id: 'onboarding-consent-en', area: 'onboarding', label: '選擇分享範圍，英文', path: '/onboarding', session: 'consent', lang: 'en' },
   { id: 'onboarding-complete', area: 'onboarding', label: '設定完成', path: '/onboarding', session: 'member' },
-  { id: 'extension-setup', area: 'onboarding', label: '連結擴充功能，等待安裝', path: '/extension-setup', session: 'member' },
-  { id: 'extension-ready', area: 'onboarding', label: '連結擴充功能，可以授權', path: '/extension-setup', session: 'member', act: async page => {
+  { id: 'extension-setup', area: 'onboarding', label: '連結擴充功能，等待安裝', path: '/extension-setup', session: 'fresh' },
+  { id: 'extension-ready', area: 'onboarding', label: '連結擴充功能，可以授權', path: '/extension-setup', session: 'fresh', act: async page => {
     await page.evaluate(() => { (document.querySelector('[data-urtube-provision]') as HTMLElement).dataset.extensionReady = '1'; dispatchEvent(new Event('urtube-extension-ready')); }); await settle(page);
   } },
-  { id: 'extension-error', area: 'onboarding', label: '連結擴充功能失敗', path: '/extension-setup', session: 'member', act: async page => {
+  { id: 'extension-error', area: 'onboarding', label: '連結擴充功能失敗', path: '/extension-setup', session: 'fresh', act: async page => {
     await page.evaluate(() => { (document.querySelector('[data-urtube-provision]') as HTMLElement).dataset.extensionReady = '1'; dispatchEvent(new Event('urtube-extension-ready')); dispatchEvent(new Event('urtube-provision-error')); }); await settle(page);
   } },
-  { id: 'extension-done', area: 'onboarding', label: '擴充功能已連結', path: '/extension-setup', session: 'member', act: async page => {
+  { id: 'extension-done', area: 'onboarding', label: '擴充功能已連結', path: '/extension-setup', session: 'fresh', act: async page => {
     await page.evaluate(() => { (document.querySelector('[data-urtube-provision]') as HTMLElement).dataset.provisioned = '1'; dispatchEvent(new Event('urtube-provision-done')); }); await settle(page);
   } },
 

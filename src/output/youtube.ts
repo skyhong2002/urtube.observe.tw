@@ -560,7 +560,6 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-highlights{display:grid;gap:10px;margin:22px 0 0}.yt-highlight{align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;color:inherit;display:flex;gap:14px;min-width:0;padding:14px 16px;text-decoration:none}.yt-highlight:hover{border-color:var(--line-strong)}.yt-highlight>span:last-child{min-width:0}.yt-highlight small,.yt-highlight span span{color:var(--ink-2);display:block;font-size:14px}.yt-highlight strong{display:block;font-size:19px;font-weight:700;letter-spacing:-.01em;line-height:1.35;overflow-wrap:anywhere}.yt-highlight :is(img,.yt-channel-avatar){border-radius:50%;display:grid;flex:0 0 48px;height:48px;object-fit:cover;place-items:center;width:48px;background:var(--raised)}
   .in-answer{scroll-margin-top:110px;align-items:center;border-top:1px solid var(--line);display:grid;gap:18px 48px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);padding:34px 0}.in-answer:first-of-type{border-top:0;padding-top:14px}.in-answer>:not(div){grid-column:1/-1;margin:0}.in-q{color:var(--ink-2);font-size:15px;margin:0}.in-answer h2{font-size:clamp(23px,2.6vw,32px);font-weight:650;letter-spacing:-.02em;line-height:1.4;margin:4px 0 0}.in-answer>div>h2 b{color:var(--accent-text);font-weight:750}
   .yt-chase-note{color:var(--muted);font-size:13px;margin:-6px 0 12px;min-height:16px}.yt-chase-controls :disabled{cursor:default;opacity:.45}.yt-topic-details{margin:18px 0;color:var(--muted);font-size:13px}.yt-topic-details>summary{cursor:pointer}.yt-topic-details>.section{color:var(--ink)}
-  @media(min-width:561px){.yt-video{gap:16px;grid-template-columns:96px minmax(0,1fr) auto}.yt-video-media,.yt-video-media img,.yt-video-placeholder{aspect-ratio:16/9;border-radius:7px;height:auto;object-fit:cover;width:96px}.yt-video-copy{display:block}.yt-video-copy h3{font-size:16px;margin:0}.yt-video-copy p{margin:2px 0 0}}
   .in-fixed{border:1px solid var(--line-strong);border-radius:99px;display:inline-block;font-size:14px;margin-left:10px;padding:1px 10px}
   .in-missing{color:var(--ink-2);font-size:16px;margin:6px 0 14px}
   .in-answer>details[data-evidence]>summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:15px;font-weight:650;justify-content:space-between;padding-inline:18px}.in-answer>details[data-evidence]>summary:hover{border-color:var(--line-strong)}
@@ -673,14 +672,14 @@ const dashboardStyles = `${rhythmClockStyles}
 
   .yt-recent{display:grid;gap:0;grid-template-columns:1fr}
   .yt-recent-history-link{color:var(--accent-text)!important;font-weight:650;padding-block:6px;text-decoration:none}.yt-recent-history-link:hover{text-decoration:underline}
-  .yt-video{align-items:center;border-bottom:1px solid var(--line);color:inherit;display:grid;gap:10px;grid-template-columns:32px minmax(0,1fr) auto;min-height:48px;min-width:0;padding:9px 0;text-decoration:none}.yt-video:last-child{border-bottom:0}
-  .yt-video-media{aspect-ratio:16/9;background:var(--raised);border-radius:3px;display:block;overflow:hidden;width:32px}
+  .yt-video{align-items:center;border-bottom:1px solid var(--line);color:inherit;display:grid;gap:16px;grid-template-columns:96px minmax(0,1fr) auto;min-height:48px;min-width:0;padding:9px 0;text-decoration:none}.yt-video:last-child{border-bottom:0}
+  .yt-video-media{aspect-ratio:16/9;background:var(--raised);border-radius:7px;display:block;overflow:hidden;width:96px}
   .yt-video img,.yt-video-placeholder{display:block;height:100%;object-fit:cover;transition:transform .25s ease;width:100%}
   .yt-video:hover img{transform:scale(1.045)}
   .yt-video-length{background:rgba(0,0,0,.78);border-radius:5px;bottom:6px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums;font-weight:600;padding:2px 5px;position:absolute;right:6px}
-  .yt-video-copy{align-items:center;display:flex;gap:12px;min-width:0}.yt-video h3{flex:1;font-size:13px;font-weight:500;line-height:1.4;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .yt-video-copy{min-width:0}.yt-video h3{font-size:16px;font-weight:600;line-height:1.4;margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .yt-video:hover h3{color:var(--accent-text)}
-  .yt-video p{color:var(--muted);font-size:13px;line-height:1.4;margin:0;max-width:35%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .yt-video p{color:var(--ink-2);font-size:14px;line-height:1.4;margin:2px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .yt-video .yt-video-when{color:var(--muted);font-size:13px;white-space:nowrap}
 
   .yt-history-day{border-top:1px solid var(--line);padding-top:16px}.yt-history-day:first-child{border-top:0;padding-top:0}.yt-history-day>h2{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums;letter-spacing:.04em;margin:0 0 6px}.yt-history-day-rows{display:grid;gap:0;grid-template-columns:1fr}
@@ -709,7 +708,7 @@ const dashboardStyles = `${rhythmClockStyles}
     .yt-recap-grid{grid-template-columns:repeat(6,minmax(0,1fr))}.yt-recap-chapter{grid-column:span 2}.yt-recap-chapter.is-lead{grid-column:1/-1}.yt-recap-chapter:is(.is-video,.is-channel,.is-half){grid-column:span 3}
     .yt-recap-grid .yt-recap-chapter.section.is-lead{align-items:end;display:grid;gap:48px;grid-template-columns:auto minmax(0,1fr)}.yt-recap-still{justify-self:end;margin:0}.yt-recap-cover{height:190px;margin:0 -26px -24px 0}.yt-recap-chapter.is-lead .yt-recap-figure>strong{margin-bottom:0}
   }
-  @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:12px;grid-template-columns:64px minmax(0,1fr) auto}.yt-video-media,.yt-video-media img,.yt-video-placeholder{aspect-ratio:16/9;border-radius:6px;height:auto;object-fit:cover;width:64px}.yt-video-copy{display:block}.yt-video-copy p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
+  @media(max-width:560px){.yt-hero-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.yt-topic{grid-template-columns:minmax(0,1fr) auto}.yt-topic-track{grid-column:1/-1;grid-row:2}.yt-channel-row{grid-template-columns:14px 30px minmax(0,1fr) 84px}.yt-channel-row img,.yt-channel-avatar{flex-basis:30px;height:30px;width:30px}.yt-video{gap:12px;grid-template-columns:72px minmax(0,1fr) auto}.yt-video-media{width:72px}.yt-video h3{font-size:15px}.yt-history-row{grid-template-columns:72px minmax(0,1fr)}.yt-history-row img,.yt-history-placeholder{width:72px}.yt-history-when{display:none}}
 `;
 
 // Ordinal ramp for the length buckets (short → long, light → dark), validated
@@ -748,7 +747,7 @@ function recentSection(
 ): string {
   if (!showRecent || !data.recent.length) return '';
   const rows = data.recent.map((video) => `<a class="yt-video"${hrefAttribute(video.url)} title="${html(video.title)}">
-    <span class="yt-video-media">${video.thumbnailUrl ? `<img src="${html(video.thumbnailUrl)}" alt="" loading="lazy" width="32" height="18">` : '<span class="yt-video-placeholder"></span>'}</span>
+    <span class="yt-video-media">${video.thumbnailUrl ? `<img src="${html(video.thumbnailUrl)}" alt="" loading="lazy" width="96" height="54">` : '<span class="yt-video-placeholder"></span>'}</span>
     <span class="yt-video-copy"><h3>${html(video.title)}</h3><p>${html(video.channelTitle)}${video.watchCount > 1 ? ` · ${t.plays(video.watchCount)}` : ''}${video.durationSeconds === null ? '' : ` · ${duration(video.durationSeconds, lang)}`}</p></span>
     <time class="yt-video-when" datetime="${html(video.watchedAt)}">${timeAgo(video.watchedAt, lang)}</time></a>`).join('');
   const historyLink = historyHref ? `<a class="yt-recent-history-link" href="${html(historyHref)}">${html(t.recentHistoryLink)}</a>` : '';

@@ -72,7 +72,8 @@ export function guidedOnboardingState(input: GuidedOnboardingInput): GuidedOnboa
     dimensions: input.dimensions,
     scanStatus: scanStatus(input.latestScan, input.now),
     received: input.watchEvents,
-    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.startedAt } : null,
+    // The scan's own start, as scanAbandoned uses; startedAt is when it was stored.
+    scan: input.latestScan ? { videos: input.latestScan.videos, startedAt: input.latestScan.observedAt } : null,
   };
   // Existing sharing preferences alone do not prove completion of this step.
   if (input.user.onboardingCompletedAt) {
