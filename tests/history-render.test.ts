@@ -79,3 +79,11 @@ test('search matches are marked without letting titles or the search become mark
   assert.equal(page('a+b', '<img src=x> (a+b)')('.hs-copy mark').text(), 'a+b');
   assert.equal(page('', 'My music')('.hs-copy mark').length, 0);
 });
+
+test('reversed dates can be swapped in one step, keeping the search', () => {
+  const page = (from: string, to: string) => load(historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: false, nav: [], lang: 'en', error: 'dates',
+    result: { entries: [], filters: { range: 'all', q: 'music', from, to }, olderCursor: null, newerCursor: null } }))('.hs-dates a.btn');
+  const url = new URL(page('2026-12-20', '2026-12-01').attr('href')!, 'https://example.com');
+  assert.deepEqual(['q', 'from', 'to'].map(name => url.searchParams.get(name)), ['music', '2026-12-01', '2026-12-20']);
+  assert.equal(page('nonsense', '2026-12-01').length, 0);
+});

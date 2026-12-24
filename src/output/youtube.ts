@@ -1023,12 +1023,12 @@ export function youtubeDashboardPage(
     zh ? `占已分類時間 ${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}%` : `${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}% of classified time`) : '';
   const hourHighlight = peakHour?.estimatedWatchSeconds ? highlight(`${insightsHref}#when`, zh ? '最常看的時段' : 'Favorite hour', t.hourRange(peakHour.hour),
     zh ? `這個時段共 ${hoursText(peakHour.estimatedWatchSeconds, t)}` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour`) : '';
-  const topVideo = [...data.topVideos].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds).find((video) => video.videoId && video.thumbnailUrl);
+  const topVideo = [...data.topVideos].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
   const highlights = [
     byTime ? highlight(byTime.channelId ? `/channel/${byTime.channelId}` : `${insightsHref}#sources`, zh ? '看最久的頻道' : 'Most watched channel', byTime.name,
       `${hoursText(byTime.estimatedWatchSeconds, t)} · ${t.plays(byTime.watches)}`, channelAvatar(byTime)) : '',
-    topVideo ? highlight(`https://www.youtube.com/watch?v=${encodeURIComponent(topVideo.videoId ?? '')}`, zh ? '看最久的影片' : 'Most watched video', topVideo.title,
-      `${hoursText(topVideo.estimatedWatchSeconds, t)} · ${t.plays(topVideo.watches)}`, `<img class="wide" src="${html(topVideo.thumbnailUrl ?? '')}" alt="" loading="lazy">`) : '',
+    topVideo ? highlight(topVideo.videoId ? `https://www.youtube.com/watch?v=${encodeURIComponent(topVideo.videoId)}` : insightsHref, zh ? '看最久的影片' : 'Most watched video', topVideo.title,
+      `${hoursText(topVideo.estimatedWatchSeconds, t)} · ${t.plays(topVideo.watches)}`, topVideo.thumbnailUrl ? `<img class="wide" src="${html(topVideo.thumbnailUrl)}" alt="" loading="lazy">` : '') : '',
     topicHighlight, hourHighlight,
   ].join('');
   const { bars: trend, unit: trendUnit } = trendBars(data.daily, t);

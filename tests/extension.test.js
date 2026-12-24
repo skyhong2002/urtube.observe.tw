@@ -1497,6 +1497,13 @@ test('popup leads with one relevant action for setup, ready, running and reconne
   assert.equal(popup.element('#sync').hidden || popup.element('#history').hidden, false);
   assert.equal(popup.text('#sync'), 'Stop syncing new records');
   assert.equal(popup.text('#history'), 'Stop scanning all history');
+  // A scan this sync started stops with it: one job, one button.
+  fake.data.lifelogSyncStatus = { state: 'running', stage: 'progress', syncId: 'one', videos: 12 };
+  fake.data.historyImportStatus = { state: 'running', mode: 'full', parentSyncId: 'one', videos: 12 };
+  await popup.render();
+  assert.deepEqual([popup.element('#sync').hidden, popup.element('#history').hidden], [false, true]);
+  assert.equal(popup.text('#sync'), 'Stop syncing new records');
+  fake.data.historyImportStatus = { state: 'running', mode: 'deep', events: 380, currentEvents: 40 };
   fake.data.lifelogSyncStatus = { state: 'complete' };
   await popup.render();
   assert.deepEqual(primary(), []);

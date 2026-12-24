@@ -284,6 +284,7 @@ test('the compare page is a stats.fm style side-by-side that unlocks on mutual c
     const points = load(unlockedHtml)('.mt-points li').toArray().map(item => load(unlockedHtml)(item).text());
     const compared = points.filter(value => /watch(es)? more/.test(value));
     assert.ok(compared.length > 0, 'at least one point compares hours');
+    assert.ok(points.some(value => /^You both saw/.test(value)), 'an unlocked shared video opens the conversation');
     for (const text of compared) {
       const [mine, theirs] = [...text.matchAll(/([\d.]+) (hours?|min)/g)].map(match => Number(match[1]) * (match[2] === 'min' ? 1 : 60));
       assert.ok(/^You watch more/.test(text) ? mine! > theirs! : theirs! > mine!, text);

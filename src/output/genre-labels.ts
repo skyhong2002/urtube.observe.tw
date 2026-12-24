@@ -21,9 +21,14 @@ export function genreLabels(lang: Lang): Record<Genre, string> {
   };
 }
 
-// A category is never its own keyword, under this or any earlier name.
+// Names never shown as a category's own keyword. Fixed on purpose: the result
+// is stored with each match score, so it must not follow a change of label.
+const KEYWORD_CATEGORY_NAMES: Record<Genre, readonly string[]> = {
+  Politic: ['政治', 'Politics'], Music: ['音樂', 'Music'], Sport: ['運動', 'Sports'], Education: ['教育', 'Education'],
+  'Video gaming': ['遊戲', 'Gaming'], Streaming: ['直播', 'Streaming'], News: ['新聞', 'News'], Podcast: ['Podcast', 'Podcasts'],
+  'channel type': ['其他類別', 'Other interests'],
+};
 export function genreNames(genre: Genre): string[] {
-  const earlier: Partial<Record<Genre, string[]>> = { Education: ['教育'], 'Video gaming': ['Gaming'] };
-  return [genre, genreLabels('zh')[genre], genreLabels('en')[genre], ...earlier[genre] ?? []];
+  return [genre, ...KEYWORD_CATEGORY_NAMES[genre]];
 }
 export const allGenreNames = (): string[] => GENRES.flatMap(genreNames);
