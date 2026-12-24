@@ -516,7 +516,8 @@ export function guidedOnboardingPage(
 ): string {
   const t = messages(lang);
   const dashboardHref = `/${user.handle}`;
-  const progress = journeySteps(state.activeStep, lang);
+  // Records may already be arriving, but importing is not done while a scan runs.
+  const progress = journeySteps(state.step === 'processing' && state.scanStatus === 'running' ? 2 : state.activeStep, lang);
   const provisional = state.provisional
     ? `<div class="go-note warn" data-processing-status>${t.onboardingProvisional}</div>` : '';
   let content: string;

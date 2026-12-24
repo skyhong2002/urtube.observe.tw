@@ -300,12 +300,14 @@ test('the import shows what arrived, for how long, and what runs next', () => {
       const $ = load(guidedOnboardingPage(user, { step: 'processing', activeStep: 3, provisional: false, processing: idleProcessing,
         dimensions: registry.matchingDimensionsFor(user), scanStatus: null, scan: null, received: 1234, ...changes }, 'zh'));
       const text = (status: string) => $(`.go-status .${status} > div > strong`).toArray().map((el) => $(el).text());
-      return { all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
+      return { step: $('.go-progress .current').text(), all: $('.go-status').text(), done: text('done'), current: text('current'), next: text('next'), stopped: text('stopped') };
     };
     const scan = { startedAt: new Date(Date.now() - 12 * 60_000).toISOString(), videos: 0 };
     const running = page({ scan, scanStatus: 'running' });
     assert.match(running.all, /1,234 筆觀看 · 已進行 12 分鐘/);
     assert.deepEqual([running.done, running.current, running.next], [['擴充功能已連接'], ['正在讀取 YouTube 紀錄'], ['分析主題與配對']]);
+    assert.equal(running.step, '匯入紀錄', 'the step bar agrees that importing goes on');
+    assert.equal(page({ scan }).step, '資料分析');
     const waiting = page({ step: 'setup', activeStep: 2, scan, scanStatus: 'running', received: 0 });
     assert.match(waiting.all, /還沒收到第一批紀錄/);
     assert.doesNotMatch(waiting.all, /現在就能看/);
