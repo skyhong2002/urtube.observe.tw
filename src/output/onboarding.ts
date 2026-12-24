@@ -528,7 +528,7 @@ function journeyStatus(state: GuidedOnboardingState, lang: Lang, analysis = ''):
   const minutes = state.scan ? Math.max(0, Math.floor((Date.now() - Date.parse(state.scan.startedAt)) / 60_000)) : 0;
   const count = received ? (zh ? `帳號裡目前有 <strong>${number(received)}</strong> 筆觀看` : `<strong>${number(received)}</strong> watches in your account so far`)
     : zh ? '還沒收到第一批紀錄' : 'No records received yet';
-  const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string, more = '') => `<li class="${status}"><div><strong>${title}</strong><p>${note}</p>${more}</div></li>`;
+  const item = (status: 'done' | 'current' | 'next' | 'stopped', title: string, note: string, more = '') => `<li class="${status}"><div><strong>${title}</strong>${note ? `<p>${note}</p>` : ''}${more}</div></li>`;
   // A Takeout upload has no extension behind it, so none is claimed.
   return `<ol class="go-status">${state.scan ? item('done', zh ? '擴充功能已連接' : 'Extension connected', zh ? '紀錄會傳到你的帳號，分享設定不變。' : 'Records go to your account. Your sharing settings stay as they are.') : ''}
     ${running
@@ -539,7 +539,7 @@ function journeyStatus(state: GuidedOnboardingState, lang: Lang, analysis = ''):
             + (state.scanStatus === 'running' ? item('current', zh ? '正在更新最近的紀錄' : 'Adding recent records', `${minutes < 1 ? (zh ? '剛開始' : 'Just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}`) : '')
             + (scanFailed(state) ? item('stopped', zh ? '最近一次更新沒有完成' : 'The latest update did not finish', guidedScanMessage(state.scanStatus, lang, state.scan?.reason)) : '')
           : item('done', zh ? '已收到觀看紀錄' : 'History received', `${count}<br>${zh ? '如果還在匯入，新的紀錄會繼續加進來。' : 'If an import is still going, new records keep arriving.'}`)}
-    ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.', analysis)}</ol>`;
+    ${item(running ? 'next' : 'current', zh ? '分析主題與配對' : 'Analyzing topics and matches', !received ? (zh ? '收到紀錄後自動開始。' : 'Starts on its own once records arrive.') : analysis.includes('yt-v3-summary') ? '' : zh ? '自動進行，可以離開這個頁面。時數、頻道與歷史不用等，現在就能看。' : 'Runs on its own; you can leave this page. Hours, channels and history are ready without it.', analysis)}</ol>`;
 }
 
 export function guidedOnboardingPage(

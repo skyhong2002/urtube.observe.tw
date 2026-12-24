@@ -577,11 +577,11 @@ const dashboardStyles = `${rhythmClockStyles}
   .yt-hero-trend{margin-top:22px}.yt-hero-trend-bars{align-items:end;border-bottom:1px solid var(--line-strong);display:flex;gap:2px;height:84px}.yt-hero-trend-bars i{background:var(--data);border-radius:2px 2px 0 0;flex:1 1 0;min-width:1px}.yt-hero-trend-bars i.partial{opacity:.45}.yt-hero-trend-bars i:hover{background:var(--data-hover)}
   .yt-hero-trend-axis{color:var(--muted);display:flex;font-size:13px;gap:4px 10px;justify-content:space-between;margin-top:6px}.yt-hero-trend-axis span:nth-child(odd){white-space:nowrap}.yt-hero-trend-axis span:nth-child(2){text-align:center}@media(max-width:480px){.yt-hero-trend-axis{flex-wrap:wrap}.yt-hero-trend-axis span:nth-child(2){flex-basis:100%;order:1;text-align:left}}
   .yt-hero-stats{display:grid;gap:14px 20px;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:20px}.yt-hero-stats .yt-stat span{font-weight:500;letter-spacing:0;text-transform:none}
-  .yt-dashboard-content .yt-hero{background:radial-gradient(120% 150% at 100% 0,#4b2f7c 0,#2d2257 42%,#17142a 88%);border:1px solid #4d4187;border-radius:22px;margin-top:14px;padding:24px}
+  .yt-dashboard-content .card.yt-hero{background:radial-gradient(120% 150% at 100% 0,#4b2f7c 0,#2d2257 42%,#17142a 88%);border:1px solid #4d4187;border-radius:22px;margin-top:14px;padding:24px}
   .yt-hero :is(.yt-hero-figure>span,.yt-hero-lately,.yt-stat span,.yt-hero-trend-axis,.yt-hero-foot,.yt-hero-foot summary,.yt-hero-figure strong em){color:#d8d2ee}.yt-hero-trend-bars{border-color:#6a5da8}.yt-hero-trend-bars i,.yt-hero-trend-bars i:hover{background:#d9ceff}
   .yt-hero .yt-highlight{background:rgba(13,13,12,.42);border-color:#51468a}.yt-hero .yt-highlight small,.yt-hero .yt-highlight span span{color:#d8d2ee}.yt-highlight img.wide{aspect-ratio:16/9;border-radius:8px;flex-basis:84px;height:auto;width:84px}
   .yt-highlight strong{-webkit-box-orient:vertical;-webkit-line-clamp:2;display:-webkit-box;overflow:hidden}
-  @media(max-width:560px){.yt-dashboard-content .yt-hero{border-radius:16px;padding:18px 16px}}
+  @media(max-width:560px){.yt-dashboard-content .card.yt-hero{border-radius:16px;padding:18px 16px}}
   .yt-hero-foot{color:var(--muted);font-size:14px;margin-top:10px}
   .yt-finding{color:var(--ink-2);font-size:15px;margin:-6px 0 16px}.yt-finding strong{color:var(--ink)}
   .yt-chart-max{color:var(--muted);font-size:13px;margin-bottom:4px}
