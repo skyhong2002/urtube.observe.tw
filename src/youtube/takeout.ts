@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
-import * as cheerio from 'cheerio';
 import { unzipSync, type UnzipFileInfo } from 'fflate';
+import { attribute, elementsByClass, elementsByTag, ownText, parseHtmlDocument, textOf } from './activity-html.js';
 import { encryptPrivateValue } from './crypto.js';
 import { extractZipEntries } from './zip-file.js';
 import type { YoutubeParsedArchive, YoutubeSearchInput, YoutubeWatchInput } from './types.js';
@@ -251,30 +251,28 @@ function parseJson(bytes: Uint8Array, name: string): unknown[] {
 }
 
 function parseHtml(bytes: Uint8Array, name: string): TakeoutActivity[] {
-  const $ = cheerio.load(Buffer.from(bytes).toString('utf8'));
+  const page = parseHtmlDocument(Buffer.from(bytes).toString('utf8'));
   const items: TakeoutActivity[] = [];
   let activityCards = 0;
   let unsupportedTimestamps = 0;
-  $('.outer-cell').each((_, element) => {
-    const content = $(element).find('.content-cell');
-    if (!content.length) return;
-    const directText = content.contents()
-      .filter((__, node) => node.type === 'text')
-      .map((__, node) => $(node).text().replace(/\s+/g, ' ').trim())
-      .get()
+  for (const card of elementsByClass(page, 'outer-cell')) {
+    const content = elementsByClass(card, 'content-cell');
+    if (!content.length) continue;
+    const directText = content.flatMap(ownText)
+      .map((value) => value.replace(/\s+/g, ' ').trim())
       .filter(Boolean);
     const action = directText[0] ?? '';
     if (action) activityCards++;
     const time = directText.map(htmlTime).find((value): value is string => Boolean(value));
-    if (!action) return;
+    if (!action) continue;
     if (!time) {
       unsupportedTimestamps++;
-      return;
+      continue;
     }
-    const anchors = content.find('a').map((__, anchor) => ({
-      name: $(anchor).text().replace(/\s+/g, ' ').trim(),
-      url: $(anchor).attr('href')?.trim() ?? '',
-    })).get();
+    const anchors = elementsByTag(content, 'a').map((anchor) => ({
+      name: textOf(anchor).replace(/\s+/g, ' ').trim(),
+      url: attribute(anchor, 'href')?.trim() ?? '',
+    }));
     const activityLinks = anchors.filter(({ url }) => {
       try {
         return new URL(url).hostname !== 'myaccount.google.com';
@@ -290,7 +288,7 @@ function parseHtml(bytes: Uint8Array, name: string): TakeoutActivity[] {
         return false;
       }
     });
-    const fullText = content.text();
+    const fullText = content.map(textOf).join('');
     const activityControls = [
       ...(fullText.includes('YouTube watch history') ? ['YouTube watch history'] : []),
       ...(fullText.includes('YouTube search history') ? ['YouTube search history'] : []),
@@ -305,7 +303,7 @@ function parseHtml(bytes: Uint8Array, name: string): TakeoutActivity[] {
       products: ['YouTube'],
       activityControls,
     });
-  });
+  }
   if (!items.length && activityCards > 0 && unsupportedTimestamps > 0) {
     const noun = activityCards === 1 ? 'record' : 'records';
     throw new Error(
