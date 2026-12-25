@@ -14,13 +14,16 @@ const genreNames = JSON.parse(document.querySelector('.mv-workspace').dataset.ge
 const genreName = genre => genreNames[genre];
 const showView = view => {
   for (const [id, value] of [['mv-directory','all'],['mv-invitations','invites'],['mv-topic','topics']]) $(id).hidden = view !== value;
-  $('mv-all').setAttribute('aria-current', String(view === 'all'));
+  $('mv-all').setAttribute('aria-current', String(view !== 'invites'));
   $('mv-invites').setAttribute('aria-current', String(view === 'invites'));
+  $('topic-all').setAttribute('aria-current', String(view === 'all'));
+  $('topic-current').textContent = (view === 'topics' && state?.preferences.topics.find(topic => topic.id === selectedId)?.name) || t('所有配對興趣', 'All my interests');
   const url = new URL(location.href); url.searchParams.set('view', view);
   if (view === 'topics' && selectedId) url.searchParams.set('topic', selectedId); else url.searchParams.delete('topic');
   history.replaceState(null, '', url);
 };
 $('mv-all').onclick = () => { requestNumber++; selectedId = null; showView('all'); renderTopics(); };
+$('topic-all').onclick = () => { $('mv-all').click(); $('topic-tools').open = false; $('topic-tools').firstElementChild.focus(); };
 $('mv-invites').onclick = () => { requestNumber++; selectedId = null; showView('invites'); renderTopics(); };
 const messages = { login_required: t('登入已過期，請重新登入。', 'Your sign-in expired. Please sign in again.'), opt_in_required: t('請先到設定開啟好友探索。', 'Enable friend discovery in Settings first.'), profile_pending: t('興趣分析尚未完成。', 'Interest analysis is not yet complete.'), profile_changed: t('興趣資料已更新，請再試一次。', 'Your interests have been updated. Please try again.'), matching_unavailable: t('配對暫時無法使用，請稍後再試。', 'Matching is unavailable. Please try again later.'), matching_in_progress: t('正在尋找合拍的人…', 'Finding people on your wavelength…') };
 async function api(path = '', method = 'GET', body) {
@@ -32,14 +35,27 @@ async function api(path = '', method = 'GET', body) {
 }
 // Network failures use a stable recovery message; API errors already have localized labels.
 function userError(err) { return Object.values(messages).includes(err.message) ? err.message : t('暫時無法完成操作，請稍後重試。', 'This action could not be completed. Please try again later.'); }
-function error(err) { showView('topics'); $('message').textContent = userError(err); $('message').className = 'error'; }
+function error(err) {
+  const retry = element('button', t('重新載入主題', 'Reload topics'), 'btn btn-primary');
+  retry.onclick = () => { retry.disabled = true; load().catch(error); };
+  $('status').hidden = true;
+  $('message').replaceChildren(element('span', userError(err)), retry);
+  $('message').className = 'error btn-row';
+}
 async function load() {
   state = await api();
+  $('message').replaceChildren();
+  $('topic-tools').hidden = !state.optedIn;
+  $('interests').disabled = false;
+  if (!state.optedIn) {
+    $('interests').textContent = t('探索設定', 'Discovery settings');
+    $('interests').onclick = () => location.assign('/account#settings-privacy');
+  }
   $('status').replaceChildren();
   $('status').hidden = state.optedIn;
   if (!state.optedIn) {
     $('status').append(element('span', t('請至 ', 'Open ')));
-    const link = element('a', t('設定', 'Settings')); link.href = '/account'; $('status').append(link, element('span', t(' 開啟好友探索，再選擇興趣。', ' to enable friend discovery, then choose your interests.')));
+    const link = element('a', t('設定', 'Settings')); link.href = '/account#settings-privacy'; $('status').append(link, element('span', t(' 開啟好友探索，再選擇興趣。', ' to enable friend discovery, then choose your interests.')));
   }
   if (!state.preferences.topics.some(t => t.id === selectedId)) selectedId = null;
   const view = new URL(location.href).searchParams.get('view') || 'all';
@@ -47,27 +63,38 @@ async function load() {
   renderTopics(); renderDetail(); showView(view === 'topics' || view === 'invites' ? view : 'all');
 }
 function renderTopics() {
-  const query = $('search').value.toLowerCase(); $('topics').replaceChildren();
+  if (!state) return;
+  // Searching a handful of topics is slower than reading them.
+  $('search').hidden = state.preferences.topics.length < 7;
+  const query = $('search').hidden ? '' : $('search').value.toLowerCase(); $('topics').replaceChildren();
   for (const topic of state.preferences.topics.filter(t => (t.name + t.genres.map(genreName).join(' ')).toLowerCase().includes(query))) {
-    const button = element('button', undefined, 'topic'); button.setAttribute('aria-current', String(topic.id === selectedId));
-    button.append(element('strong', topic.name), element('small', topic.genres.map(genreName).join(' · ')));
-    button.onclick = () => { selectedId = topic.id; requestNumber++; showView('topics'); renderTopics(); renderDetail(); };
+    const button = element('button', topic.name, 'btn topic'); button.setAttribute('aria-current', String(topic.id === selectedId));
+    button.title = topic.genres.map(genreName).join(' · ');
+    button.onclick = () => { selectedId = topic.id; requestNumber++; showView('topics'); renderTopics(); renderDetail(); $('topic-tools').open = false; $('topic-tools').firstElementChild.focus(); };
     $('topics').append(button);
   }
+  if (query && !$('topics').childElementCount) $('topics').append(element('span', t('找不到主題，請換個關鍵字。', 'No topics found. Try another keyword.'), 'muted'));
 }
 function renderDetail() {
   const topic = state.preferences.topics.find(t => t.id === selectedId); $('detail').replaceChildren();
-  if (!topic) { $('detail').append(element('p', t('選擇興趣，建立你的第一個配對主題。', 'Choose your interests to create your first matching topic.'), 'empty')); return; }
+  if (!state.optedIn) return;
+  if (!topic) {
+    const hasInterests = state.preferences.genres.length;
+    const start = element('button', hasInterests ? t('新增主題', 'New topic') : t('選擇興趣', 'Choose interests'), 'btn btn-primary');
+    start.onclick = () => openEditor('topic');
+    $('detail').append(element('p', t('還沒有配對主題。選擇想比較的興趣，找出合拍的人。', 'No topics yet. Choose interests to compare and find matches.')), start);
+    return;
+  }
   const top = element('div', undefined, 'detail-top'); top.append(element('h2', topic.name));
-  const actions = element('div');
-  const edit = element('button', t('編輯', 'Edit')); edit.onclick = () => openEditor('topic', topic);
-  const remove = element('button', t('刪除', 'Delete')); remove.onclick = async () => {
+  const actions = element('div', undefined, 'btn-row');
+  const edit = element('button', t('編輯', 'Edit'), 'btn'); edit.onclick = () => openEditor('topic', topic);
+  const remove = element('button', t('刪除', 'Delete'), 'btn'); remove.onclick = async () => {
     if (!confirm(t('刪除「' + topic.name + '」？', 'Delete “' + topic.name + '”?'))) return;
     try { await save({ ...state.preferences, topics: state.preferences.topics.filter(t => t.id !== topic.id) }); } catch (err) { error(err); }
   };
   actions.append(edit, remove); top.append(actions); $('detail').append(top);
   const chips = element('div', undefined, 'chips'); topic.genres.forEach(g => chips.append(element('span', genreName(g), 'chip'))); $('detail').append(chips);
-  $('detail').append(element('p', t('依共同興趣的合拍程度排序', 'Sorted by compatibility across your chosen interests'), 'muted'));
+  $('detail').append(element('p', t('只比較這個主題的興趣，所以和「所有成員」的分數可能不同。', 'Scores compare only the interests in this topic, so they can differ from the Members list.'), 'muted'));
   const notes = availabilityNotes(state, topic.genres);
   if (notes.length) {
     const box = element('div', undefined, 'notice mv-availability'); box.setAttribute('role', 'status');
@@ -132,8 +159,8 @@ async function drainMatches() {
         renderMatches(data, job.result);
       } catch (err) {
         if (job.number !== requestNumber) continue;
-        job.result.replaceChildren(element('p', userError(err)));
-        const retry = element('button', t('重試配對', 'Try matching again'));
+        job.result.replaceChildren(element('p', userError(err), 'notice'));
+        const retry = element('button', t('重試配對', 'Try matching again'), 'btn btn-primary');
         retry.onclick = () => queueMatch({ genres: job.genres }, job.result);
         job.result.append(retry);
       }
@@ -168,14 +195,19 @@ async function save(preferences) { requestNumber++; await api('/preferences', 'P
 function openEditor(kind, topic) {
   if (!state) return;
   mode = kind; editId = topic?.id;
+  $('choices').parentElement.scrollTop = 0;
   if (kind === 'topic' && !state.preferences.genres.length) return openEditor('interests');
-  $('editor-title').textContent = kind === 'interests' ? t('選擇興趣', 'Choose interests') : topic ? t('編輯配對主題', 'Edit matching topic') : t('新增配對主題', 'New matching topic');
+  $('editor-title').textContent = kind === 'interests' ? t('我的配對興趣', 'My matching interests') : topic ? t('編輯配對主題', 'Edit matching topic') : t('新增配對主題', 'New matching topic');
   $('name-label').classList.toggle('hidden', kind === 'interests'); $('consent').classList.toggle('hidden', kind !== 'interests');
   $('topic-name').value = topic?.name || ''; $('topic-name').required = kind !== 'interests';
   $('form-error').textContent = ''; $('choices').replaceChildren();
   const checked = kind === 'interests' ? state.preferences.genres : topic?.genres || [];
   const options = kind === 'interests' ? state.genres : state.preferences.genres;
-  options.forEach(genre => {
+  // What a video is about, then the form it takes.
+  const formats = options.filter(genre => ['Streaming', 'Podcast'].includes(genre));
+  const subjects = options.filter(genre => !formats.includes(genre));
+  [...subjects, ...formats].forEach(genre => {
+    if (formats.length && subjects.length && (genre === subjects[0] || genre === formats[0])) $('choices').append(element('p', genre === formats[0] ? t('形式', 'Format') : t('主題', 'Subject'), 'choice-group'));
     const label = element('label'), input = document.createElement('input'); input.type = 'checkbox'; input.value = genre; input.checked = checked.includes(genre); input.onchange = count;
     label.append(input, document.createTextNode(genreName(genre)));
     if (genre === 'Politic') label.append(element('small', t('依觀看內容分類，不代表個人立場。', 'Describes viewing topics, not personal political views.'))); $('choices').append(label);
@@ -193,24 +225,33 @@ function count() {
     : changed ? t('取消的興趣也會從既有主題中移除。', 'Deselected interests will also be removed from existing topics.')
     : mode === 'interests' && !genres.length ? t('儲存後將停止主題配對。', 'Saving will turn off topic matching.') : '';
 }
+function editorError(message) {
+  $('form-error').textContent = message;
+  $('form-error').focus();
+}
 $('editor-form').onsubmit = async event => {
   event.preventDefault(); const genres = chosen();
-  if (mode === 'topic' && !genres.length) { $('form-error').textContent = t('請至少選擇一項興趣。', 'Choose at least one interest.'); return; }
+  if (mode === 'topic' && !genres.length) return editorError(t('請至少選擇一項興趣。', 'Choose at least one interest.'));
   const prefs = structuredClone(state.preferences);
   if (mode === 'interests') {
     prefs.genres = genres; prefs.topics = prefs.topics.map(t => ({ ...t, genres: t.genres.filter(g => genres.includes(g)) })).filter(t => t.genres.length);
   } else {
-    const name = $('topic-name').value.trim(); if (!name) return;
+    const name = $('topic-name').value.trim();
+    if (!name) return editorError(t('請填寫主題名稱。', 'Enter a topic name.'));
     const topic = { id: editId || crypto.randomUUID(), name, genres };
     prefs.topics = editId ? prefs.topics.map(t => t.id === editId ? topic : t) : [...prefs.topics, topic]; selectedId = topic.id; showView('topics');
   }
   const submit = $('editor-form').querySelector('button[type=submit]'); submit.disabled = true;
-  try { await save(prefs); $('editor').close(); } catch (err) { $('form-error').textContent = userError(err); }
+  try { await save(prefs); $('editor').close(); } catch (err) { editorError(userError(err)); }
   finally { submit.disabled = false; }
 };
 $('cancel').onclick = () => $('editor').close(); $('interests').onclick = () => openEditor('interests'); $('add').onclick = () => openEditor('topic'); $('search').oninput = renderTopics;
+const initialView = new URL(location.href).searchParams.get('view');
+if (initialView === 'topics' || initialView === 'invites') {
+  $('mv-directory').hidden = true;
+  $('mv-' + (initialView === 'topics' ? 'topic' : 'invitations')).hidden = false;
+}
 load().catch(error);
-
 
 // Keep the existing session/token-protected HTML endpoints; update cards in place.
 let friendshipPending = false;
@@ -246,16 +287,21 @@ document.addEventListener('submit', async event => {
     const directory = page.getElementById('mv-directory');
     const invitations = page.getElementById('mv-invitations');
     if (!directory || !invitations) throw new Error('session_changed');
-    const replacements = new Map([...directory.querySelectorAll('.mt-card')].map(card => [card.querySelector('.mt-person-link')?.getAttribute('href'), card]));
-    for (const card of $('mv-directory').querySelectorAll('.mt-card')) {
-      const replacement = replacements.get(card.querySelector('.mt-person-link')?.getAttribute('href'));
-      if (replacement) card.replaceWith(document.importNode(replacement, true));
-    }
+    // Replace the whole list: a reply also moves the person to another group.
+    $('mv-directory').replaceChildren(...[...directory.childNodes].map(node => document.importNode(node, true)));
     $('mv-invitations').replaceChildren(...[...invitations.childNodes].map(node => document.importNode(node, true)));
+    const count = invitations.querySelectorAll('.mt-card').length;
+    $('mv-count').textContent = count || '';
     feedback.textContent = lang === 'zh' ? '好友邀請狀態已更新。' : 'Friend request updated.';
+    // A topic result can include someone outside the current directory page.
+    // Refresh that selection through the normal ranking and consent checks.
+    if (form.closest('#mv-topic') && selectedId) {
+      renderDetail();
+      return;
+    }
     const visibleCards = [...document.querySelectorAll('.mv-detail .mt-card')];
     const updated = visibleCards.find(card => !card.closest('[hidden]') && card.querySelector('.mt-person-link')?.getAttribute('href') === cardHref);
-    (updated?.querySelector('[data-friendship-tools] button') || $('mv-invites')).focus({ preventScroll: true });
+    (updated?.querySelector('[data-friendship-tools] summary, [data-friendship-tools] button') || $('mv-invites')).focus({ preventScroll: true });
   } catch {
     feedback.textContent = lang === 'zh' ? '無法確認邀請狀態，請稍後再試。若登入已過期，請重新登入。' : 'Could not confirm the request. Try again later, or sign in if your session expired.';
   } finally {

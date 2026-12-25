@@ -85,6 +85,8 @@ const copy = {
 type Labels = typeof copy.en;
 type Card = EvolutionModel['events'][number];
 
+const shortMonth = (month: string, lang: Lang) => new Intl.DateTimeFormat(lang === 'zh' ? 'zh-TW' : 'en', { timeZone: 'UTC', month: 'short' }).format(new Date(`${month.slice(0, 7)}-01T00:00:00Z`));
+
 function monthLabel(month: string, t: Messages): string {
   const [year, number] = month.split('-').map(Number);
   return t.monthYear(year, number);
@@ -163,6 +165,32 @@ function monthRow(month: EvolutionMonth, slug: string, t: Messages, lang: Lang):
   </li>`;
 }
 
+// The history at a glance: one row per topic, one cell per month, one shared
+// scale. The timeline below it is the evidence.
+function map(model: EvolutionModel, topics: Map<string, string>, t: Messages, lang: Lang): string {
+  // Start and end where the history does; years of nothing are one sentence.
+  const from = model.months.findIndex(month => month.classifiedWatchSeconds > 0), to = model.months.reduce((last, month, index) => month.classifiedWatchSeconds > 0 ? index : last, -1);
+  const months = from < 0 ? [] : model.months.slice(from, to + 1);
+  if (months.length < 2) return '';
+  const quiet = model.months.length - 1 - to;
+  const totals = new Map<string, number>();
+  for (const month of months) for (const topic of month.topics) if (topics.has(topic.slug)) totals.set(topic.slug, (totals.get(topic.slug) ?? 0) + topic.estimatedWatchSeconds);
+  const leaders = model.topic ? [model.topic] : [...totals].filter(([, seconds]) => seconds > 0).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([slug]) => slug);
+  const max = Math.max(0, ...leaders.flatMap(slug => months.map(month => raw(month, slug) ?? 0)));
+  if (!leaders.length || !max) return '';
+  const zh = lang === 'zh';
+  const rows = leaders.map(slug => {
+    const shares = months.map(month => raw(month, slug));
+    const top = shares.reduce<number>((best, share, index) => (share ?? -1) > (shares[best] ?? -1) ? index : best, 0);
+    const peak = `${monthLabel(months[top].month, t)} ${percentage(shares[top]).replace('.0%', '%')}`;
+    return `<div class="ev-map-row"><span><b>${html(topics.get(slug))}</b><small>${zh ? '最高' : 'Peak'} ${peak}</small></span>
+      <div role="img" aria-label="${html(`${topics.get(slug)} · ${zh ? '最高' : 'peak'} ${peak}`)}">${shares.map(share => share === null ? '<i class="none"></i>' : `<i style="--s:${(share / max).toFixed(2)}"></i>`).join('')}</div></div>`;
+  }).join('');
+  return `<section class="ev-map" aria-labelledby="ev-map-title"><h2 id="ev-map-title">${zh ? '每個月都在看什麼' : 'What each month was about'}</h2>
+    ${rows}<div class="ev-map-axis"><span>${monthLabel(months[0].month, t)}</span><span>${monthLabel(months.at(-1)!.month, t)}</span></div>
+    <p class="ev-map-key">${months.some(month => !month.classifiedWatchSeconds) ? `<i class="none"></i>${zh ? '沒有可比較的紀錄' : 'No comparable records'}` : ''}<i style="--s:.15"></i><i style="--s:.55"></i><i style="--s:1"></i>${zh ? `顏色越亮，當月占比越高（最亮 ${percentage(max).replace('.0%', '%')}）${quiet > 1 ? `。之後 ${quiet} 個月沒有紀錄` : ''}` : `Brighter means a larger share that month (brightest ${percentage(max).replace('.0%', '%')})${quiet > 1 ? `. No records in the ${quiet} months since` : ''}`}</p></section>`;
+}
+
 function pageHref(model: EvolutionModel, lang: Lang, page: number, target = 'evolution-timeline'): string {
   const params = new URLSearchParams({ range: model.range, lang, page: String(page) });
   if (model.topic) params.set('topic', model.topic);
@@ -238,7 +266,7 @@ function eventCard(event: Card, model: EvolutionModel, months: Map<string, Evolu
     <summary>
       <time datetime="${html(event.month)}">${monthLabel(event.month, t)}</time>
       <span class="ev-name"><strong>${html(topic)}</strong><span>${c.kind[event.kind]}</span></span>
-      <span class="ev-shares">${frames.map(month => percentage(raw(month, event.slug))).join(' → ')}${pending ? ` · ${t.provisional}` : ''}</span>
+      <span class="ev-shares">${frames.map(month => `<span><i aria-hidden="true" style="--h:${((raw(month, event.slug) ?? 0) * 100).toFixed(0)}%"></i><small>${html(shortMonth(month.month, lang))}</small> ${percentage(raw(month, event.slug)).replace('.0%', '%')}</span>`).join('<span class="ev-to"> → </span>')}${pending ? ` · ${t.provisional}` : ''}</span>
     </summary>
     <div class="ev-detail">
       <p>${quietSpell(event, model.months, t, c)}${c.reason[event.kind]}${event.before.length ? '' : ' ' + c.noComparison}</p>
@@ -290,11 +318,11 @@ export function renderEvolution(model: EvolutionModel, t: Messages, lang: Lang):
     </form>
     ${dates ? `<p class="ev-dates">${dates}</p>` : ''}
     ${model.truncated ? `<p class="ev-alert">${c.truncated}</p>` : ''}
-    ${hasWatches ? recap(model, topics, t, lang) : ''}
+    ${hasWatches ? map(model, topics, t, lang) + recap(model, topics, t, lang) : ''}
     <section id="evolution-timeline" aria-labelledby="ev-heading">
       <div class="ev-head"><h2 id="ev-heading">${c.timeline}</h2><span>${c.order(model.totalEvents)}</span></div>
       ${model.events.length ? `<p>${c.expand}</p><ol class="ev-timeline">${model.events.map(event => eventCard(event, model, months, topics.get(event.slug) ?? event.slug, t, lang)).join('')}</ol>${pages(model, lang, c)}`
-        : `<p>${empty}</p>`}
+        : `<p>${empty}</p>${hasWatches ? '' : `<div class="btn-row"><a class="btn btn-primary" href="/onboarding">${lang === 'zh' ? '匯入觀看紀錄' : 'Import history'}</a></div>`}`}
     </section>
   </div>`;
 }

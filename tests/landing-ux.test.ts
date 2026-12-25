@@ -108,7 +108,7 @@ test('landing and signup styles keep text at 12px or larger and targets at 44px'
 });
 
 test('every page sets an initial viewport scale', () => {
-  assert.match(shell('Title', '<p>x</p>'), /<meta name="viewport" content="width=device-width, initial-scale=1">/);
+  assert.match(shell('Title', '<p>x</p>'), /<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">/);
 });
 
 test('signup explains import choices and privacy defaults without changing the Google flow', () => {
@@ -174,7 +174,7 @@ test('channels watched by fewer than five members show rounded figures', () => {
   assert.equal(en('.ch-nums.ch-approx').length, 2);
   const zh = load(landingChannelShelf(rows, 'watches', 'zh'));
   assert.deepEqual(zh('.ch-nums strong').map((_, element) => zh(element).text()).get(), ['約 40 次', '不到 10 次', '37 次']);
-  assert.equal(zh('.ch-nums span').first().text(), '約 12h');
+  assert.equal(zh('.ch-nums span').first().text(), '約 12 小時');
   // Order and member counts are untouched.
   assert.deepEqual(zh('.ch-main small').map((_, element) => zh(element).text()).get(), ['3 位成員看過', '4 位成員看過', '5 位成員看過']);
   assert.match(load(landingContent('en', '', stats))('.lp-method').text(), /fewer than 5 members show rounded/);
@@ -238,7 +238,7 @@ test('anonymous tour links lead to sign-up, signed-in links to the real pages', 
   }
 });
 
-test('import requirements are summarised before the main action on the landing page and signup', () => {
+test('import requirements are summarised near the main action on the landing page and signup', () => {
   for (const [lang, summary] of [['en', /desktop Chrome extension or a ZIP downloaded from Google Takeout ↗\./], ['zh', /桌機 Chrome 擴充功能，或從 Google Takeout ↗ 下載的 ZIP/]] as const) {
     const $ = load(landingContent(lang, anonymous('x'), stats, freshNow));
     const prep = $('.lp-hero .lp-title-block .lp-prep');
@@ -255,8 +255,8 @@ test('import requirements are summarised before the main action on the landing p
     const signup = load(signupStartPage('', lang));
     const card = signup('.ob-card');
     assert.match(card.find('.ob-prep-summary').text(), summary);
-    // The summary precedes the Google button inside the card.
-    assert.ok(card.find('.ob-prep-summary').nextAll('a.ob-google').length === 1);
+    // Sign-in precedes preparation guidance.
+    assert.ok(card.find('.ob-prep-summary').prevAll('a.ob-google').length === 1);
     assert.equal(card.find('.ob-prep-summary a[href="https://takeout.google.com/"]').length, 1);
     assert.equal(card.find('.ob-prep-summary a[href="#import-methods"]').length, 1);
     assert.equal(signup('#import-methods .ob-methods').length, 1, 'the anchor points at the detailed methods');

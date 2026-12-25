@@ -14,7 +14,7 @@ export function profileMessages(lang: Lang) {
     username: '使用者名稱或 @ID', usernameHint: '也可以貼上完整的個人頁面網址。',
     website: '個人網站', custom: '自訂連結', choose: '新增社群連結',
     linkName: '連結名稱', url: '網址（http / https）', add: '新增連結', remove: '刪除', up: '上移', down: '下移',
-    save: '儲存變更', cancel: '取消', saved: '個人檔案已儲存。', remaining: '剩餘字數：',
+    save: '儲存變更', cancel: '取消', saved: '個人檔案已儲存。', remaining: '還可以輸入的字數（上限 300）：',
     // Explain user-visible URL changes, not reservation or redirect implementation.
     hint: '2–32 字元，以小寫英文字母或數字開頭，可含小寫英文字母、數字、點及連字號。',
     warning: '修改 ID 會改變個人頁面網址，舊連結仍可使用。',
@@ -26,7 +26,7 @@ export function profileMessages(lang: Lang) {
     username: 'Username or @ID', usernameHint: 'You can also paste a full profile URL.',
     website: 'Website', custom: 'Custom link', choose: 'Add social link',
     linkName: 'Link name', url: 'URL (http / https)', add: 'Add link', remove: 'Remove', up: 'Move up', down: 'Move down',
-    save: 'Save changes', cancel: 'Cancel', saved: 'Profile saved.', remaining: 'Characters remaining: ',
+    save: 'Save changes', cancel: 'Cancel', saved: 'Profile saved.', remaining: 'Characters left of 300: ',
     hint: '2–32 lowercase letters, digits, dots or dashes. Start with a letter or digit.',
     warning: 'Changing your ID changes your profile URL. Existing links will still work.',
     confirm: 'I understand my profile URL will change.',
@@ -46,7 +46,10 @@ export function profileDetails(user: User, owns: boolean, lang: Lang): string {
 export function profileEditPage(user: User, csrf: string, lang: Lang, value: ProfileInput = user, error = '', saved = false): string {
   const t = profileMessages(lang);
   const platformName = (id: string) => id === 'website' ? t.website : SOCIAL_PRESETS.find(preset => preset.id === id)!.name;
-  const row = (link: { name: string; url: string; platform?: string }) => {
+  const validLink = (url: string) => { try { const parsed = new URL(url); return /^https?:$/.test(parsed.protocol) && !parsed.username && !parsed.password; } catch { return false; } };
+  const row = (link: { name: string; url: string; platform?: string }, index = -1) => {
+    // After a rejected save, mark the link that caused it, not only the form.
+    const broken = Boolean(error) && index >= 0 && !validLink(link.url);
     const platform = SOCIAL_PRESETS.some(p => p.id === link.platform) ? link.platform! : socialPlatform(link.url);
     const usernameMode = platform !== 'website';
     // Only shorten URLs we can reconstruct exactly. Keep videos, channel IDs,
@@ -60,16 +63,18 @@ export function profileEditPage(user: User, csrf: string, lang: Lang, value: Pro
     return `<fieldset class="profile-link" data-input-platform="${html(platform)}"><legend><span data-link-icon>${socialIcon(platform as Parameters<typeof socialIcon>[0])}</span> <span data-link-platform>${platformName(platform)}</span></legend>
     <input type="hidden" name="linkPlatform" value="${html(platform)}">
     <input type="hidden" name="linkName" value="${html(link.name || platformName(platform))}">
-    <label><span data-input-label>${usernameMode ? t.username : t.url}</span><input type="${usernameMode ? 'text' : 'url'}" name="linkUrl" required maxlength="2048" autocapitalize="none" spellcheck="false" placeholder="${usernameMode ? '@username' : 'https://'}" value="${html(input)}"></label>
+    <label><span data-input-label>${usernameMode ? t.username : t.url}</span><input type="${usernameMode ? 'text' : 'url'}" name="linkUrl" required maxlength="2048" autocapitalize="none" spellcheck="false" placeholder="${usernameMode ? '@username' : 'https://'}" value="${html(input)}"${broken ? ` aria-invalid="true" aria-describedby="link-error-${index}"` : ''}></label>
+    ${broken ? `<p class="profile-field-error" id="link-error-${index}">${lang === 'zh' ? '這不是完整的網址，請以 https:// 開頭。' : 'This is not a full address. Start it with https://'}</p>` : ''}
     <small data-input-hint ${usernameMode ? '' : 'hidden'}>${t.usernameHint}</small>
-    <small data-url-preview style="overflow-wrap:anywhere" aria-live="polite">${html(link.url)}</small>
-    <div class="profile-actions"><button type="button" data-action="up" aria-label="${t.up}" title="${t.up}">↑</button><button type="button" data-action="down" aria-label="${t.down}" title="${t.down}">↓</button><button type="button" data-action="remove" aria-label="${t.remove}" title="${t.remove}">×</button></div></fieldset>`;
+    <small data-url-preview${usernameMode ? '' : ' hidden'} style="overflow-wrap:anywhere" aria-live="polite">${html(link.url)}</small>
+    <div class="profile-actions"><button class="btn" type="button" data-action="up" aria-label="${t.up}" title="${t.up}">↑</button><button class="btn" type="button" data-action="down" aria-label="${t.down}" title="${t.down}">↓</button><button class="btn" type="button" data-action="remove">${t.remove}</button></div></fieldset>`;
   };
   const body = `<style>${formStyles}
-    .profile-form{max-width:660px}.profile-form textarea,.profile-form input[type=url]{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;padding:11px 12px;width:100%}
-    .profile-form textarea{resize:vertical;min-height:130px}.profile-form small{color:var(--ink-2)}.profile-form label{display:block}.profile-link{min-width:0;border:1px solid var(--line-strong);border-radius:10px;margin:12px 0;padding:14px}.profile-form .ob-form button{font-size:13px;padding:7px 12px;margin-top:0}.profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.profile-actions button{min-height:34px;margin:0}.profile-actions a{padding:7px 12px;border:1px solid var(--line-strong);border-radius:999px;text-decoration:none;background:var(--raised);color:var(--ink);font-size:13px;font-weight:600;min-height:34px}.profile-actions a:hover{border-color:var(--accent-text)}.profile-form button:disabled{opacity:.4;cursor:default}.profile-form [hidden]{display:none}.profile-form input[type=checkbox]{min-width:20px;min-height:20px;vertical-align:middle}.profile-form textarea:focus-visible{outline:2px solid var(--accent-text)}
-    .profile-presets{display:flex;flex-wrap:wrap;gap:6px}.profile-form .profile-presets button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:34px;margin:0;padding:6px 10px;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font-size:13px}.profile-presets button:hover{background:var(--surface);border-color:var(--accent-text)}.profile-link legend{padding:0 6px;font-size:13px;color:var(--ink-2)}
-    .profile-presets .social-icon{width:16px;height:16px}.profile-form .profile-link .profile-actions button{display:inline-flex;align-items:center;justify-content:center;width:32px;min-height:32px;padding:0;border:1px solid var(--line-strong);background:var(--raised);color:var(--ink-2);font-size:18px;font-weight:400}.profile-form .profile-link .profile-actions button:hover{border-color:var(--accent-text);color:var(--ink)}
+    .ob-intro,.profile-form{max-width:660px}.profile-form textarea,.profile-form input[type=url]{background:var(--raised);border:1px solid var(--line-strong);border-radius:8px;color:var(--ink);font:inherit;padding:11px 12px;width:100%}
+    .profile-form textarea{resize:vertical;min-height:130px}.profile-form small{color:var(--ink-2)}.profile-form label{display:block}.profile-link{min-width:0;border:1px solid var(--line-strong);border-radius:10px;margin:12px 0;padding:14px}.profile-form .ob-form button{font-size:14px;padding:7px 12px;margin-top:0}.profile-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.profile-actions button{min-height:44px;margin:0}.profile-actions a{display:inline-flex;align-items:center;padding:7px 12px;border:1px solid var(--line-strong);border-radius:999px;text-decoration:none;background:var(--raised);color:var(--ink);font-size:14px;font-weight:600;min-height:44px}.profile-actions a:hover{border-color:var(--accent-text)}.profile-form button:disabled{color:var(--muted);cursor:not-allowed}.profile-form [hidden]{display:none}.profile-form input[type=checkbox]{min-width:20px;min-height:20px;vertical-align:middle}.profile-form textarea:focus-visible{outline:2px solid var(--accent-text)}
+    .profile-form [aria-invalid=true]{border-color:#e0a13a}.profile-form .profile-field-error{color:#f5c95e;font-size:14px;margin:6px 0}
+    .profile-presets{display:flex;flex-wrap:wrap;gap:6px}.profile-form .profile-presets button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;margin:0;padding:6px 10px;background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font-size:14px}.profile-presets button:hover{background:var(--surface);border-color:var(--accent-text)}.profile-link label{margin-bottom:6px}#profile-links .profile-actions button[data-action=remove]{border-radius:999px!important;font-size:14px!important;padding:0 16px!important;width:auto!important}#profile-links fieldset:only-child :is([data-action=up],[data-action=down]){display:none!important}.profile-link legend{padding:0 6px;font-size:14px;color:var(--ink-2)}
+    .profile-presets .social-icon{width:16px;height:16px}.profile-form .profile-link .profile-actions button{cursor:pointer;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;padding:0;border:1px solid var(--line-strong);background:var(--raised);color:var(--ink-2);font-size:18px;font-weight:400}.profile-form .profile-link .profile-actions button:hover{border-color:var(--accent-text);color:var(--ink)}
     @media(max-width:600px){.profile-form{padding:18px}.profile-actions button{flex:0 0 auto}.site-nav{flex-wrap:wrap}}
     </style><section class="ob-intro"><h1>${t.title}</h1>${user.googleSub && !user.avatarUrl ? `<p>${lang === 'zh' ? '尚未取得 Google 頭貼。' : 'Your Google picture is not available yet.'} <a href="/auth/google?next=%2Faccount%2Fprofile">${lang === 'zh' ? '重新登入以取得 Google 頭貼' : 'Sign in again to get your Google picture'}</a></p>` : ''}</section>
     <div class="ob-card profile-form">
@@ -87,8 +92,8 @@ ${html(value.bio)}</textarea><small id="bio-count" aria-live="polite">${t.remain
     <div class="profile-presets" role="group" aria-label="${t.choose}">
     ${SOCIAL_PRESETS.map(preset => `<button type="button" data-preset="${preset.id}">${socialIcon(preset.id)}${platformName(preset.id)}</button>`).join('')}
     <button type="button" id="add-link" data-preset="custom"><span aria-hidden="true">＋</span>${t.custom}</button></div>
-    <div id="profile-links">${value.socialLinks.map(row).join('')}</div>
-    <div class="profile-actions"><button type="submit">${t.save}</button><a href="/${html(user.handle)}">${t.cancel}</a></div>
+    <div id="profile-links">${value.socialLinks.map((link, index) => row(link, index)).join('')}</div>
+    <div class="profile-actions"><button class="btn btn-primary" type="submit">${t.save}</button><a href="/${html(user.handle)}">${t.cancel}</a></div>
     </form><template id="link-template">${row({ name: '', url: '' })}</template></div>
     <script>(()=>{
       const form=document.querySelector('#profile-form'), links=document.querySelector('#profile-links'), add=document.querySelector('#add-link'), bio=document.querySelector('#bio'), handle=document.querySelector('#handle'), confirm=document.querySelector('#confirm-change'), displayName=document.querySelector('#displayName');
@@ -105,7 +110,7 @@ ${html(value.bio)}</textarea><small id="bio-count" aria-live="polite">${t.remain
       const count=()=>{const remaining=300-[...bio.value.replace(/\\r\\n/g,'\\n')].length;document.querySelector('#remaining').textContent=remaining;bio.setCustomValidity(remaining<0?${JSON.stringify(t.errors.bio)}:'');};
       const handleChange=()=>{const changed=handle.value!==original;document.querySelector('#handle-warning').hidden=!changed;confirm.required=changed;document.querySelector('#new-url').textContent='/'+handle.value;};
       const nameValidity=()=>{const length=[...displayName.value.trim()].length;displayName.setCustomValidity(length<1||length>80?${JSON.stringify(t.errors.displayName)}:'');};
-      handle.addEventListener('input',handleChange);bio.addEventListener('input',count);displayName.addEventListener('input',nameValidity);refresh();count();nameValidity();handleChange();document.querySelector('#profile-error')?.focus();
+      handle.addEventListener('input',handleChange);bio.addEventListener('input',count);displayName.addEventListener('input',nameValidity);refresh();count();nameValidity();handleChange();(document.querySelector('#profile-form [aria-invalid=true]')||document.querySelector('#profile-error'))?.focus();
     })();${unsavedProfileScript}</script>`;
   return shell(t.title, body, primaryNav(lang, { active: 'account', dashboardHref: `/${user.handle}`, languageHref: '/account/profile?lang=' + (lang === 'zh' ? 'en' : 'zh') }), '', lang);
 }

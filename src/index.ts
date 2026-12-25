@@ -59,7 +59,7 @@ import {
 } from './youtube/crystal.js';
 import { fetchYoutubeChannelMetadata, youtubeApiUsage } from './youtube/metadata.js';
 import {
-  brandMark, html, primaryNav, shell,
+  brandMark, html, messagePage, primaryNav, shell,
   type PrimaryNavActive, type ShellNavItem,
 } from './output/pages.js';
 import { youtubeDashboardPage, type YoutubeDashboardPageKind } from './output/youtube.js';
@@ -83,7 +83,7 @@ import { importArchive } from './archive-import.js';
 import { readMethodOffThread, readOffThread, readPoolIdle, readPoolPending, withReadPriority } from './read-pool.js';
 import { stageTimer, watchEventLoop } from './timing.js';
 import { computeTagLean, fetchTagLists, type TagLeanData } from './youtube/taglists.js';
-import { tagLeanSection } from './output/taglean.js';
+import { contentLead, tagLeanSection } from './output/taglean.js';
 import { referencePopulation as buildReferencePopulation, type ReferenceContribution } from './youtube/reference-population.js';
 import { archiveLimitLabel, sweepStaleTakeoutUploads, TakeoutUploads, UploadBusy, UploadNoSpace, UploadNotFound, UploadRejected, UploadTooLarge } from './takeout-upload.js';
 import { DEFAULT_HANDLE, timingSafeEquals, UserRegistry, type MatchableCrystal, type User } from './users.js';
@@ -342,7 +342,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   if (v3.enabled) app.route('/', matchingRoutes(registry, v3, config.publicBaseUrl, services.matchingV3?.compute, (viewer, target, result, lang) => {
     const card = blendCard(viewer, target);
     if (viewer.matchingOptIn && target.matchingOptIn) card.actionToken = registry.issueMatchActionToken(viewer, target.id, card.disclosure.topics);
-    card.topicMatch = { score: result.score, provisional: result.provisional, reasons: result.reasons.map(reason => reason.text), detailsVisible: result.detailsVisible, selected: result.details.map(detail => detail.genre) };
+    card.topicMatch = { score: result.score, provisional: result.provisional, reasons: result.reasons.map(reason => reason.text), detailsVisible: result.detailsVisible, scoped: true,
+      details: result.details.map(detail => ({ genre: detail.genre, score: detail.score, keywords: result.keywords?.[detail.genre] ?? [] })), selected: result.details.map(detail => detail.genre) };
     return candidateCard(card, viewer.handle, lang);
   }));
   const v3DataWith = (user: User, metadata: ReturnType<Repository['youtubeMetadataProcessingCounts']>) => {
@@ -405,10 +406,14 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   const accountStateFor = (user: User, state: AccountPageState = {}): AccountPageState => ({
     extensionVersion: extensionVersion(),
     videoCount: countsFor(registry.repositoryFor(user)).videos,
+    lastImportAt: registry.repositoryFor(user).youtubeImportMark().replace(/^\d+:/, '') || null,
+    lastScan: registry.repositoryFor(user).youtubeProgressImports(1)[0] ?? null,
     ...state,
     v3Processing: v3DataFor(user).processing,
   });
-  const onboardingStateFor = (user: User): GuidedOnboardingState => {
+  // Only the page itself reads coverage: it tells an update of a finished
+  // import from a first import. Redirects and the form need no such wording.
+  const onboardingStateFor = (user: User, page = false): GuidedOnboardingState => {
     const repository = registry.repositoryFor(user);
     return guidedOnboardingState({
       user,
@@ -417,6 +422,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       dimensions: registry.matchingDimensionsFor(user),
       matchingCrystal: registry.matchingCrystalFor(user.handle),
       latestScan: repository.youtubeProgressImports(1)[0] ?? null,
+      imported: page && repository.youtubeHistoryCoverage() !== null,
     });
   };
   const onboardingDestinationFor = (user: User): string =>
@@ -448,6 +454,42 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       active,
       ...(me ? { dashboardHref: `/${me.handle}` } : { exampleHref: `/${DEFAULT_HANDLE}` }),
       languageHref: langToggle(c, lang).href,
+    });
+  }
+
+  // Interrupted forms and sign-ins used to answer with bare text. Statuses are
+  // unchanged; people now get the site, what happened and a way to continue.
+  function problemPage(c: Context, status: 400 | 401 | 403 | 409 | 410 | 413 | 503, input: Parameters<typeof messagePage>[0]) {
+    const lang = langOf(c);
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Robots-Tag', 'noindex');
+    return c.html(shell(input.title, messagePage(input), siteNav(c, lang), '', lang), status);
+  }
+  function loginProblem(c: Context, status: 400 | 503) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '登入沒有完成' : 'Sign-in did not finish',
+      paragraphs: [presentationError(null, langOf(c), 'login'),
+        status === 503
+          ? (zh ? 'Google 登入目前無法使用，通常幾分鐘內會恢復。你的帳號與紀錄都沒有變動。' : 'Google sign-in is unavailable right now and usually returns within minutes. Nothing in your account changed.')
+          : zh ? '常見原因是登入頁停留太久，或在另一個分頁完成。你的帳號與紀錄都沒有變動。' : 'Usually the Google page was open too long, or was finished in another tab. Nothing in your account changed.'],
+      actions: [{ label: zh ? '重新登入' : 'Sign in again', href: '/signup', primary: true }, { label: zh ? '回到首頁' : 'Back to home', href: '/' }],
+    });
+  }
+  function settingsProblem(c: Context, status: 400 | 409, back: string) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '設定沒有儲存' : 'Your settings were not saved',
+      paragraphs: [presentationError(null, langOf(c), 'settings'), zh ? '分享設定維持原狀，沒有公開任何內容。' : 'Your sharing settings are unchanged and nothing was made public.'],
+      actions: [{ label: zh ? '回到上一步' : 'Go back', href: back, primary: true }, { label: zh ? '前往設定' : 'Open Settings', href: '/account' }],
+    });
+  }
+  function profileProblem(c: Context, status: 401 | 403 | 413, reason: string) {
+    const zh = langOf(c) === 'zh';
+    return problemPage(c, status, {
+      title: zh ? '個人檔案沒有儲存' : 'Your profile was not saved',
+      paragraphs: [reason, zh ? '按瀏覽器的「上一頁」可以找回剛才輸入的內容。' : 'Use your browser’s Back button to recover what you typed.'],
+      actions: [{ label: status === 401 ? (zh ? '重新登入' : 'Sign in again') : (zh ? '回到編輯頁' : 'Back to editing'), href: status === 401 ? '/signup' : '/account/profile', primary: true }],
     });
   }
 
@@ -576,11 +618,11 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       || requestedShortForm === 'absolute'
       || requestedShortForm === 'dual'
       ? requestedShortForm : undefined;
-    const data = await cachedDashboardFor(registry, user, range, repository, page === 'overview' ? 'overview' : page === 'insights', staleFor);
+    const data = await cachedDashboardFor(registry, user, range, repository, page === 'overview' ? 'overview' : page === 'insights' || page === 'recap', staleFor);
     timer.mark('dashboard');
     const hasData = counts.watches > 0;
-    const crystalHtml = page === 'insights' && hasData
-      ? shiftsSection({ handle: user.handle, ...await cachedCrystalShiftsFor(registry, user, repository, staleFor) }, lang) : '';
+    const crystalShifts = page === 'insights' && hasData ? await cachedCrystalShiftsFor(registry, user, repository, staleFor) : null;
+    const crystalHtml = crystalShifts ? shiftsSection({ handle: user.handle, ...crystalShifts }, lang) : '';
     timer.mark('crystal');
     let leanings: { tagLean: TagLeanData; contributions: ReferenceContribution[] } | 'unavailable' | undefined;
     if (page === 'insights' && hasData) {
@@ -685,7 +727,11 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       // the figures are still settling.
       processingHtml: hasData || viewerOwns ? v3ProcessingNotice(visibleProcessing, lang, { ownerDetails: viewerOwns }) : '',
       statsProvisional: v3Data.processing.metadata.enabled && v3Data.processing.metadata.videosPendingMetadata > 0,
-      insightsHtml: crystalHtml + leaningsHtml,
+      shiftsHtml: crystalHtml,
+      archiveEmpty: !hasData,
+      insightsHtml: leaningsHtml,
+      shifts: crystalShifts?.shifts,
+      contentLead: leanings && leanings !== 'unavailable' ? contentLead(leanings.tagLean) : undefined,
       popularity,
       v3Html: v3DashboardSection(v3Data.profile, {
         enabled: v3.enabled, currentVersion: matchingV3Version(v3), backfillVideoLimit: v3.backfillVideoLimit,
@@ -695,6 +741,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       showRecent,
       showPrivatePages: showRecent,
       friendshipHtml,
+      joinHref: me ? undefined : '/signup',
       blendHref: !viewerOwns && (user.dashboardPublic || mutualFriends(me, user))
         ? `/blend/${user.handle}?range=${range}&lang=${lang}` : undefined,
       dashboardPrivate: !user.dashboardPublic,
@@ -812,24 +859,24 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       });
       return c.redirect(url);
     } catch (error) {
-      return c.text(presentationError(error, langOf(c), 'login'), 503);
+      return loginProblem(c, 503);
     }
   });
 
   app.get('/auth/google/callback', async (c) => {
     const code = c.req.query('code');
     const state = c.req.query('state');
-    if (!state) return c.text(presentationError(null, langOf(c), 'login'), 400);
+    if (!state) return loginProblem(c, 400);
     const browserState = getCookie(c, loginStateCookie(state)) ?? '';
     deleteCookie(c, loginStateCookie(state), { path: '/auth/google', httpOnly: true, sameSite: 'Lax', secure: secureCookies });
     if (!browserState || !timingSafeEquals(browserState, state)) {
-      return c.text(presentationError(null, langOf(c), 'login'), 400);
+      return loginProblem(c, 400);
     }
     // Cancellation consumes only this browser's transaction. Other tabs keep
     // their independent short-lived cookies and can complete normally.
     if (c.req.query('error') || !code) {
       registry.consumeLoginState(state);
-      return c.req.query('error') ? c.redirect('/signup') : c.text(presentationError(null, langOf(c), 'login'), 400);
+      return c.req.query('error') ? c.redirect('/signup') : loginProblem(c, 400);
     }
     try {
       const identity = await completeGoogleLogin(registry, code, state);
@@ -848,7 +895,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       });
       return c.redirect('/signup');
     } catch (error) {
-      return c.text(presentationError(error, langOf(c), 'login'), 400);
+      return loginProblem(c, 400);
     }
   });
 
@@ -867,8 +914,14 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const pendingToken = getCookie(c, 'urtube_signup') ?? '';
     const pending = registry.pendingSignup(pendingToken);
     if (!pending) return c.html(signupStartPage('', lang), 403);
-    const pageInput = { email: pending.email, suggestedHandle: suggestedHandle(pending.email) };
     const form = await c.req.parseBody();
+    // Preserve the visible signup fields on validation errors. Never echo the claim key.
+    const pageInput = {
+      email: pending.email, suggestedHandle: suggestedHandle(pending.email),
+      handle: typeof form.handle === 'string' ? form.handle : undefined,
+      displayName: typeof form.displayName === 'string' ? form.displayName : undefined,
+      claimHandle: typeof form.claimHandle === 'string' ? form.claimHandle : undefined,
+    };
     const finish = (user: User) => {
       registry.consumePendingSignup(pendingToken);
       deleteCookie(c, 'urtube_signup', { path: '/' });
@@ -900,13 +953,13 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     }
     const handle = String(form.handle ?? '').trim().toLocaleLowerCase('en-US');
     const displayName = String(form.displayName ?? '').trim().slice(0, 80);
-    if (!displayName) return c.html(signupCompletePage(pageInput, t.errNameRequired, lang), 400);
+    if (!displayName) return c.html(signupCompletePage(pageInput, t.errNameRequired, lang, 'displayName'), 400);
     try {
       if (registry.userByGoogleSub(pending.sub)) {
         return c.html(signupStartPage(t.errGoogleTaken, lang), 409);
       }
       if (!registry.handleAvailable(handle)) {
-        return c.html(signupCompletePage(pageInput, t.errHandleTaken(handle), lang), 409);
+        return c.html(signupCompletePage(pageInput, t.errHandleTaken(handle), lang, 'handle'), 409);
       }
       const created = registry.createUser(handle, displayName, {
         googleSub: pending.sub, googleEmail: pending.email, avatarUrl: pending.avatarUrl ?? undefined,
@@ -916,7 +969,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       c.header('Cache-Control', 'no-store');
       return c.redirect('/onboarding');
     } catch (error) {
-      return c.html(signupCompletePage(pageInput, presentationError(error, lang, 'signup'), lang), 400);
+      return c.html(signupCompletePage(pageInput, presentationError(error, lang, 'signup'), lang, 'handle'), 400);
     }
   });
 
@@ -925,20 +978,20 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     if (!me) return c.redirect('/auth/google?next=%2Fonboarding');
     c.header('Cache-Control', 'no-store');
     c.header('X-Robots-Tag', 'noindex');
-    return c.html(guidedOnboardingPage(me, onboardingStateFor(me), langOf(c), v3DataFor(me).processing));
+    return c.html(guidedOnboardingPage(me, onboardingStateFor(me, true), langOf(c), v3DataFor(me).processing));
   });
 
   app.post('/onboarding/finish', async (c) => {
     const me = sessionUser(c);
     if (!me) return c.redirect('/auth/google?next=%2Fonboarding');
     if (onboardingStateFor(me).step !== 'consent') {
-      return c.text(presentationError(null, langOf(c), 'settings'), 409);
+      return settingsProblem(c, 409, '/onboarding');
     }
     const form = await c.req.parseBody();
     if (form.preferencesSubmitted !== '1'
       || (form.matchingOptIn !== undefined && form.matchingOptIn !== '1')
       || (form.dashboardPublic !== undefined && form.dashboardPublic !== '1')) {
-      return c.text(presentationError(null, langOf(c), 'settings'), 400);
+      return settingsProblem(c, 400, '/onboarding');
     }
     try {
       const updated = registry.completeOnboarding(
@@ -946,7 +999,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       );
       return c.redirect(updated.matchingOptIn ? '/matches' : `/${updated.handle}`);
     } catch {
-      return c.text(presentationError(null, langOf(c), 'settings'), 400);
+      return settingsProblem(c, 400, '/onboarding');
     }
   });
 
@@ -1007,7 +1060,9 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     app.post(path, c => {
       if (!sessionUser(c)) return c.redirect('/signup');
       c.header('Cache-Control', 'no-store');
-      return c.text(langOf(c) === 'zh' ? '這個操作已無法使用，請返回設定頁。' : 'This action is no longer available. Return to Settings.', 410);
+      return problemPage(c, 410, langOf(c) === 'zh'
+        ? { title: '這個操作已經停用', paragraphs: ['這個操作已無法使用，請返回設定頁。'], actions: [{ label: '回到設定', href: '/account', primary: true }] }
+        : { title: 'This action was retired', paragraphs: ['This action is no longer available. Return to Settings.'], actions: [{ label: 'Back to Settings', href: '/account', primary: true }] });
     });
   }
 
@@ -1017,6 +1072,8 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const lang = langOf(c);
     const processing = (await pooledV3DataFor(me)).processing;
     const provisional = !['done', 'disabled'].includes(processing.state);
+    // One person, one number: requests show the score computed for the directory.
+    const scores = new Map<number, ActionableMatchingCandidateCard['topicMatch']>();
     const respond = (
       state: Parameters<typeof matchesPage>[2],
       status: 200 | 403 = 200,
@@ -1034,7 +1091,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
         langToggle(c, lang).href,
         v3.enabled ? { admin: v3.adminHandles.includes(me.storageName), invitations: `<div class="mt-grid">${registry.listUsers()
           .filter(target => target.matchingOptIn && registry.matchingRelationshipFor(me, target.id).status === 'incoming')
-          .map(target => candidateCard(blendCard(me, target), me.handle, lang)).join('')}</div>` } : undefined,
+          .map(target => { const card = blendCard(me, target); card.topicMatch = scores.get(target.id); card.actionToken = me.matchingOptIn ? registry.issueMatchActionToken(me, target.id, card.disclosure.topics) : undefined; return candidateCard(card, me.handle, lang); }).join('')}</div>` } : undefined,
         v3ProcessingNotice(processing, lang, { ownerDetails: true, alwaysShow: true }),
       ), v3.enabled && status === 403 ? 200 : status);
     };
@@ -1093,6 +1150,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       }
       return true;
     });
+    for (const card of cards) scores.set(card.candidateUserId, card.topicMatch);
     if (v3.enabled) cards.sort((a, b) => compareMatchRank(a.topicMatch ?? { provisional: true, score: null }, b.topicMatch ?? { provisional: true, score: null }));
     if (!cards.length) return respond({ kind: 'empty' }, 200, recommendations);
     const batch = matchingCandidateBatch(cards, Number(c.req.query('page') ?? 1));
@@ -1345,7 +1403,12 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   const matchingActionError = (c: Context) => {
     c.header('Cache-Control', 'no-store');
     c.header('X-Robots-Tag', 'noindex');
-    return c.text(messages(langOf(c)).matchesActionInvalid, 400);
+    const lang = langOf(c);
+    return problemPage(c, 400, {
+      title: lang === 'zh' ? '這個邀請操作沒有完成' : 'That friend request action did not go through',
+      paragraphs: [messages(lang).matchesActionInvalid],
+      actions: [{ label: lang === 'zh' ? '回到配對，重新操作' : 'Back to Matches to try again', href: '/matches', primary: true }],
+    });
   };
 
   const comparisonAfterAction = (c: Context, me: User, actionToken: unknown, returnTo?: unknown) => {
@@ -1418,17 +1481,17 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   app.post('/account/profile', async (c) => {
     c.header('Cache-Control', 'no-store');
     const me = sessionUser(c);
-    if (!me) return c.text(langOf(c) === 'zh' ? '請重新登入後再試。' : 'Please sign in again and retry.', 401);
+    if (!me) return profileProblem(c, 401, langOf(c) === 'zh' ? '請重新登入後再試。' : 'Please sign in again and retry.');
     const lang = langOf(c), t = profileMessages(lang);
     if (c.req.header('sec-fetch-site') === 'cross-site' ||
         (c.req.header('origin') && c.req.header('origin') !== new URL(config.publicBaseUrl).origin)) {
-      return c.text(t.errors.csrf, 403);
+      return profileProblem(c, 403, t.errors.csrf);
     }
     // Bound input before parsing to avoid unbounded form uploads.
     const raw = await c.req.text();
-    if (Buffer.byteLength(raw) > 100_000) return c.text(t.errors.failed, 413);
+    if (Buffer.byteLength(raw) > 100_000) return profileProblem(c, 413, t.errors.failed);
     const form = new URLSearchParams(raw);
-    if (form.get('csrf') !== profileCsrf(c)) return c.text(t.errors.csrf, 403);
+    if (form.get('csrf') !== profileCsrf(c)) return profileProblem(c, 403, t.errors.csrf);
     const names = form.getAll('linkName'), urls = form.getAll('linkUrl'), platforms = form.getAll('linkPlatform');
     const value: ProfileInput = {
       displayName: form.get('displayName') ?? '', handle: form.get('handle') ?? '',
@@ -1668,17 +1731,19 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   app.get('/privacy', (c) => {
     const lang = langOf(c);
     const t = messages(lang);
-    const sections = t.privacySections.map(([heading, para]) =>
-      `<h2 style="font-size:16px;margin:26px 0 8px">${heading}</h2><p style="color:var(--ink-2);line-height:1.7;margin:0">${para}</p>`
-    ).join('');
-    const body = `<section class="privacy-page" style="margin:6vh auto 0;max-width:720px">
-      <div class="eyebrow">${t.privacyLink}</div>
-      <h1 style="letter-spacing:-.03em;margin:8px 0 14px">${t.privacyTitle}</h1>
-      <p style="color:var(--ink-2)">${t.privacyIntro}</p>
-      ${sections}
-    </section>`;
+    const sections = t.privacySections.map(([heading, para], index) =>
+      `<section id="privacy-${index + 1}"><h2>${heading}</h2><p>${para}</p></section>`).join('');
+    const toc = t.privacySections.map(([heading], index) => `<li><a href="#privacy-${index + 1}">${heading}</a></li>`).join('');
+    const body = `<div class="privacy-page"><header><h1>${t.privacyTitle}</h1><p>${t.privacyIntro}</p></header>
+      <nav aria-label="${lang === 'zh' ? '本頁內容' : 'On this page'}"><strong>${lang === 'zh' ? '本頁內容' : 'On this page'}</strong><ol>${toc}</ol></nav>
+      <div class="privacy-text">${sections}</div></div>`;
     // Links inside the policy text get at least a 24px tall target.
-    return c.html(shell(t.privacyTitle, body, siteNav(c, lang), '.privacy-page p a{padding-block:5px}', lang, '/privacy'));
+    return c.html(shell(t.privacyTitle, body, siteNav(c, lang), `.privacy-page p a{padding-block:5px}
+      .privacy-page{margin:18px auto 0;max-width:1000px}.privacy-page header{max-width:720px}.privacy-page h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}.privacy-page .ob-revision{color:var(--muted);font-size:13px;line-height:1.7}.privacy-page .ob-privacy-summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:16px;line-height:1.7;margin:18px 0;padding:14px 18px 14px 36px}.privacy-page p{color:var(--ink-2);font-size:16px;line-height:1.8;margin:0}
+      .privacy-text section{border-top:1px solid var(--line);padding:22px 0;scroll-margin-top:12px}.privacy-text h2{font-size:19px;letter-spacing:-.01em;margin:0 0 8px}
+      .privacy-page nav{border:1px solid var(--line);border-radius:12px;margin:26px 0 20px;padding:12px 18px}.privacy-page nav strong{font-size:14px}.privacy-page nav ol{columns:2;column-gap:28px;list-style:none;margin:4px 0 0;padding:0}.privacy-page nav a{color:var(--ink-2);display:flex;align-items:center;font-size:14px;min-height:44px;text-decoration:none}.privacy-page nav a:hover{color:var(--ink);text-decoration:underline}
+      @media(min-width:960px){.privacy-page{display:grid;gap:0 56px;grid-template-columns:minmax(0,1fr) 230px}.privacy-page header{grid-column:1/-1;margin-bottom:28px}.privacy-page nav{align-self:start;grid-column:2;grid-row:2;margin:0;max-height:calc(100vh - 32px);overflow:auto;position:sticky;top:16px}.privacy-page nav ol{columns:1}.privacy-page nav a{min-height:36px}.privacy-text{grid-column:1;grid-row:2}}
+      @media(max-width:480px){.privacy-page nav ol{columns:1}}`, lang, '/privacy'));
   });
 
   app.get('/robots.txt', (c) => {
@@ -1750,10 +1815,10 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const a = registry.userByHandle(aHandle);
     const b = registry.userByHandle(bHandle);
     if (!a || !b || a.handle === b.handle) {
-      const body = `<section style="margin:16vh auto 10vh;max-width:560px;text-align:center">
-        <h1 style="letter-spacing:-.03em;margin:0 0 10px">/compare</h1>
-        <p style="color:var(--ink-2)"><code>/compare?a=&lt;handle&gt;&amp;b=&lt;handle&gt;</code></p>
-      </section>`;
+      const zh = lang === 'zh';
+      const body = messagePage({ title: zh ? '選兩個人來比較' : 'Pick two people to compare',
+        paragraphs: [zh ? '這個連結少了其中一位成員。從配對頁選一個人，就能看到你們的合拍分析。' : 'This link is missing one of the two members. Pick someone in Matches to see how you match.'],
+        actions: [{ label: zh ? '從配對頁選人' : 'Choose from Matches', href: '/matches', primary: true }, { label: messages(lang).navHome, href: '/' }] });
       return c.html(shell('compare', body, siteNav(c, lang), '', lang, '/compare'), 400);
     }
     const me = sessionUser(c);
@@ -1771,7 +1836,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     c.header('Cache-Control', 'no-cache');
     // Keyed compare links must not get indexed if they leak to a crawler.
     if (!a.dashboardPublic || !b.dashboardPublic) c.header('X-Robots-Tag', 'noindex');
-    return c.html(comparePage(comparison, `/${a.handle}`, lang, siteNav(c, lang)));
+    return c.html(comparePage(comparison, `/${a.handle}`, lang, siteNav(c, lang), Boolean(me)));
   });
 
   app.get('/u/:handle/summary.json', async (c) => {
@@ -1934,11 +1999,16 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
   function notFoundPage(c: Context) {
     const lang = langOf(c);
     const t = messages(lang);
-    const body = `<section style="margin:16vh auto 10vh;max-width:520px;text-align:center">
-      <h1 style="font-size:72px;letter-spacing:-.05em;line-height:1;margin:0 0 12px">404</h1>
-      <p style="color:var(--ink-2)">${t.notFoundPara}</p>
-      <p style="margin-top:26px"><a href="/" style="align-items:center;background:var(--accent);border-radius:999px;color:#fff;display:inline-flex;font-size:14px;font-weight:700;min-height:44px;padding:11px 20px;text-decoration:none">${t.navHome}</a></p>
-    </section>`;
+    const me = sessionUser(c), zh = lang === 'zh';
+    const body = messagePage({
+      eyebrow: '404', title: zh ? '找不到這個頁面' : 'We could not find that page',
+      // The same words for a missing and a private page: saying which one it
+      // is would confirm that a private account exists.
+      paragraphs: [t.notFoundPara, zh ? '網址可能打錯了、ID 已經更改，或這個頁面沒有公開。' : 'The address may be mistyped, the user ID may have changed, or the page is not public.'],
+      actions: me
+        ? [{ label: zh ? '回到我的儀表板' : 'Back to your dashboard', href: `/${me.handle}`, primary: true }, { label: t.navHome, href: '/' }]
+        : [{ label: t.navHome, href: '/', primary: true }, { label: t.navSignup, href: '/signup' }],
+    });
     return c.html(shell(t.notFoundTitle, body, siteNav(c, lang), '', lang), 404);
   }
 

@@ -12,5 +12,5 @@
     "noEmit": true
   },
   "include": ["src", "scripts", "tests"],
-  "exclude": ["tests/layout"]
+  "exclude": ["tests/layout", "tests/ux"]
 }

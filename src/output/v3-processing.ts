@@ -4,15 +4,15 @@ import { html } from './pages.js';
 import { processingMonitor } from './processing-monitor.js';
 
 export const v3ProcessingStyles = `
-.yt-v3-processing{background:rgba(250,178,25,.07);border:1px solid rgba(250,178,25,.28);border-radius:12px;margin:0 0 18px;padding:14px 16px}
+.yt-v3-processing{background:var(--raised);border:1px solid var(--line);border-radius:12px;margin:0 0 18px;padding:14px 16px}
 .yt-v3-processing header{align-items:baseline;display:flex;flex-wrap:wrap;gap:6px 14px}
-.yt-v3-processing strong{color:var(--ink);font-size:14px}.yt-v3-processing header span{color:var(--muted);font-size:12px}
-.yt-v3-processing p{color:var(--ink-2);font-size:13px;line-height:1.55;margin:8px 0 0}
-.yt-v3-processing progress{accent-color:#e7ae35;display:block;height:6px;margin-top:8px;width:100%}
-.yt-monitor-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.yt-monitor-controls button{background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;color:var(--ink);cursor:pointer;font:inherit;padding:8px 12px;min-height:44px}.yt-monitor-controls span{color:var(--muted);font-size:12px}.yt-monitor-genres{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2fr);gap:6px 14px;font-size:13px}.yt-monitor-genres dd{margin:0;color:var(--ink-2)}.yt-monitor-error{overflow-wrap:anywhere}.yt-processing-monitor details{margin-top:12px}.yt-processing-monitor summary{cursor:pointer;font-size:13px}
-[data-processing-live] [data-v3-static]{display:none}.yt-pipeline-stage{border-top:1px solid var(--line);padding:8px 0;min-width:0}.yt-pipeline-stage h3{font-size:14px;margin:0}.yt-pipeline-stage p{font-size:12px}.yt-pipeline-stage progress{height:5px;margin-top:5px}.yt-pipeline-stage p{margin:4px 0 0}.yt-pipeline-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.yt-pipeline-heading h3{font-size:13px}.yt-pipeline-heading span{font-size:12px;color:var(--muted)}.yt-processing-monitor [data-monitor-content]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}.yt-monitor-details{grid-column:1/-1}.yt-monitor-controls{margin-top:4px}.yt-monitor-details h3{font-size:13px}@media(max-width:900px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:minmax(0,1fr)}}
+.yt-v3-processing strong{color:var(--ink);font-size:14px}.yt-v3-processing header span{color:var(--muted);font-size:13px}
+.yt-v3-processing p{color:var(--ink-2);font-size:14px;line-height:1.55;margin:8px 0 0}
+.yt-v3-processing progress{accent-color:var(--data);display:block;height:6px;margin-top:8px;width:100%}
+.yt-monitor-controls{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:12px}.yt-monitor-controls button{background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;color:var(--ink);cursor:pointer;font:inherit;padding:8px 12px;min-height:44px}.yt-monitor-controls span{color:var(--muted);font-size:13px}.yt-monitor-genres{display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,2fr);gap:6px 14px;font-size:14px}.yt-monitor-genres dd{margin:0;color:var(--ink-2)}.yt-monitor-error{overflow-wrap:anywhere}.yt-processing-monitor details{margin-top:12px}.yt-processing-monitor summary{cursor:pointer;font-size:14px}
+[data-processing-live] [data-v3-static]{display:none}.yt-pipeline-stage{border-top:1px solid var(--line);padding:8px 0;min-width:0}.yt-pipeline-stage h3{font-size:14px;margin:0}.yt-pipeline-stage p{font-size:13px}.yt-pipeline-stage progress{height:5px;margin-top:5px}.yt-pipeline-stage p{margin:4px 0 0}.yt-pipeline-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.yt-pipeline-heading h3{font-size:14px}.yt-pipeline-heading span{font-size:13px;color:var(--muted)}.yt-processing-monitor [data-monitor-content]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:20px}.yt-monitor-details{grid-column:1/-1}.yt-monitor-controls{margin-top:4px}.yt-monitor-details h3{font-size:14px}@media(max-width:900px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:520px){.yt-processing-monitor [data-monitor-content]{grid-template-columns:minmax(0,1fr)}}
 .yt-v3-processing a{color:var(--ink);font-weight:600}
-.yt-v3-processing .yt-v3-summary{color:var(--ink);font-size:14px}.yt-v3-more{margin-top:6px}.yt-v3-more>summary{color:var(--ink-2);cursor:pointer;font-size:13px;width:fit-content}
+.yt-v3-processing .yt-v3-summary{color:var(--ink);font-size:14px}.yt-v3-more{margin-top:6px}.yt-v3-more>summary{color:var(--ink-2);cursor:pointer;font-size:14px;width:fit-content}
 `;
 
 export interface V3ProcessingNoticeOptions {
@@ -84,8 +84,15 @@ export function v3ProcessingNotice(status: V3ProcessingStatus | undefined, lang:
     ? `<progress aria-label="${zh ? '目前分析階段' : 'Current analysis phase'}" max="${p.total}" value="${Math.max(0, Math.min(p.total, p.processed))}"></progress>` : '';
   const link = options.ownerDetails && options.dashboardHref ? `<p><a href="${html(options.dashboardHref)}">${zh ? '查看分析' : 'View analysis'}</a></p>` : '';
   const facts = `${details.slice(0, fixedDetails).map(text => `<p data-v3-static>${text}</p>`).join('')}<div data-v3-snapshot>${details.slice(fixedDetails).map(text => `<p>${text}</p>`).join('')}${meter}</div>${options.ownerDetails ? processingMonitor(lang) : ''}`;
-  const body = problem
-    ? `<p class="yt-v3-summary">${summary}</p><details class="yt-v3-more"><summary>${zh ? '處理細節' : 'Processing details'}</summary>${facts}</details>`
+  // Six progress bars are diagnostics. The owner first reads whether to wait
+  // or act; the stages stay one tap away.
+  const waiting = m.videos === 0
+    ? (zh ? '還沒有可以分析的紀錄。匯入後會自動開始分析。' : 'There is no history to analyze yet. Analysis starts on its own after an import.')
+    : zh ? '已匯入的紀錄現在就能看，分析完成後會自動補上。可以先離開這個頁面。'
+    : 'Imported history is ready to explore now; analysis fills in on its own. You can leave this page.';
+  const collapse = problem || (Boolean(options.ownerDetails) && !['done', 'disabled'].includes(status.state));
+  const body = collapse
+    ? `<p class="yt-v3-summary">${problem ? summary : waiting}</p><details class="yt-v3-more"><summary>${zh ? '處理細節' : 'Processing details'}</summary>${facts}</details>`
     : facts;
   return `<aside class="yt-v3-processing" role="status" aria-live="polite" data-v3-processing="${status.state}"${options.ownerDetails ? ' data-processing-loading="true"' : ''}><header><strong>${zh ? '資料處理狀態' : 'Data processing status'}</strong><span data-v3-state-label>${label}</span></header>${body}${link}</aside>`;
 }

@@ -32,7 +32,15 @@ test('both overview timelines follow selected ranges even with no watches', () =
       const now = new Date('2026-09-06T04:00:00Z');
       const data = repository.youtubeDashboard(range, now);
       assert.deepEqual(data.channelRace.frames.map(f => f.period), data.topicTrend.map(f => f.month));
-      const $ = load(youtubeDashboardPage('Synthetic', data, 'duration', { lang: 'zh', page: 'overview' }));
+      if (range === 'all') {
+        const $ = load(youtubeDashboardPage('Synthetic', data, 'duration', { lang: 'zh', page: 'overview' }));
+        // Nothing imported at all: one message instead of idle timelines.
+        assert.equal($('.yt-chase-timeline').length, 0);
+        assert.match($('.yt-private-note').text(), /還沒有觀看紀錄/);
+        continue;
+      }
+      // Both races live on Insights; earlier history can still feed them.
+      const $ = load(youtubeDashboardPage('Synthetic', { ...data, stats: { ...data.stats, watchEvents: 1 } }, 'duration', { lang: 'zh', page: 'insights' }));
       const timelines = $('.yt-chase-timeline');
       assert.equal(timelines.length, 2);
       assert.equal(timelines.eq(0).text(), timelines.eq(1).text());

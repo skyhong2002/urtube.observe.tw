@@ -63,6 +63,7 @@ test('one matching workspace keeps directory actions and compact topic cards wit
     assert.ok(!JSON.stringify(body).includes('private-detail-tag'));
     const card = load(candidate.memberHtml);
     assert.equal(card('.mt-person-link').attr('href'), '/integrate-bob');
+    assert.equal(card('[data-friendship-tools] button').text(), '加好友');
     assert.equal(card('h2').text(), bob.displayName);
     assert.equal(card('script').length, 0);
     assert.equal(card('.mv-topic-score, .mv-reasons, .mt-icebreaker').length, 0);
@@ -76,6 +77,7 @@ test('one matching workspace keeps directory actions and compact topic cards wit
     registry.setDashboardPublic(alice.handle, true);
     const bobHeaders = { cookie: `urtube_session=${f.bobSession}` };
     const inbox = load(await (await app.request('/matches?view=invites&lang=zh', { headers: bobHeaders })).text());
+    assert.equal(inbox('#mv-count').text(), '1');
     assert.equal(inbox('#mv-invitations form[action="/matches/respond"]').length, 1, 'public senders stay actionable');
     const requestToken = inbox('#mv-invitations [name=requestToken]').attr('value')!;
     const accept = await app.request('/matches/respond', { method: 'POST', headers: { ...bobHeaders, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ requestToken, response: 'accept', returnTo: '/matches' }) });

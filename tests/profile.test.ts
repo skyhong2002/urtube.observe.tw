@@ -101,7 +101,7 @@ test('stored profile text is escaped; public profile does not grant editing or r
     assert.equal((await app.request('/account/profile')).status, 302);
     const session = registry.createSession(user);
     const editor = await (await app.request('/account/profile?lang=zh', {headers: {cookie: `urtube_session=${session}`}})).text();
-    assert.match(editor, /編輯個人檔案/); assert.match(editor, /剩餘字數/);
+    assert.match(editor, /編輯個人檔案/); assert.match(editor, /還可以輸入的字數（上限 300）/);
     assert.match(editor, /&lt;script&gt;/);
   } finally { registry.close(); }
 });

@@ -42,7 +42,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     reassure: '免費 · Google 登入 · 新帳號預設私人、不開放探索',
     prepMethods: '兩種方式怎麼選 →',
     steps: [
-      ['使用 Google 登入', '只取得名稱、Email 與頭像，不會存取你的 YouTube 帳號。'],
+      ['使用 Google 登入', '登入只取得名稱、Email 與頭像，匯入前不會讀取紀錄。'],
       ['選擇匯入方式', '桌機 Chrome 擴充功能持續同步，或上傳 Google Takeout 補齊舊紀錄。'],
       ['預覽，再決定分享', '先看自己的回顧。匯入與預覽都不會公開，分享由你開啟。'],
     ],
@@ -91,13 +91,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
       channel: { label: '合成範例：頻道頁示意', subscribers: '≈ 25,000 位訂閱者', stats: [['3', '觀看成員'], ['64', '觀看次數'], ['15.4h', '估計時數']], list: '成員最常看的影片', videos: [['一段旋律，三種編曲 Vol. 4', '3.2h · 13 次'], ['一段旋律，三種編曲 Vol. 3', '3.1h · 13 次'], ['一段旋律，三種編曲 Vol. 2', '3.1h · 13 次']] },
       matching: { label: '合成範例：配對頁示意', you: '你', them: '對方', score: '合拍度', stats: [['觀看次數', '380', '325'], ['估計時數', '92', '78']], list: '共同頻道', listHours: '時數：Alex · Mia', tags: ['音樂', '學習'] },
     },
-    useKicker: '可以怎麼用',
-    useTitle: '看懂自己，也找到共同點。',
-    uses: [
-      ['回顧', '最近，又迷上了什麼？', '從觀看時間、常看頻道與興趣主題，回顧注意力去了哪裡。'],
-      ['探索', '大家都在看哪個頻道？', '依觀看時間與次數探索公開成員的熱門頻道，發現新的創作者。'],
-      ['連結', '原來，我們都喜歡。', '開啟好友探索後，從共同主題認識彼此；隨時可以關閉。'],
-    ],
     startKicker: '開始建立',
     startTitle: '讓看過的日常，有個屬於你的地方。',
     faqTitle: '常見問題',
@@ -118,7 +111,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     reassure: 'Free · Sign in with Google · New accounts start private with discovery off',
     prepMethods: 'Which method to choose →',
     steps: [
-      ['Sign in with Google', 'We receive only your name, email and picture, never access to your YouTube account.'],
+      ['Sign in with Google', 'Signing in shares your name, email and picture. History is read only when you import it.'],
       ['Choose how to import', 'Sync with the desktop Chrome extension, or upload a Google Takeout archive for older history.'],
       ['Preview, then decide', 'Explore your own recap first. Importing and previewing never publish anything.'],
     ],
@@ -127,7 +120,7 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     sampleNote: 'Synthetic example: names, channels and numbers are made up.',
     publicLink: 'See a real public member dashboard ↗',
     publicAria: 'View a public member’s dashboard: Sky Hong’s public page (real public data, not the synthetic sample above)',
-    sample: { range: 'Last 90 days', hours: 'hours watched', videos: 'videos', channels: 'channels', top: 'Top channels', topics: 'Interests', tags: ['Cooking', 'Design', 'Travel', 'Music', 'Science'], label: 'Synthetic sample dashboard', device: 'Dashboard', weekly: 'Hours per week', weeklyStart: '11 weeks ago', weeklyEnd: 'This week', weeklyAria: (values: number[]) => `Bar chart of hours watched per week, synthetic sample, from 11 weeks ago to this week: ${values.join(', ')} hours; lowest ${Math.min(...values)}, highest ${Math.max(...values)}` },
+    sample: { range: 'Last 90 days', hours: 'hours', videos: 'videos', channels: 'channels', top: 'Top channels', topics: 'Interests', tags: ['Cooking', 'Design', 'Travel', 'Music', 'Science'], label: 'Synthetic sample dashboard', device: 'Dashboard', weekly: 'Hours per week', weeklyStart: '11 weeks ago', weeklyEnd: 'This week', weeklyAria: (values: number[]) => `Bar chart of hours watched per week, synthetic sample, from 11 weeks ago to this week: ${values.join(', ')} hours; lowest ${Math.min(...values)}, highest ${Math.max(...values)}` },
     communityKicker: 'Community · 90 days',
     communityTitle: 'What are people watching?',
     scope: 'Imported records from the last 90 days · Public dashboard members only · Listed once 3+ members watched · Viewing time is estimated',
@@ -167,13 +160,6 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
       channel: { label: 'Synthetic sample: channel page preview', subscribers: '≈ 25,000 subscribers', stats: [['3', 'members'], ['64', 'views'], ['15.4h', 'est. hours']], list: 'Members’ most-watched videos', videos: [['One melody, three arrangements Vol. 4', '3.2h · 13 views'], ['One melody, three arrangements Vol. 3', '3.1h · 13 views'], ['One melody, three arrangements Vol. 2', '3.1h · 13 views']] },
       matching: { label: 'Synthetic sample: matching page preview', you: 'You', them: 'Them', score: 'match', stats: [['Views', '380', '325'], ['Est. hours', '92', '78']], list: 'Shared channels', listHours: 'Hours: Alex · Mia', tags: ['Music', 'Learning'] },
     },
-    useKicker: 'What you can do',
-    useTitle: 'Understand yourself. Find common ground.',
-    uses: [
-      ['Revisit', 'What are you into lately?', 'Viewing time, favorite channels and interest topics show where your attention went.'],
-      ['Explore', 'Which creators are people watching?', 'Browse public members’ popular channels by time and views and discover new creators.'],
-      ['Connect', 'Something we both love.', 'Turn on friend discovery to meet people through shared topics. Turn it off anytime.'],
-    ],
     startKicker: 'Get started',
     startTitle: 'Give your watch history a home.',
     faqTitle: 'Questions',
@@ -224,13 +210,20 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   const stale = stats.status !== 'ready' || !Number.isFinite(generatedMs) || now - generatedMs > COMMUNITY_STALE_MS;
   const staleBadge = `<span class="lp-stale-badge">${copy.stale}</span>`;
   const staleNote = stale && stats.status === 'ready' ? `<p class="lp-stale" role="status">${staleBadge} ${copy.staleNote}</p>` : '';
+  // The rankings come first; where the numbers come from follows them, unless
+  // they are out of date, which readers need to know before reading on.
+  // The two rankings overlap heavily, so scripts show one at a time.
+  // No public channels yet: one sentence, not two empty shelves.
+  const quiet = stats.status === 'ready' && !stats.topDurationChannels?.length && !stats.topWatchedChannels?.length;
+  const shelfToggle = (stats.topDurationChannels?.length && stats.topWatchedChannels?.length) ? `<div class="seg lp-shelf-toggle" role="group" aria-label="${zh ? '排行方式' : 'Rank by'}" data-shelf-toggle hidden><button type="button" aria-pressed="true">${zh ? '依觀看時間' : 'By viewing time'}</button><button type="button" aria-pressed="false">${zh ? '依觀看次數' : 'By watch count'}</button></div><script>addEventListener('DOMContentLoaded',()=>{const bar=document.querySelector('[data-shelf-toggle]'),buttons=[...bar.children],shelves=[...document.querySelectorAll('#community .lp-native-shelf')];if(shelves.length<2)return;const show=index=>{shelves.forEach((shelf,at)=>{shelf.hidden=at!==index});buttons.forEach((button,at)=>button.setAttribute('aria-pressed',String(at===index)));dispatchEvent(new Event('resize'))};bar.hidden=false;buttons.forEach((button,index)=>button.addEventListener('click',()=>show(index)));show(0)})</script>` : '';
+  const provenance = `<p class="lp-updated">${copy.updated(generatedAt)}</p>${recentImports}${staleNote}<p class="lp-coverage">${copy.coverage}</p>`;
   return `<style>
   .lp{position:relative}
   .lp h1,.lp h2,.lp h3{margin:0}.lp p{color:var(--ink-2);line-height:1.7}
-  .lp-kicker{color:var(--muted);font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase}.lp-kicker:lang(zh){font-family:inherit;font-size:13px;letter-spacing:.06em;text-transform:none}
+  .lp-kicker{color:var(--muted);font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.1em;text-transform:uppercase}.lp-kicker:lang(zh){font-family:inherit;font-size:14px;letter-spacing:.06em;text-transform:none}
   .lp h2{font-size:clamp(26px,3.2vw,38px);font-weight:680;letter-spacing:-.035em;line-height:1.3;margin-top:10px}
   .lp-section{border-top:1px solid var(--line);margin-top:72px;padding-top:56px}.lp [id]{scroll-margin-top:96px}
-  .lp-section-note{font-size:13px;margin:10px 0 0}
+  .lp-section-note{font-size:14px;margin:10px 0 0}
   .lp-hero{padding:22px 0 0}.lp-hero-grid{align-items:center;display:grid;gap:56px;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr)}.lp-title-block{min-width:0}
   .lp-title-block>.lp-kicker{align-items:center;display:flex;gap:10px}.lp-title-block>.lp-kicker::before{background:var(--accent-text);content:"";height:2px;width:22px}
   .lp h1{font-size:clamp(32px,4.1vw,54px);font-weight:720;letter-spacing:-.045em;line-height:1.25;margin-top:18px}.lp-title-accent{color:var(--accent-text)}
@@ -240,40 +233,42 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   .lp-primary{background:var(--accent);border:1px solid var(--accent);color:#fff}.lp-actions a.lp-primary:hover{background:#b02f2f}
   .lp-secondary{border:1px solid var(--line-strong);color:var(--ink)}.lp-actions a.lp-secondary:hover{border-color:var(--ink-2)}
   .lp-actions .lp-disabled{background:var(--raised);border-color:var(--line-strong);color:var(--ink-2);cursor:not-allowed}
-  .lp-reassure,.lp-closed-note{font-size:13px;margin:14px 0 0}
+  .lp-reassure,.lp-closed-note{font-size:14px;margin:14px 0 0}
   .lp-prep{border-left:2px solid var(--line-strong);margin:16px 0 0;max-width:540px;padding-left:12px}.lp .lp-prep p{font-size:14px;line-height:1.6;margin:0}.lp .lp-prep p.lp-prep-links{display:flex;flex-wrap:wrap;gap:0 18px}.lp-prep-links a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}.lp-inline-link{font-weight:600;padding-block:5px}.lp-closed-note a{display:inline-block;padding:4px 0}
   .lp-hero-shot{margin:0;min-width:0}.lp-device{background:#121210;border:1px solid #47403e;border-radius:14px;box-shadow:0 35px 90px -30px #000c;overflow:hidden}
-  .lp-device-bar{align-items:center;background:linear-gradient(180deg,#292522,#1b1917);border-bottom:1px solid #39332f;color:#b3aaa2;display:flex;font:12px ui-monospace,monospace;gap:16px;height:38px;padding:0 16px}
+  .lp-device-bar{align-items:center;background:linear-gradient(180deg,#292522,#1b1917);border-bottom:1px solid #39332f;color:#b3aaa2;display:flex;font:12px ui-monospace,monospace;gap:16px;height:38px;padding:0 16px}.lp-device-bar>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lp-mac-dots{display:flex;gap:6px}.lp-mac-dots i{background:#ff6058;border-radius:50%;display:block;height:8px;width:8px}.lp-mac-dots i:nth-child(2){background:#ffbd2e}.lp-mac-dots i:nth-child(3){background:#28c840}
-  .lp-shot-caption{align-items:center;display:flex;flex-wrap:wrap;font-size:13px;gap:6px 12px;margin-top:12px}.lp-shot-caption>span:not(.lp-badge){color:var(--muted)}.lp-shot-caption a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
-  .lp-badge{background:rgba(250,178,25,.12);border:1px solid rgba(250,178,25,.4);border-radius:999px;color:#f5c95e;font-size:12px;font-weight:700;padding:2px 9px;white-space:nowrap}
+  .lp-shot-caption{align-items:center;display:flex;flex-wrap:wrap;font-size:14px;gap:6px 12px;margin-top:12px}.lp-shot-caption>span:not(.lp-badge){color:var(--muted)}.lp-shot-caption a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}
+  .lp-badge{background:rgba(250,178,25,.12);border:1px solid rgba(250,178,25,.4);border-radius:999px;color:#f5c95e;font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap}
   .lp-sample{background:var(--surface);border:1px solid var(--line-strong);border-radius:14px;padding:16px}.lp-device .lp-sample{border:0;border-radius:0;padding:20px 22px 22px}
-  .lp-sample-head{align-items:baseline;display:flex;justify-content:space-between}.lp-sample-head strong{font-size:17px}.lp-sample-head span{color:var(--muted);font-size:12px}
-  .lp-sample-stats{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin:12px 0 4px}.lp-sample-stats div{background:var(--raised);border-radius:10px;display:flex;flex-direction:column-reverse;padding:10px}.lp-sample-stats dd{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}.lp-sample-stats dt{color:var(--ink-2);font-size:12px}.lp-sample-stats div:first-child dd{color:var(--accent-text)}
-  .lp p.lp-sample-label{color:var(--muted);font-size:12px;font-weight:700;margin:12px 0 6px}
-  .lp-sample-channels{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-sample-channels li{align-items:center;display:flex;font-size:14px;gap:10px}.lp-sample-channels i{border-radius:50%;color:#fff;display:grid;flex:0 0 28px;font-size:13px;font-style:normal;font-weight:700;height:28px;place-items:center}.lp-sample-channels span{flex:1;min-width:0}.lp-sample-channels s{background:var(--raised);border-radius:3px;display:block;height:4px;margin-top:4px;text-decoration:none}.lp-sample-channels b{color:var(--ink-2);font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
-  .lp p.lp-sample-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.lp-sample-tags span{background:#2a1919;border:1px solid #6d4141;border-radius:999px;color:#ffaaaa;font-size:13px;padding:3px 10px}
-  .lp-sample-chart{display:grid;gap:6px;grid-template-columns:auto 1fr}.lp-sample-scale{color:var(--muted);font-size:12px;line-height:1;min-width:26px;position:relative;text-align:right}.lp-sample-scale span{position:absolute;right:0;transform:translateY(50%)}.lp-sample-scale span:last-child{transform:none}
-  .lp-sample-bars{align-items:end;background:linear-gradient(var(--line-strong),var(--line-strong)) 0 16.67%/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 58.33%/100% 1px no-repeat;display:grid;gap:5px;grid-template-columns:repeat(12,1fr);height:64px}.lp-sample-bars i{background:linear-gradient(180deg,#e05a5a,#8f2d2d);border-radius:3px 3px 0 0;display:block}
-  .lp p.lp-sample-axis{border-top:1px solid var(--line-strong);color:var(--muted);display:flex;font-size:12px;justify-content:space-between;line-height:1.4;margin:0 0 0 32px;padding-top:3px}
+  .lp-sample-head{align-items:baseline;display:flex;justify-content:space-between}.lp-sample-head strong{font-size:17px}.lp-sample-head span{color:var(--muted);font-size:13px}
+  .lp-sample-stats{display:grid;gap:8px;grid-template-columns:repeat(3,1fr);margin:12px 0 4px}.lp-sample-stats div{background:var(--raised);border-radius:10px;display:flex;flex-direction:column-reverse;padding:10px}.lp-sample-stats dd{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}.lp-sample-stats dt{color:var(--ink-2);font-size:13px}.lp-sample-stats div:first-child dd{color:var(--accent-text)}
+  .lp p.lp-sample-label{color:var(--muted);font-size:13px;font-weight:700;margin:12px 0 6px}
+  .lp-sample-channels{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-sample-channels li{align-items:center;display:flex;font-size:14px;gap:10px}.lp-sample-channels i{border-radius:50%;color:#fff;display:grid;flex:0 0 28px;font-size:14px;font-style:normal;font-weight:700;height:28px;place-items:center}.lp-sample-channels span{flex:1;min-width:0}.lp-sample-channels s{background:var(--data);border-radius:3px;display:block;height:4px;margin-top:4px;text-decoration:none}.lp-sample-channels b{color:var(--ink-2);font-size:14px;font-variant-numeric:tabular-nums;font-weight:600}
+  .lp p.lp-sample-tags{display:flex;flex-wrap:wrap;gap:6px;margin:0}.lp-sample-tags span{background:#211d36;border:1px solid #574e88;border-radius:999px;color:var(--accent-text);font-size:14px;padding:3px 10px}
+  .lp-sample-chart{display:grid;gap:6px;grid-template-columns:auto 1fr}.lp-sample-scale{color:var(--muted);font-size:13px;line-height:1;min-width:26px;position:relative;text-align:right}.lp-sample-scale span{position:absolute;right:0;transform:translateY(50%)}.lp-sample-scale span:last-child{transform:none}
+  .lp-sample-bars{align-items:end;background:linear-gradient(var(--line-strong),var(--line-strong)) 0 16.67%/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 58.33%/100% 1px no-repeat;display:grid;gap:5px;grid-template-columns:repeat(12,1fr);height:64px}.lp-sample-bars i{background:linear-gradient(180deg,var(--data),#5b4da8);border-radius:3px 3px 0 0;display:block}
+  .lp p.lp-sample-axis{border-top:1px solid var(--line-strong);color:var(--muted);display:flex;font-size:13px;justify-content:space-between;line-height:1.4;margin:0 0 0 32px;padding-top:3px}
   .lp p.lp-mock-list-head{display:flex;gap:10px;justify-content:space-between}.lp-mock-list-head span+span{font-weight:600}
-  .lp-mock-head{align-items:center;display:flex;gap:12px}.lp-mock-head i,.lp-mock-pair i{border-radius:50%;color:#fff;display:grid;flex:0 0 44px;font-size:18px;font-style:normal;font-weight:700;height:44px;place-items:center;width:44px}.lp-mock-head strong{display:block;font-size:18px}.lp-mock-head span{color:var(--muted);font-size:13px}
-  .lp-mock-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-mock-list li{align-items:baseline;border-bottom:1px solid var(--line);display:flex;font-size:14px;gap:10px;justify-content:space-between;padding-bottom:8px}.lp-mock-list b{color:var(--ink-2);flex:0 0 auto;font-size:13px;font-variant-numeric:tabular-nums;font-weight:600}
-  .lp-mock-pair{align-items:center;display:grid;gap:8px;grid-template-columns:1fr auto 1fr;text-align:center}.lp-mock-pair>div{display:grid;justify-items:center;gap:2px}.lp-mock-pair strong{font-size:16px}.lp-mock-pair>div span{color:var(--muted);font-size:12px}.lp p.lp-mock-score{background:var(--accent);border-radius:50%;color:#fff;display:grid;height:72px;margin:0;place-content:center;text-align:center;width:72px}.lp-mock-score b{font-size:20px}.lp-mock-score span{color:#fff;font-size:12px}
-  .lp-mock-compare{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0 2px;width:100%}.lp-mock-compare td,.lp-mock-compare th{border-bottom:1px solid var(--line);padding:8px 0}.lp-mock-compare td{font-size:16px;font-weight:700}.lp-mock-compare td:last-child{text-align:right}.lp-mock-compare th{color:var(--ink-2);font-size:12px;font-weight:600;text-align:center}
+  .lp-mock-head{align-items:center;display:flex;gap:12px}.lp-mock-head i,.lp-mock-pair i{border-radius:50%;color:#fff;display:grid;flex:0 0 44px;font-size:18px;font-style:normal;font-weight:700;height:44px;place-items:center;width:44px}.lp-mock-head strong{display:block;font-size:18px}.lp-mock-head span{color:var(--muted);font-size:14px}
+  .lp-mock-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}.lp-mock-list li{align-items:baseline;border-bottom:1px solid var(--line);display:flex;font-size:14px;gap:10px;justify-content:space-between;padding-bottom:8px}.lp-mock-list b{color:var(--ink-2);flex:0 0 auto;font-size:14px;font-variant-numeric:tabular-nums;font-weight:600}
+  .lp-mock-pair{align-items:center;display:grid;gap:8px;grid-template-columns:1fr auto 1fr;text-align:center}.lp-mock-pair>div{display:grid;justify-items:center;gap:2px}.lp-mock-pair strong{font-size:16px}.lp-mock-pair>div span{color:var(--muted);font-size:13px}.lp p.lp-mock-score{background:linear-gradient(135deg,#7a4bb0,#4a3d92);border-radius:50%;color:#fff;display:grid;height:72px;margin:0;place-content:center;text-align:center;width:72px}.lp-mock-score b{font-size:20px}.lp-mock-score span{color:#fff;font-size:13px}
+  .lp-mock-compare{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:14px 0 2px;width:100%}.lp-mock-compare td,.lp-mock-compare th{border-bottom:1px solid var(--line);padding:8px 0}.lp-mock-compare td{font-size:16px;font-weight:700}.lp-mock-compare td:last-child{text-align:right}.lp-mock-compare th{color:var(--ink-2);font-size:13px;font-weight:600;text-align:center}
   .lp-mock .lp-sample-tags{margin-top:12px}
-  .lp-channel-note{font-size:14px;margin:10px 0 0}.lp-channel-note a{align-items:center;display:inline-flex;font-weight:600;min-height:44px}
+  .lp-channel-note{font-size:14px;margin:14px 0 10px}.lp-channel-note a{align-items:center;display:inline-flex;font-weight:600;min-height:44px}
+  .lp-gallery.is-joined{border-top:0;margin-top:0;padding-top:0}.is-joined h3{font-size:20px;margin:28px 0 14px}
   .lp-steps{counter-reset:lp-step;display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:44px 0 0;padding:0}
   .lp-steps li{background:var(--surface);border:1px solid var(--line);border-radius:12px;display:flex;gap:14px;padding:18px}.lp-steps li::before{background:var(--raised);border-radius:50%;color:var(--accent-text);content:counter(lp-step);counter-increment:lp-step;display:grid;flex:0 0 32px;font-weight:700;height:32px;place-items:center}
-  .lp-steps strong{display:block;font-size:15px}.lp-steps p{font-size:13px;line-height:1.6;margin:4px 0 0}
-  .lp-community-scope{font-size:13px;margin:8px 0 0}
-  .lp-more-stats{border-bottom:1px solid var(--line);border-top:1px solid var(--line);margin:18px 0 0;padding:4px 0}.lp-more-stats summary{align-items:center;color:var(--ink-2);cursor:pointer;display:flex;font-size:14px;min-height:44px;width:fit-content}.lp-more-stats summary:hover{color:var(--ink)}.lp-method{font-size:13px;max-width:850px}.lp p.lp-updated,.lp p.lp-coverage{color:var(--muted);font-size:13px;margin:6px 0 0}.lp-recent-imports strong{color:var(--ink-2);font-weight:600}.lp p.lp-stale{color:var(--ink-2);font-size:13px;margin:10px 0 0}.lp-stale-badge{background:rgba(250,178,25,.12);border:1px solid rgba(250,178,25,.4);border-radius:999px;color:#f5c95e;font-size:12px;font-weight:700;padding:2px 9px;white-space:nowrap}
+  .lp-steps strong{display:block;font-size:15px}.lp-steps p{font-size:14px;line-height:1.6;margin:4px 0 0}
+  .lp-community-scope{font-size:14px;margin:8px 0 0}
+  .lp-shelf-toggle{margin:20px 0 0}.lp-shelf-toggle[hidden],.lp-native-shelf[hidden]{display:none}.lp-shelf-toggle:not([hidden])~.lp-native-shelf{margin-top:18px}.lp-shelf-toggle:not([hidden])~.lp-native-shelf .lp-shelf-heading span{display:none}
+  .lp-more-stats{border-bottom:1px solid var(--line);border-top:1px solid var(--line);margin:18px 0 0;padding:4px 0}.lp-more-stats summary{align-items:center;color:var(--ink-2);cursor:pointer;display:flex;font-size:14px;min-height:44px;width:fit-content}.lp-more-stats summary:hover{color:var(--ink)}.lp-method{font-size:14px;max-width:850px}.lp p.lp-updated,.lp p.lp-coverage{color:var(--muted);font-size:14px;margin:6px 0 0}.lp-recent-imports strong{color:var(--ink-2);font-weight:600}.lp p.lp-stale{color:var(--ink-2);font-size:14px;margin:10px 0 0}.lp-stale-badge{background:rgba(250,178,25,.12);border:1px solid rgba(250,178,25,.4);border-radius:999px;color:#f5c95e;font-size:13px;font-weight:700;padding:2px 9px;white-space:nowrap}
   .lp-empty{background:var(--surface);border:1px dashed var(--line-strong);border-radius:12px;padding:24px}
-  .lp-gallery-grid{display:grid;gap:28px;grid-template-columns:1fr 1fr;margin-top:28px}.lp-gallery-window{display:flex;flex-direction:column;margin:0;min-width:0}.lp-gallery-window .lp-device{flex:1}
+  .lp-private-grid{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:24px}.lp-private article{background:var(--surface);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;gap:14px;padding:22px}.lp-private small{color:var(--ink-2);font-size:14px}.lp-private strong{font-size:21px;letter-spacing:-.01em;line-height:1.4}.lp-private strong b{color:var(--accent-text)}.lp-private article>p{font-size:14px;margin:auto 0 0}.lp-private-day{align-items:end;display:flex;gap:4px;height:70px}.lp-private-day i{background:var(--data);border-radius:3px 3px 0 0;flex:1}.lp-private ul{list-style:none;margin:0;padding:0}.lp-private li{border-top:1px solid var(--line);display:flex;font-size:14px;gap:10px;justify-content:space-between;padding:8px 0}.lp-private em{color:var(--ink-2);font-style:normal;white-space:nowrap}.lp-private-card{background:linear-gradient(135deg,#7a3fa8,#2c2250);border-radius:12px;color:#fff;font-size:34px;font-weight:750;padding:16px 20px}@media(max-width:820px){.lp-private-grid{grid-template-columns:minmax(0,1fr)}}
+  .lp-gallery-grid{display:grid;gap:28px;grid-template-columns:1fr 1fr;margin-top:28px}.lp-gallery-window{display:flex;flex-direction:column;margin:0;min-width:0}.lp-gallery-window .lp-device{flex:1}.lp-sample-stats dt{white-space:nowrap}@supports(grid-template-rows:subgrid){.lp-gallery-grid{grid-template-rows:auto auto}.lp-gallery-window{display:grid;grid-row:span 2;grid-template-rows:subgrid}}
   .lp-gallery-window figcaption{align-items:flex-start;display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:14px}.lp-gallery-window figcaption>div{flex:1 1 260px}.lp-gallery-window figcaption strong{display:block;font-size:17px}.lp-gallery-window figcaption span{color:var(--ink-2);display:block;font-size:14px;margin-top:4px}.lp-gallery-window figcaption a{align-items:center;display:inline-flex;font-size:14px;font-weight:600;min-height:44px}
-  .lp-use-cases{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:26px 0 0;padding:0}.lp-use-cases li{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}.lp-use-cases .lp-kicker{color:var(--accent-text)}.lp-use-cases h3{font-size:19px;line-height:1.4;margin-top:8px}.lp-use-cases p{font-size:14px;margin:8px 0 0}
   .lp-start-grid{display:grid;gap:48px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}.lp-start .lp-actions{margin-top:22px}
-  .lp-faq h3{font-size:17px}.lp-faq details{border-bottom:1px solid var(--line)}.lp-faq details:first-of-type{border-top:1px solid var(--line);margin-top:10px}.lp-faq summary{align-items:center;cursor:pointer;display:flex;font-size:15px;font-weight:600;gap:12px;justify-content:space-between;min-height:52px;padding:8px 0}.lp-faq summary::after{color:var(--muted);content:"+";font-size:20px;font-weight:400}.lp-faq details[open] summary::after{content:"−"}.lp-faq details p{font-size:14px;margin:0 0 14px}.lp-faq .lp-privacy-link{display:inline-flex;align-items:center;font-size:14px;margin-top:10px;min-height:44px}
+  .lp-faq h3{font-size:17px}.lp-faq details{border-bottom:1px solid var(--line)}.lp-faq details:first-of-type{border-top:1px solid var(--line);margin-top:10px}.lp-faq summary{align-items:center;cursor:pointer;display:flex;font-size:15px;font-weight:600;gap:12px;justify-content:space-between;min-height:52px;padding:8px 0}.lp-faq details p{font-size:14px;margin:0 0 14px}.lp-faq .lp-privacy-link{display:inline-flex;align-items:center;font-size:14px;margin-top:10px;min-height:44px}
   .lp-links{display:flex;flex-wrap:wrap;font-size:14px;gap:4px 24px;margin-top:40px}.lp-links a{align-items:center;display:inline-flex;min-height:44px}
   @media(max-width:900px){.lp-hero-grid{gap:36px;grid-template-columns:1fr}.lp-hero-shot{max-width:680px}.lp-start-grid{gap:28px;grid-template-columns:1fr}}
   @media(max-width:750px){
@@ -284,9 +279,8 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     .lp-hero-shot .lp-sample-channels li:nth-child(n+4),.lp .lp-hero-shot p.lp-sample-topics,.lp .lp-hero-shot p.lp-sample-tags,.lp-mock-list li:nth-child(n+3){display:none}.lp-sample-bars{height:52px}
     .lp-steps{gap:8px;grid-template-columns:1fr;margin-top:24px}.lp-steps li{gap:12px;padding:12px 14px}.lp-steps li::before{flex-basis:28px;height:28px}
     .lp-section{margin-top:36px;padding-top:32px}
-    .lp-gallery-grid,.lp-use-cases{grid-template-columns:1fr}.lp-gallery-grid{gap:24px;margin-top:20px}.lp-gallery-window figcaption{margin-top:10px}
-    .lp-use-cases{gap:10px;margin-top:20px}.lp-use-cases li{padding:16px}.lp-use-cases h3{font-size:17px;margin-top:6px}.lp-use-cases p{margin-top:6px}
-    .lp-links{margin-top:28px}
+    .lp-gallery-grid{grid-template-columns:1fr}.lp-gallery-grid{gap:24px;margin-top:20px}.lp-gallery-window figcaption{margin-top:10px}
+      .lp-links{margin-top:28px}
     /* The header scrolls away on phones instead of covering a sixth of the
        screen; in-page links then need no room for it. */
     .lp [id]{scroll-margin-top:16px}
@@ -296,12 +290,16 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
   ${landingShelfStyles}
   ${contributorStyles}
   </style><div class="lp">
-  <section class="lp-hero" id="welcome" aria-labelledby="lp-title"><div class="lp-hero-grid"><div class="lp-title-block"><div class="lp-kicker">${copy.eyebrow}</div><h1 id="lp-title">${copy.title}</h1><p class="lp-intro">${copy.intro}</p><div class="lp-actions">${action}<a class="lp-secondary" href="#community">${copy.secondary}</a></div>${closedNote}${prep}<p class="lp-reassure">${copy.reassure}</p></div>
+  <section class="lp-hero" id="welcome" aria-labelledby="lp-title"><div class="lp-hero-grid"><div class="lp-title-block"><div class="lp-kicker">${copy.eyebrow}</div><h1 id="lp-title">${copy.title}</h1><p class="lp-intro">${copy.intro}</p><div class="lp-actions">${action}${quiet ? '' : `<a class="lp-secondary" href="#community">${copy.secondary}</a>`}</div>${closedNote}${prep}<p class="lp-reassure">${copy.reassure}</p></div>
   <figure class="lp-hero-shot"><div class="lp-device">${deviceBar(`${copy.sampleBadge} · ${copy.sample.device} / urtube`)}${sample}</div><figcaption class="lp-shot-caption"><span class="lp-badge">${copy.sampleBadge}</span><span>${copy.sampleNote}</span><a href="${PUBLIC_EXAMPLE_HREF}" aria-label="${copy.publicAria}">${copy.publicLink}</a></figcaption></figure></div>
-  <ol class="lp-steps" aria-label="${copy.stepsLabel}">${copy.steps.map(([title, text]) => `<li><div><strong>${title}</strong><p>${text}</p></div></li>`).join('')}</ol></section>
-  <section id="community" class="lp-section lp-community" aria-labelledby="lp-community-title"><div class="lp-kicker">${copy.communityKicker}</div><h2 id="lp-community-title">${copy.communityTitle}</h2><p class="lp-community-scope">${copy.scope}</p>
-  ${stats.status === 'ready' ? `<p class="lp-updated">${copy.updated(generatedAt)}</p>${recentImports}${staleNote}<p class="lp-coverage">${copy.coverage}</p>${channelNote}${landingChannelShelf(stats.topDurationChannels ?? [], 'duration', lang, signedIn)}${landingChannelShelf(stats.topWatchedChannels ?? [], 'watches', lang, signedIn)}<details class="lp-more-stats"><summary>${copy.scopeSummary}</summary><p class="lp-method">${copy.method} ${copy.rounding}</p><p class="lp-method">${copy.estimate}</p></details>` : `<p class="lp-empty" role="status">${staleBadge} ${copy.unavailable}</p>`}</section>
-  <section class="lp-section lp-gallery" id="product-screens" aria-labelledby="lp-tour-title"><div class="lp-kicker">${copy.tourKicker}</div><h2 id="lp-tour-title">${copy.tourTitle}</h2><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span> ${copy.tourNote}</p>
+  ${signedIn ? '' : `  <ol class="lp-steps" aria-label="${copy.stepsLabel}">${copy.steps.map(([title, text]) => `<li><div><strong>${title}</strong><p>${text}</p></div></li>`).join('')}</ol>`}</section>
+  ${signedIn ? '' : `<section class="lp-section lp-private" aria-labelledby="lp-private-title"><h2 id="lp-private-title">${zh ? '先是你自己的檔案，預設私人。' : 'First, your own archive. Private by default.'}</h2><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span></p>
+  <div class="lp-private-grid">
+    <article><small>${zh ? '洞察' : 'Insights'}</small><strong>${zh ? '最常在 <b>22:00–23:00</b>，六成在晚上。' : 'Mostly <b>22:00–23:00</b>, 60% in the evening.'}</strong><div class="lp-private-day" aria-hidden="true">${[4, 2, 1, 1, 6, 9, 5, 4, 6, 5, 7, 12, 22, 30, 34, 26].map(value => `<i style="height:${value * 2}px"></i>`).join('')}</div><p>${zh ? '四個問題，各一句答案，圖表在下面。' : 'Four questions, one answer each, with the charts below.'}</p></article>
+    <article><small>${zh ? '歷史' : 'History'}</small><strong>${zh ? '「那支講太空的影片」' : '“That video about space”'}</strong><ul>${(zh ? [['為什麼月球不會掉下來', '3月12日'], ['火箭怎麼轉彎', '3月9日'], ['太空站的一天', '2月27日']] : [['Why the moon does not fall', 'Mar 12'], ['How rockets turn', 'Mar 9'], ['A day on the station', 'Feb 27']]).map(([title, date]) => `<li><span>${title}</span><em>${date}</em></li>`).join('')}</ul><p>${zh ? '用片名、頻道或月份找回看過的影片。' : 'Find it again by title, channel or month.'}</p></article>
+    <article><small>${zh ? '回顧' : 'Recap'}</small><strong>${zh ? '你回到同一支影片 <b>14 次</b>。' : 'You came back to one video <b>14 times</b>.'}</strong><div class="lp-private-card" aria-hidden="true"><span>14</span></div><p>${zh ? '圖卡在你的瀏覽器產生，要不要分享由你決定。' : 'The card is made in your browser; sharing is up to you.'}</p></article>
+  </div></section>`}
+  <section class="lp-section lp-gallery${signedIn ? '' : ' is-joined'}" id="product-screens" aria-labelledby="lp-tour-title">${signedIn ? `<div class="lp-kicker">${copy.tourKicker}</div><h2 id="lp-tour-title">${zh ? '接下來可以看這些。' : 'Where to go next.'}</h2><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span> ${copy.tourNote}</p>` : `<h3 id="lp-tour-title">${zh ? '想要的話，再看看別人。' : 'Then, if you like, look around.'}</h3><p class="lp-section-note"><span class="lp-badge">${copy.sampleBadge}</span> ${copy.tourNote}</p>`}
   <div class="lp-gallery-grid">${tour.map(([file, realHref]) => {
     const [title, description, realText, realAria] = copy.tour[file];
     // Channel pages and matching require sign-in; anonymous visitors go to
@@ -309,9 +307,10 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     const [href, linkText, aria] = signedIn ? [realHref, realText, realAria] : ['/signup', ...copy.tourSignIn[file]];
     return `<figure class="lp-gallery-window"><div class="lp-device">${deviceBar(`${copy.sampleBadge} · ${title} / urtube`)}${mocks[file]}</div><figcaption><div><strong>${title}</strong><span>${description}</span><a href="${href}" aria-label="${aria}">${linkText}</a></div></figcaption></figure>`;
   }).join('')}</div></section>
-  <section class="lp-section lp-story" id="your-story" aria-labelledby="lp-use-title"><div class="lp-kicker">${copy.useKicker}</div><h2 id="lp-use-title">${copy.useTitle}</h2><ul class="lp-use-cases">${copy.uses.map(([kicker, title, text], index) => `<li><span class="lp-kicker">0${index + 1} / ${kicker}</span><h3>${title}</h3><p>${text}</p></li>`).join('')}</ul></section>
-  <section class="lp-section lp-start" id="features" aria-labelledby="lp-start-title"><div class="lp-start-grid"><div><div class="lp-kicker">${copy.startKicker}</div><h2 id="lp-start-title">${copy.startTitle}</h2><div class="lp-actions">${action}</div>${closedNote}<p class="lp-reassure">${copy.reassure}</p></div>
-  <div class="lp-faq"><h3>${copy.faqTitle}</h3>${copy.faq.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}<a class="lp-privacy-link" href="/privacy">${copy.privacy}</a></div></div></section>
+  <section id="community" class="lp-section lp-community" aria-labelledby="lp-community-title"><div class="lp-kicker">${copy.communityKicker}</div><h2 id="lp-community-title">${copy.communityTitle}</h2><p class="lp-community-scope">${copy.scope}</p>
+  ${stats.status === 'ready' ? `${stale ? provenance : ''}${shelfToggle}${quiet ? `<p class="lp-empty">${zh ? '目前還沒有足夠的公開成員可以排行。' : 'Not enough public members to rank channels yet.'}</p>` : `${landingChannelShelf(stats.topDurationChannels ?? [], 'duration', lang, signedIn)}${landingChannelShelf(stats.topWatchedChannels ?? [], 'watches', lang, signedIn)}`}${channelNote}${stale ? '' : provenance}<details class="lp-more-stats"><summary>${copy.scopeSummary}</summary><p class="lp-method">${copy.method} ${copy.rounding}</p><p class="lp-method">${copy.estimate}</p></details>` : `<p class="lp-empty" role="status">${staleBadge} ${copy.unavailable}</p>`}</section>
+  ${signedIn ? '' : `<section class="lp-section lp-start" id="features" aria-labelledby="lp-start-title"><div class="lp-start-grid"><div><div class="lp-kicker">${copy.startKicker}</div><h2 id="lp-start-title">${copy.startTitle}</h2><div class="lp-actions">${action}</div>${closedNote}<p class="lp-reassure">${copy.reassure}</p></div>
+  <div class="lp-faq"><h3>${copy.faqTitle}</h3>${copy.faq.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}<a class="lp-privacy-link" href="/privacy">${copy.privacy}</a></div></div></section>`}
   ${contributorSection(stats.profiles ?? [], lang)}
   <div class="lp-links"><a href="https://github.com/skyhong2002/urtube.observe.tw" target="_blank" rel="noopener noreferrer">${copy.github}</a><a href="/privacy">${copy.privacy}</a></div></div>${landingShelfScript}${contributorScript}`;
 }

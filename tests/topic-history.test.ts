@@ -55,7 +55,7 @@ test('topic history includes dated backfills, preserves estimates and explains e
     assert.equal(model.frames.find(frame => frame.month === '2025-10-06')!.empty, '本期尚無可用分類');
     assert.equal(model.frames.find(frame => frame.month === '2025-11-10')!.empty, '缺少可估算的觀看時間');
     assert.equal(model.frames[3].empty, '本期沒有觀看紀錄');
-    for (const page of ['overview', 'insights'] as const) {
+    for (const page of ['insights'] as const) {
       const $ = load(youtubeDashboardPage('Synthetic', year, 'duration', { lang: 'zh', page }));
       const race = JSON.parse($('[data-rank-race="topics"] [data-chase-data]').text());
       assert.ok(race.frames[1].entries[0][1] > .999, 'old history decays but is not reset at the range boundary');

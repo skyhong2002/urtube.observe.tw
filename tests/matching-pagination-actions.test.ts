@@ -51,18 +51,17 @@ test('friendship actions on directory page 2 return to page 2 with the updated c
   } finally { registry.close(); }
 });
 
-test('the AJAX friendship handler asks for the page being viewed and updates that card in place', async () => {
+test('the AJAX friendship handler asks for the page being viewed and updates the list in place', async () => {
   const source = readFileSync(new URL('../src/matching-v3/client.js', import.meta.url), 'utf8');
   const handlerSource = source.slice(source.indexOf('let friendshipPending'));
   const node = (attrs: Record<string, string> = {}, children: Record<string, any> = {}): any => ({
-    attrs, children, replacedWith: null as any, disabled: false, focused: false, textContent: '',
+    attrs, children, childNodes: [], replacedWith: null as any, disabled: false, focused: false, textContent: '',
     getAttribute(name: string) { return this.attrs[name] ?? null; },
     setAttribute(name: string, value: string) { this.attrs[name] = value; },
     querySelector(selector: string) { return this.children[selector] ?? null; },
     querySelectorAll(selector: string) { return this.children[selector] ?? []; },
     closest(selector: string) { return this.children[`closest:${selector}`] ?? null; },
-    replaceWith(next: any) { this.replacedWith = next; },
-    replaceChildren() {}, prepend() {}, focus() { this.focused = true; },
+    replaceChildren(...next: any[]) { this.replacedWith = next; }, prepend() {}, focus() { this.focused = true; },
   });
   const card = (href: string, state: string) => node({ state }, { '.mt-person-link': node({ href }) });
   const current = card('/page-member-21', 'none');
@@ -76,7 +75,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
     closest: (selector: string) => selector === '.mv-workspace' ? {} : selector === '.mt-card' ? current : null,
   });
   const nodes: Record<string, any> = {
-    'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(),
+    'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(), 'mv-count': node(),
   };
   const context: any = {
     HTMLFormElement, URL, URLSearchParams, lang: 'zh', $: (id: string) => nodes[id],
@@ -90,7 +89,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
     },
     DOMParser: class { parseFromString(text: string) {
       assert.equal(text, html);
-      return { getElementById: (id: string) => id === 'mv-directory' ? node({}, { '.mt-card': [fresh] }) : id === 'mv-invitations' ? node() : null };
+      return { getElementById: (id: string) => id === 'mv-directory' ? Object.assign(node({}, { '.mt-card': [fresh] }), { childNodes: [fresh] }) : id === 'mv-invitations' ? node({}, { '.mt-card': [card('/another-member', 'incoming')] }) : null };
     } },
     document: {
       addEventListener: (_: string, fn: (event: any) => Promise<void>) => { listener = fn; },
@@ -103,5 +102,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates tha
   await listener!({ target: form, submitter: null, preventDefault() {} });
   assert.equal(requested?.path, '/matches/request');
   assert.equal(requested?.body.get('returnTo'), '/matches?page=2');
-  assert.equal(current.replacedWith, fresh);
+  assert.deepEqual(nodes['mv-directory'].replacedWith, [fresh], 'groups and cards come from the same response');
+  assert.equal(nodes['mv-count'].textContent, 1);
+  assert.equal(nodes['mv-invites'].focused, true);
 });

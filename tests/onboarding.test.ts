@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { load } from 'cheerio';
 import { strToU8, zipSync } from 'fflate';
 import { config } from '../src/config.js';
 import { createApp } from './browser-app.js';
@@ -107,7 +108,13 @@ test('Google-gated signup stays private despite forged sharing fields and never 
 
     // Taken handles and invalid handles are still rejected.
     const p2 = registry.createPendingSignup('google-sub-2', 'two@gmail.com');
-    assert.equal((await app.request('/signup', signupBody(p2, { handle: 'newbie', displayName: 'Dup' }, '10.1.0.4'))).status, 409);
+    const rejected = await app.request('/signup', signupBody(p2, { handle: 'newbie', displayName: 'Dup <img>' }, '10.1.0.4'));
+    assert.equal(rejected.status, 409);
+    const formAgain = load(await rejected.text());
+    assert.equal(formAgain('#handle[aria-invalid=true][autofocus]').val(), 'newbie');
+    assert.equal(formAgain('#handle').attr('aria-errormessage'), 'signup-error');
+    assert.equal(formAgain('#displayName').val(), 'Dup <img>');
+    assert.equal(formAgain('#handle-hint').text(), '');
     assert.equal((await app.request('/signup', signupBody(p2, { handle: 'Bad Handle!', displayName: 'Bad' }, '10.1.0.5'))).status, 400);
 
   } finally {

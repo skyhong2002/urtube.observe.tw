@@ -25,9 +25,7 @@ async function render() {
   const history = stored.historyImportStatus ?? {};
   const lifelog = stored.lifelogSyncStatus ?? {};
   const configured = Boolean(settings.token);
-  document.querySelector('#state').textContent = !settings.enabled
-    ? urtubeT.paused
-    : configured ? urtubeT.active : urtubeT.setupRequired;
+  document.querySelector('#recording').textContent = settings.enabled ? urtubeT.active : urtubeT.paused;
   document.querySelector('#pending').textContent = String(
     status.pending ?? stored.captureQueue?.length ?? 0
   );
@@ -40,7 +38,6 @@ async function render() {
     ? ''
     : status.lastError ?? '';
   const syncError = actionError || captureError || lifelog.lastError || history.lastError;
-  document.querySelector('#error').textContent = urtubeErrorMessage(syncError);
   const latest = stored.latestExtensionVersion ?? '';
   const installed = chrome.runtime.getManifest().version;
   const updateDue = isNewerVersion(latest, installed);
@@ -63,7 +60,6 @@ async function render() {
   const historyButton = document.querySelector('#history');
   const running = history.state === 'running';
   historyButton.textContent = running ? urtubeT.cancelScan : urtubeT.rescanAll;
-  historyButton.classList.toggle('danger', running);
   document.querySelector('#history-state').textContent = running
     ? history.mode === 'deep'
       ? urtubeT.deepHistoryProgress(
@@ -88,6 +84,44 @@ async function render() {
         : lifelog.state === 'error'
           ? urtubeT.syncFailed
           : urtubeT.notSynced;
+
+  const busy = lifelogRunning || running;
+  const failed = syncError || lifelog.state === 'error' || history.state === 'error';
+  const connect = document.querySelector('#connect');
+  const sync = document.querySelector('#sync');
+  const needsConnection = !configured || (!busy && urtubeConnectionError(syncError));
+  connect.hidden = !needsConnection;
+  connect.textContent = configured ? urtubeT.reconnect : urtubeT.connect;
+  // Neither can work until the account is connected again.
+  // One stop for one job: a scan this sync started ends with the sync, and
+  // neither can start while the other runs.
+  const ownScan = lifelogRunning && running && Boolean(history.parentSyncId) && history.parentSyncId === lifelog.syncId;
+  sync.hidden = !configured || needsConnection || (running && !lifelogRunning);
+  historyButton.hidden = !configured || needsConnection || (lifelogRunning && !running) || ownScan;
+  // Preserve both independent cancel actions when a history scan and sync overlap.
+  // Red invites a press, so it never sits on Cancel.
+  historyButton.classList.toggle('secondary', true);
+  // Synced means there is something to see; syncing again is the lesser need.
+  const synced = !busy && !failed && settings.enabled !== false && lifelog.state === 'complete';
+  sync.classList.toggle('secondary', needsConnection || busy || synced);
+  document.querySelector('#dashboard').classList.toggle('secondary', !synced);
+  document.querySelector('#dashboard').hidden = !configured || needsConnection;
+  document.querySelector('#details').hidden = !configured;
+  document.querySelector('#scan-help').hidden = !configured || busy || needsConnection;
+  // Waiting records are the thing people worry about losing here.
+  const waiting = Number(status.pending ?? stored.captureQueue?.length ?? 0);
+  const safe = document.querySelector('#pending-safe');
+  safe.hidden = !configured || !needsConnection || !waiting;
+  safe.textContent = safe.hidden ? '' : urtubeT.pendingSafe(waiting);
+  const state = document.querySelector('#state');
+  const error = document.querySelector('#error');
+  error.textContent = configured ? urtubeErrorMessage(syncError) : '';
+  state.textContent = !configured ? urtubeT.setupRequired
+    : lifelogRunning ? urtubeT.syncing + ' · ' + (lifelog.stage === 'activity' ? urtubeT.events(lifelog.events ?? 0) : urtubeT.progressRows(lifelog.videos ?? 0))
+    : running ? urtubeT.scanning + ' · ' + document.querySelector('#history-state').textContent
+    : failed ? (error.textContent ? '' : urtubeT.syncFailed)
+    : !settings.enabled ? urtubeT.paused
+    : lifelog.state === 'complete' ? lifelog.lastSuccessAt ? urtubeT.readyAt(new Date(lifelog.lastSuccessAt).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })) : urtubeT.ready : urtubeT.pendingSync;
 }
 
 async function runAction(statusKey, start, cancel) {
@@ -108,6 +142,10 @@ async function runAction(statusKey, start, cancel) {
   await render();
 }
 
+document.querySelector('#connect').addEventListener('click', () =>
+  chrome.tabs.create({ url: 'https://urtube.observe.tw/extension-setup' }));
+document.querySelector('#dashboard').addEventListener('click', () =>
+  chrome.tabs.create({ url: 'https://urtube.observe.tw/dashboard' }));
 document.querySelector('#sync').addEventListener('click', () => {
   return runAction('lifelogSyncStatus', 'lifelog-sync-start', 'lifelog-sync-cancel');
 });

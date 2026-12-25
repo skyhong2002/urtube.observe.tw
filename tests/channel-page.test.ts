@@ -127,7 +127,7 @@ test('the channel page shows your history and reciprocal member rankings', async
     assert.match(viewers, /href="\/bob-ch"/);
     assert.match(viewers, /src="\/avatar\/member\/bob-ch"/);
     assert.doesNotMatch(viewers, /Loner|loner-ch/);
-    assert.match(viewers, /#1 among their channels/);
+    assert.match(viewers, /#1 on their own list/);
     // Community videos: AAAAAAAAAA1 (Alice 3600 s) and AAAAAAAAAA2 (Alice 600 + Bob 2400 = 3000 s, 2 viewers).
     const community = htmlText.slice(htmlText.indexOf('Most watched by members'));
     assert.ok(community.indexOf('AAAAAAAAAA1') < community.indexOf('AAAAAAAAAA2'));

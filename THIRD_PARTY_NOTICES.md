@@ -84,6 +84,7 @@
 - `@esbuild/*@0.28.2` 的平台套件未附個別 LICENSE；其 package metadata 宣告 MIT，並指向 esbuild。本文附上主套件及[同版本官方 LICENSE.md](https://github.com/evanw/esbuild/blob/v0.28.2/LICENSE.md) 的授權文字。
 - `boolbase@1.0.0` 的封存檔只有 package metadata、README 與程式，metadata 宣告 ISC；本文補附[官方新增的 ISC LICENSE](https://github.com/fb55/boolbase/blob/be0bcd8a4e917a0a5895e95b523fbbed05a64871/LICENSE)。
 - `undici@7.29.0` 除根目錄 LICENSE 外，也保留 `lib/web/fetch/LICENSE`。`typescript@6.0.3` 的 `ThirdPartyNoticeText.txt` 另含內嵌程式與資料聲明，全文收錄於授權附錄。
+- 2026-12-25 安全更新：Takeout 解析改為直接使用 `parse5@8.1.1`（MIT）及其相依 `entities@9.0.0`（BSD-2-Clause），兩者授權與上表的舊版相同。`cheerio` 及其相依改為只供開發與測試，不再安裝到正式映像。表格與 SBOM 仍是 2026-09-06 的盤點結果。
 - `js-tiktoken@1.0.21` 的封存檔沒有 LICENSE 檔，package metadata 宣告 MIT；本文附上[上游 dqbd/tiktoken 的 MIT LICENSE](https://github.com/dqbd/tiktoken/blob/main/LICENSE)（Copyright OpenAI, Shantanu Jain）。套件內含 OpenAI [tiktoken](https://github.com/openai/tiktoken) 的 BPE 排名資料（`o200k_base` 等），上游同為 MIT。本專案只用它估算送往模型的文字 token 數，估算值不用於計費。`base64-js@1.5.1` 為其唯一相依，封存檔附 `package/LICENSE`。
 - 發布時需隨所散布的套件保留其 copyright、license 與 notices。本文提供中文索引與授權原文。
 
