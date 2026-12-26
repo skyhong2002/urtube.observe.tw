@@ -5,7 +5,7 @@ import { PERSONAL_TOPICS } from '../youtube/personal-taxonomy.js';
 import { topicName } from './matches.js';
 import { html, primaryNav, shell, type ShellNavItem } from './pages.js';
 
-// Shifts are polarity, so they wear the diverging pair: violet up, amber
+// Shifts are polarity, so they wear the diverging pair: red up, blue
 // down (never good/bad status colors — more attention isn't "good").
 const crystalStyles = `
   .cx-json{display:inline-block;line-height:24px}
