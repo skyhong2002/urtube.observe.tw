@@ -53,7 +53,9 @@ test('friendship actions on directory page 2 return to page 2 with the updated c
 
 test('the AJAX friendship handler asks for the page being viewed and updates the list in place', async () => {
   const source = readFileSync(new URL('../src/matching-v3/client.js', import.meta.url), 'utf8');
-  const handlerSource = source.slice(source.indexOf('let friendshipPending'));
+  const handlerSource = source.slice(source.indexOf('let pendingMatch'), source.indexOf('function renderMatches'))
+    + source.slice(source.indexOf('let friendshipPending'));
+  const order: string[] = [];
   const node = (attrs: Record<string, string> = {}, children: Record<string, any> = {}): any => ({
     attrs, children, childNodes: [], replacedWith: null as any, disabled: false, focused: false, textContent: '',
     getAttribute(name: string) { return this.attrs[name] ?? null; },
@@ -61,7 +63,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     querySelector(selector: string) { return this.children[selector] ?? null; },
     querySelectorAll(selector: string) { return this.children[selector] ?? []; },
     closest(selector: string) { return this.children[`closest:${selector}`] ?? null; },
-    replaceChildren(...next: any[]) { this.replacedWith = next; }, prepend() {}, focus() { this.focused = true; },
+    replaceChildren(...next: any[]) { this.replacedWith = next; order.push('refresh'); }, prepend() {}, focus() { this.focused = true; },
   });
   const card = (href: string, state: string) => node({ state }, { '.mt-person-link': node({ href }) });
   const current = card('/page-member-21', 'none');
@@ -78,12 +80,15 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(), 'mv-count': node(),
   };
   const context: any = {
-    HTMLFormElement, URL, URLSearchParams, matching: false, lang: 'zh', $: (id: string) => nodes[id],
+    HTMLFormElement, URL, URLSearchParams, requestNumber: 0, t: (zh: string) => zh, lang: 'zh', $: (id: string) => nodes[id],
     location: { href: 'http://localhost:3000/matches?page=2&view=all' },
     window: {},
     FormData: class { constructor(public form: unknown) {} *[Symbol.iterator]() { yield ['actionToken', 'opaque']; yield ['returnTo', '/matches']; } },
     element: () => node(),
+    api: async () => { order.push('topic'); return {}; },
+    renderMatches: () => {},
     fetch: async (path: string, init: { body: URLSearchParams }) => {
+      context.queueMatch({ genres: ['Music'] }, {});
       requested = { path, body: init.body };
       return { ok: true, url: `http://localhost:3000${init.body.get('returnTo')}`, text: async () => html };
     },
@@ -100,6 +105,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   };
   runInNewContext(handlerSource, context);
   await listener!({ target: form, submitter: null, preventDefault() {} });
+  assert.deepEqual(order, ['refresh', 'refresh', 'topic'], 'topic tokens are issued after both lists refresh');
   assert.equal(requested?.path, '/matches/request');
   assert.equal(requested?.body.get('returnTo'), '/matches?page=2');
   assert.deepEqual(nodes['mv-directory'].replacedWith, [fresh], 'groups and cards come from the same response');

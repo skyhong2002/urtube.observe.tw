@@ -9,6 +9,7 @@ test('topic switches serialize requests, coalesce pending selections and discard
   const requests: { genres: string[]; resolve: (data: unknown) => void }[] = [];
   const rendered: unknown[] = [];
   const context: any = {
+    friendshipPending: false,
     t: (zh: string, _en: string) => zh,
     api: (_: string, __: string, body: { genres: string[] }) => new Promise(resolve => requests.push({ ...body, resolve })),
     renderMatches: (data: unknown) => rendered.push(data),

@@ -60,6 +60,7 @@ test('overview routes load stable topics and both races with scoped topic frames
     const dashboard = repository.youtubeDashboard('all');
     const sized = (slug: string, seconds: number) => ({ ...dashboard.topics[0]!, slug, name: slug, estimatedWatchSeconds: seconds });
     const scaled = load(youtubeDashboardPage('Fixture', { ...dashboard, topics: [sized('music', 500), sized('gaming', 250), sized('travel', 150), sized('food', 100)] }, 'duration', { page: 'insights', lang: 'zh' }));
+    assert.match(scaled('#interests').text(), /列出的主題中.*占這些主題觀看時間的 50%/);
     assert.deepEqual(scaled('.in-mix i').toArray().map(bar => /--w:([\d.]+)%/.exec(scaled(bar).attr('style')!)![1]), ['100.0', '50.0', '30.0', '20.0']);
     assert.deepEqual(scaled('.in-mix b').toArray().map(label => scaled(label).text()), ['50%', '25%', '15%', '10%']);
     assert.equal(insights('.yt-topic-details').length, 1);

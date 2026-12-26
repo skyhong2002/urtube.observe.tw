@@ -162,12 +162,17 @@ function queueMatch(topic, result) {
   const number = ++requestNumber;
   result.textContent = t('正在尋找合拍的人…', 'Finding people on your wavelength…');
   pendingMatch = { genres: [...topic.genres], result, number };
-  if (!matching) matchDone = drainMatches();
+  resumeMatches();
+}
+// Both responses issue replacement tokens. A topic must not race the list
+// refresh after a friendship action, even if the viewer switches views.
+function resumeMatches() {
+  if (pendingMatch && !matching && !friendshipPending) matchDone = drainMatches();
 }
 async function drainMatches() {
   matching = true;
   try {
-    while (pendingMatch) {
+    while (pendingMatch && !friendshipPending) {
       const job = pendingMatch; pendingMatch = null;
       if (job.number !== requestNumber) continue;
       try {
@@ -280,7 +285,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   if (friendshipPending) return;
   friendshipPending = true;
-  if (path === '/matches/request' && matching) await matchDone;
+  if (matching) await matchDone;
   const submitter = event.submitter;
   const cardHref = form.closest('.mt-card')?.querySelector('.mt-person-link')?.getAttribute('href');
   const controls = [...document.querySelectorAll('.mv-workspace form[action^="/matches/"] button')];
@@ -325,5 +330,6 @@ document.addEventListener('submit', async event => {
   } finally {
     controls.forEach((button, index) => { button.disabled = originallyDisabled[index]; });
     friendshipPending = false;
+    resumeMatches();
   }
 }, { signal: window.urtubePageController?.signal });
