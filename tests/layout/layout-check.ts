@@ -39,7 +39,7 @@ import { guidedOnboardingPage } from '../../src/output/onboarding.js';
 import { landingContent } from '../../src/output/landing.js';
 import { primaryNav, shell, type ShellNavItem } from '../../src/output/pages.js';
 import { UserRegistry, type User } from '../../src/users.js';
-import type { CommunityChannel, CommunityStats } from '../../src/youtube/community.js';
+import { communityStatsProvider, type CommunityChannel, type CommunityStats } from '../../src/youtube/community.js';
 import { GENRES, settings as matchingV3Settings, version as matchingV3Version, type Profile } from '../../src/matching-v3/model.js';
 import type { Compute } from '../../src/matching-v3/compute.js';
 import { MATCHING_CANDIDATE_PAGE_SIZE } from '../../src/youtube/candidates.js';
@@ -877,6 +877,89 @@ describe('page layout in a real browser', () => {
       throw error;
     } finally { await context.close(); registry.close(); }
   });
+
+  for (const width of [360, 1440]) for (const lang of LANGS) {
+    test(`community timeout, empty ranking and recovery (${lang}, ${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      const members = [1, 2, 3].map(id => ({ id, dashboardPublic: id !== 3 }));
+      let release!: () => void;
+      const blocked = new Promise<void>(resolve => { release = resolve; });
+      const stats = communityStatsProvider({
+        listUsers: () => members,
+        repositoryFor: () => ({
+          lastWatchImportAt: () => null,
+          youtubeChannelTotals: async () => {
+            await blocked;
+            return [{ channelId: syntheticChannelId(0), name: 'Synthetic Studio', thumbnailUrl: '', watches: 1, estimatedWatchSeconds: 60 }];
+          },
+        }),
+      }, () => NOW, 10);
+      try {
+        await context.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== ORIGIN || url.pathname !== '/') return route.abort();
+          return route.fulfill({ contentType: 'text/html; charset=utf-8', body: landing(lang, false, await stats()) });
+        });
+        const page = await context.newPage();
+        await page.goto(ORIGIN + '/');
+        const empty = page.locator('#community .lp-empty');
+        assert.ok(await empty.isVisible());
+        assert.match(await empty.innerText(), lang === 'zh' ? /暫時無法載入/ : /statistics are unavailable/);
+        assert.equal(await empty.getAttribute('role'), 'status');
+        assert.equal(await page.locator('.lp-hero .lp-primary').getAttribute('href'), '/signup');
+        release();
+        await page.reload();
+        assert.ok(await empty.isVisible());
+        assert.match(await empty.innerText(), lang === 'zh' ? /還沒有足夠的公開成員/ : /Not enough public members/);
+        assert.doesNotMatch(await page.locator('#community').textContent() ?? '', /Synthetic Studio/);
+        members[2]!.dashboardPublic = true;
+        await page.reload();
+        assert.equal(await empty.count(), 0);
+        assert.equal(await page.locator('#community .ch-name:visible').innerText(), 'Synthetic Studio');
+        assert.equal(await page.locator('#community a[href^="/channel/"]').count(), 0);
+      } catch (error) {
+        await captureFailure(context, `community-${lang}-${width}`);
+        throw error;
+      } finally { release(); await context.close(); }
+    });
+
+    test(`signed-in topic timeout retries into an empty list (${lang}, ${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      const session = registry.createSession(registry.userByHandle('layout-member')!);
+      const loads: string[] = [];
+      try {
+        await context.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== ORIGIN) return route.abort();
+          const request = route.request();
+          if (url.pathname === '/api/matching-v3') {
+            loads.push(request.method());
+            if (loads.length === 1) return route.abort('timedout');
+          }
+          const response = await app.request(url.pathname + url.search, {
+            method: request.method(), body: request.postData(), headers: { cookie: `urtube_session=${session}` },
+          });
+          return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.goto(ORIGIN + '/matches?view=topics&lang=' + lang);
+        const retry = page.getByRole('button', { name: lang === 'zh' ? '重新載入主題' : 'Reload topics' });
+        await retry.waitFor();
+        assert.equal(await page.locator('#detail').innerText(), '');
+        await retry.click();
+        await page.locator('#detail button').waitFor();
+        assert.deepEqual(loads, ['GET', 'GET']);
+        assert.equal(await page.locator('#message').innerText(), '');
+        assert.match(await page.locator('#detail').innerText(), lang === 'zh' ? /還沒有配對主題/ : /No topics yet/);
+        await page.locator('#detail button').click();
+        await page.getByRole('dialog', { name: lang === 'zh' ? '新增配對主題' : 'New matching topic' }).waitFor();
+      } catch (error) {
+        await captureFailure(context, `topic-retry-${lang}-${width}`);
+        throw error;
+      } finally { await context.close(); registry.deleteSession(session); }
+    });
+  }
 
   for (const width of [360, 768, 1440]) {
     test(`matching keyboard, retry and second-page friendship (${width}px)`, async () => {
