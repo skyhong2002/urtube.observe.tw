@@ -97,13 +97,13 @@
 | Google Data Portability API | 可選的 instance owner 定期匯入；[官方資料來源](https://developers.google.com/data-portability)。 | [Data Portability user data and developer policy](https://developers.google.com/data-portability/policy) 與適用 Google API 條款。服務權限與驗證由部署者設定。 |
 | YouTube Data API v3／Google | 取得公開影片、頻道 metadata、圖片 URL 與公開統計；[API 文件](https://developers.google.com/youtube/v3)。 | [YouTube API Services Terms](https://developers.google.com/youtube/terms/api-services-terms-of-service)、[Developer Policies](https://developers.google.com/youtube/terms/developer-policies) 與 [Branding Guidelines](https://developers.google.com/youtube/terms/branding-guidelines)。影片、縮圖與頻道圖片依權利人授權及平台條款使用。 |
 | analysis.tw 頻道標籤清單 | 以 [channels_list API](https://urtubeapi.analysis.tw/api/channels_list.php) 取得新聞／社論與政治內容標籤；使用 query、來源時間與內容版本見[專案政策](docs/channel-tag-policy.md)。 | **資料再利用授權待確認**：待維護者提供授權／使用條款，補充展示、快取與再散布範圍。此清單用於頻道內容標籤。 |
-| OpenAI GPT 6 Luna／OpenAI | 主題配對（matching v3）以 Chat Completions 對公開影片標題與 tags 做多類別 genre 分類，並判斷頻道經營類型；正式部署的 model ID 為 `gpt-6-luna`、`reasoning_effort=low`，端點為 OpenAI 官方 `https://api.openai.com/v1`（`MATCHING_V3_BASE_URL`／`MATCHING_V3_CLASSIFICATION_MODEL`），程式見 [`src/matching-v3/provider.ts`](src/matching-v3/provider.ts)，設計見 [`docs/matching-v3.md`](docs/matching-v3.md)。 | 外部服務，依 [OpenAI 適用條款](https://openai.com/policies/terms-of-use/)與 [Usage policies](https://openai.com/policies/usage-policies/)；模型卡見 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)。OpenAI 未公開此模型的訓練資料來源，本文列為「未公開／無法確認」。回應僅快取分類結果，不散布模型輸出以外的內容。 |
-| OpenAI GPT 6 Sol／OpenAI | 個人私密興趣 taxonomy 分類（[`src/youtube/ai.ts`](src/youtube/ai.ts)）透過 `AI_BASE_URL` 指向的 OpenAI 官方 Chat Completions 端點，正式部署 `AI_MODEL=gpt-6-sol`。 | 模型 API 服務依 [OpenAI 適用條款](https://openai.com/policies/terms-of-use/)；訓練資料來源未公開／無法確認。端點設定見 [部署紀錄](docs/ai-gateway.md)。 |
+| OpenAI／主題配對 | [分類器](src/matching-v3/provider.ts) 處理公開影片標題、tags 與頻道類型，透過共用 gateway 使用 `sky-fast`。 | 依 [OpenAI 適用條款](https://openai.com/policies/terms-of-use/)與 [Usage policies](https://openai.com/policies/usage-policies/)。 |
+| OpenAI／個人興趣 | [私密 taxonomy 分類](src/youtube/ai.ts) 透過共用 gateway 使用 `sky-quality`。 | 依 [OpenAI 適用條款](https://openai.com/policies/terms-of-use/)。 |
 | Google Gemini embedding／Google | 主題配對將每個公開影片 tag 的正規化文字送 Gemini Developer API 取得向量；正式部署 `gemini-embedding-001`、`SEMANTIC_SIMILARITY` task、768 維、L2 正規化，端點 `generativelanguage.googleapis.com/v1beta`；[官方文件](https://ai.google.dev/gemini-api/docs/embeddings)、程式見 [`src/matching-v3/provider.ts`](src/matching-v3/provider.ts)。 | 外部服務，依 [Gemini API Additional Terms of Service](https://ai.google.dev/gemini-api/terms)。Google 未公開該 embedding 模型的訓練資料來源，本文列為「未公開／無法確認」。向量僅存於共用快取供配對計算，不對外散布。 |
-| Codex CLI gateway／OpenAI | [部署紀錄](docs/ai-gateway.md) 描述自訂 shim 執行 `codex exec` 提供 chat-completions；正式站兩種分類均已改走 OpenAI 官方端點，shim 僅保留為備援。shim 原始碼不在本 repository。 | CLI 程式來源及 Apache-2.0 授權見 [openai/codex](https://github.com/openai/codex/blob/main/LICENSE)；模型／訂閱服務另依 [OpenAI 適用條款](https://openai.com/policies/terms-of-use/)。shim 自身來源與授權亦待部署者補充。 |
+| AI gateway | 兩種分類的請求別名見[發布設定](deploy/komodo/release.py)。[部署紀錄](docs/ai-gateway.md) 記載共用的 OpenAI 相容服務，實際模型由服務端決定。 | 外部服務未隨映像散布。舊版 `codex exec` shim 與 [Codex CLI](https://github.com/openai/codex/blob/main/LICENSE) 為不同程式，不能從 CLI 授權推定 shim 授權。 |
 | Google／Gravatar 頭像 | [`src/avatars.ts`](src/avatars.ts) 優先使用 Google 登入或 UserInfo 提供的 allowlist 圖片；無法取得時暫用 Gravatar，再失敗則使用本機字首頭像。圖片經本站同源路徑提供。 | Google 圖片依帳號／服務適用條款；Gravatar 依 [Automattic 條款](https://wordpress.com/tos/)。Gravatar 請求使用 email 的 SHA-256 雜湊。 |
 
-模型名稱與用途依正式部署容器的環境設定核對（2026-09-06）；兩個模型供應者皆未公開訓練資料來源，本文不推測。尚未採用的模型不列入。
+供應者未公開的訓練資料來源不作推測。上述分類別名依 2026-12-27 查閱的發布設定，不能據此確定個別請求使用的模型版本。
 
 ## 部署工具與基礎映像
 
@@ -111,12 +111,12 @@
 
 | 元件 | 使用與來源 | 授權／版本狀態 |
 | --- | --- | --- |
-| Node.js | [`Dockerfile`](Dockerfile) 使用 `node:22-alpine`，內含 `node:sqlite`；[Node.js 原始碼與完整授權](https://github.com/nodejs/node/blob/main/LICENSE)。 | Node.js 本體 MIT，內含元件有個別條款，須保留其完整 LICENSE；浮動 image tag 未固定 patch 或 digest。 |
+| Node.js | [`Dockerfile`](Dockerfile) 使用 `node:22-alpine`，內含 `node:sqlite`；[Node.js 原始碼與完整授權](https://github.com/nodejs/node/blob/main/LICENSE)。 | Node.js 本體 MIT，內含元件有個別條款，須保留其完整 LICENSE；基底映像以 digest 固定。 |
 | SQLite | 經 Node.js 內建 `node:sqlite` 使用；[SQLite 來源與權利說明](https://www.sqlite.org/copyright.html)。 | SQLite 原始碼 public domain；Node.js 的打包與其他元件仍依各自條款。 |
-| Node Docker image／Alpine Linux | [官方 Node image](https://github.com/nodejs/docker-node)、[Alpine 套件](https://pkgs.alpinelinux.org/packages)。 | 映像內作業系統與函式庫依各元件授權提供。最終發布 image digest 與完整映像 SBOM 待發布者補充。 |
-| matching-compute／Python 3.12 | [`services/matching-compute/Dockerfile`](services/matching-compute/Dockerfile) 以 digest 固定的 `python:3.12-slim`（Debian 基底）執行 compact-medoid-v1 直徑受限分群與 optimal transport 數值服務（舊版 DBSCAN 路徑仍保留以相容舊請求）；Python 依賴含間接依賴以 hash 鎖定於 `requirements.txt`；正式容器內為 Python `3.12.14`；[Python 原始碼與授權](https://github.com/python/cpython/blob/main/LICENSE)。 | Python [PSF License](https://docs.python.org/3/license.html)；Debian 基底套件依各自授權；自 2026-10-22 起，CI 發布的映像附 SBOM 與 build provenance attestation，並隨附本專案 LICENSE 與本文件。正式映像 `ghcr.io/skyhong2002/urtube-matching-compute@sha256:4f81985e5c83f4130a6c2179b4b2d6354d3ec4b1b7e6c678ad8a4878bf33d1f5`（2026-09-06 執行中）。 |
-| numpy、scipy、scikit-learn（pip） | [`requirements.txt`](services/matching-compute/requirements.txt) 固定 `numpy==2.2.6`、`scipy==1.15.3`、`scikit-learn==1.6.1`；pip 另解析相依 `joblib 1.6.0`、`threadpoolctl 3.6.0`（正式容器實測）。來源：[numpy](https://github.com/numpy/numpy)、[scipy](https://github.com/scipy/scipy)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[joblib](https://github.com/joblib/joblib)、[threadpoolctl](https://github.com/joblib/threadpoolctl)。 | 皆為 [BSD-3-Clause](https://github.com/scikit-learn/scikit-learn/blob/main/COPYING)（numpy／scipy／scikit-learn／joblib／threadpoolctl 各自 LICENSE）。scipy 與 numpy wheel 內含 OpenBLAS（BSD-3-Clause）等編譯元件，隨 wheel 附帶授權。相依版本未在 requirements 固定，重建時可能解析到不同版本。 |
-| 正式映像（GHCR） | GitHub Actions 依 [`Dockerfile`](Dockerfile) 建置並發布 `ghcr.io/skyhong2002/urtube.observe.tw`（app／ingest／worker／backup／matching-worker 共用），由 Komodo 拉取部署；2026-09-06 執行中的 app 映像對應原始碼 `401856a`、image ID `sha256:af6d7796ccbed5d7046a36cd3e2bfecf2905eb912d3e101ca8bb8fdd8647fbb2`。 | 映像內容為本專案（MIT）加上上述 Node.js／Alpine 元件與 npm 套件；映像層級 SBOM 未另行產生，以 lockfile SBOM 與本表為準。部署工具 [Komodo](https://github.com/moghtech/komodo)（GPL-3.0）與 MongoDB 8.0（SSPL）只在主機上執行部署，不隨產品散布。 |
+| Node Docker image／Alpine Linux | [官方 Node image](https://github.com/nodejs/docker-node)、[Alpine 套件](https://pkgs.alpinelinux.org/packages)。 | 映像內作業系統與函式庫依各元件授權提供。發布 digest 與映像 SBOM 取得方式見下節。 |
+| matching-compute／Python 3.12 | [`services/matching-compute/Dockerfile`](services/matching-compute/Dockerfile) 以 digest 固定的 `python:3.12-slim`（Debian 基底）執行 compact-medoid-v1 直徑受限分群與 optimal transport 數值服務（舊版 DBSCAN 路徑仍保留以相容舊請求）；Python 依賴含間接依賴以 hash 鎖定於 `requirements.txt`；[Python 原始碼與授權](https://github.com/python/cpython/blob/main/LICENSE)。 | Python [PSF License](https://docs.python.org/3/license.html)；Debian 基底套件依各自授權；自 2026-10-22 起，CI 發布的映像附 SBOM 與 build provenance attestation，並隨附本專案 LICENSE 與本文件。正式映像 `ghcr.io/skyhong2002/urtube-matching-compute@sha256:4f81985e5c83f4130a6c2179b4b2d6354d3ec4b1b7e6c678ad8a4878bf33d1f5`（2026-09-06 執行中）。 |
+| numpy、scipy、scikit-learn（pip） | [`requirements.txt`](services/matching-compute/requirements.txt) 固定 `numpy==2.2.6`、`scipy==1.15.3`、`scikit-learn==1.6.1`；另鎖定 `joblib==1.6.0`、`threadpoolctl==3.7.0`、[cloudpickle](https://github.com/cloudpipe/cloudpickle/blob/master/LICENSE) `3.1.2`。來源：[numpy](https://github.com/numpy/numpy)、[scipy](https://github.com/scipy/scipy)、[scikit-learn](https://github.com/scikit-learn/scikit-learn)、[joblib](https://github.com/joblib/joblib)、[threadpoolctl](https://github.com/joblib/threadpoolctl)。 | 皆為 [BSD-3-Clause](https://github.com/scikit-learn/scikit-learn/blob/main/COPYING)（numpy／scipy／scikit-learn／joblib／threadpoolctl 各自 LICENSE）。scipy 與 numpy wheel 內含 OpenBLAS（BSD-3-Clause）等編譯元件，隨 wheel 附帶授權。 |
+| 正式映像（GHCR） | [GitHub Actions](.github/workflows/check.yml) 在 main 檢查通過後發布應用與數值服務映像。部署流程見[部署說明](deploy/dokploy/README.md)。 | 兩個映像均附本專案 LICENSE、第三方聲明、映像層級 SBOM 與 build provenance。下方 npm 快照只涵蓋當時的 lockfile。 |
 | Docker Compose／Docker 執行環境 | [`docker-compose.yml`](docker-compose.yml) 啟動服務；[Compose 原始碼](https://github.com/docker/compose)。 | Compose [Apache-2.0](https://github.com/docker/compose/blob/main/LICENSE)；若用 Docker Desktop，另依其[訂閱條款](https://www.docker.com/legal/docker-subscription-service-agreement/)。部署工具版本由執行環境決定。 |
 | Cloudflare Tunnel／cloudflared | [目前維運紀錄](CUTOVER_RUNBOOK.md) 的正式對外入口；[cloudflared](https://github.com/cloudflare/cloudflared)。 | client 依[完整 LICENSE](https://github.com/cloudflare/cloudflared/blob/master/LICENSE)，Cloudflare 服務依[使用條款](https://www.cloudflare.com/terms/)。正式版本與 Tunnel 設定不在 repository，待部署者確認。 |
 | Caddy | [`compose.local.yml`](compose.local.yml) 使用 `caddy:2-alpine` 提供本機反向代理與配對主題原型；[Caddy 來源](https://github.com/caddyserver/caddy)。 | [Apache-2.0](https://github.com/caddyserver/caddy/blob/master/LICENSE)；發布時記錄實際映像版本與隨附元件。 |
@@ -136,14 +136,31 @@
 
 | 項目 | 待提供的證據／處置 | 負責角色 |
 | --- | --- | --- |
-| gateway shim 原始碼 | 舊版私密 taxonomy 分類使用的 codex-exec shim 原始碼不在 repository；模型 ID 已於上表揭露，shim 本身的來源與授權仍待部署者補充。 | 部署維護者 |
+| gateway shim 原始碼 | 舊 shim 的來源與授權仍待部署者提供。若另行散布共用 gateway，也須查核其版本、來源與授權。 | 部署維護者 |
 | analysis.tw 資料授權 | 取得維護者正式使用條款或許可證據，確認展示、快取與再散布的使用範圍。 | 資料來源聯絡者／維護者 |
-| 映像層級 SBOM | 執行中的映像 digest 已記錄於上表；目前 CI 已設定 build SBOM／provenance；仍需對實際部署 digest 取得並驗證 attestation，不能用 workflow 設定代替發布物證據。 | 發布維護者 |
 | OG 圖片重現環境 | 現有紀錄可追溯 HTML；原渲染環境的字型、瀏覽器版本與字型授權待補。 | 素材維護者 |
 
-這些項目以 [#54](https://github.com/skyhong2002/urtube.observe.tw/issues/54) 追蹤。版本定版或新增模型／資料／素材後應再查核一次。
+後續追蹤見 [#102](https://github.com/skyhong2002/urtube.observe.tw/issues/102)。版本定版或新增模型／資料／素材後應再查核一次。
 
-## SBOM 產生與更新
+## 取得發布映像的 SBOM 與來源證明
+
+在 clone 中以 Git、jq 和 Docker Buildx 讀取 CI 發布清單，按 digest 查詢 GHCR。需要套件讀取權限。若要查歷史版本，將 `FETCH_HEAD` 換成已取得的發布清單 commit。
+
+```bash
+set -eo pipefail
+git fetch origin codex/production-images
+manifest=$(git show FETCH_HEAD:deploy/komodo/images.json)
+for service in app matching-compute; do
+  image=$(jq -er --arg name "$service" '.services[$name].image' <<< "$manifest")
+  echo "$image"
+  docker buildx imagetools inspect "$image" --format '{{json .SBOM}}' | jq -e '.SPDX'
+  docker buildx imagetools inspect "$image" --format '{{json .Provenance}}' | jq -e '.SLSA'
+done
+```
+
+2026-12-27 以 Buildx 0.35.0 查閱[發布清單 469d7a6](https://github.com/skyhong2002/urtube.observe.tw/blob/469d7a62028a7cb542f91946a8a9d1b1f1b323a6/deploy/komodo/images.json)（原始碼 `8c08901`），兩個 digest 都能取得 SPDX 2.3 與 SLSA 資料。這只確認發布物可讀，未驗證簽章或執行中的版本。驗收部署時另需核對實際執行的映像 digest。
+
+## npm lockfile SBOM 產生與更新
 
 採用 npm 內建 `npm sbom` 輸出 **CycloneDX 1.5 JSON**。[npm 官方說明](https://docs.npmjs.com/cli/v11/commands/npm-sbom/) 記錄兩種格式與 lockfile 模式。
 
