@@ -61,7 +61,7 @@ test('the public switch explains home page contributions even without discovery'
     const setup = guidedOnboardingPage(user, { step: 'consent', activeStep: 4, scanStatus: null } as Parameters<typeof guidedOnboardingPage>[1], lang);
     for (const markup of [setup, accountPage(user, {}, lang)]) {
       const $ = load(markup);
-      assert.match($('[name=dashboardPublic]').closest('form').text(), lang === 'zh' ? /首頁.*顯示名稱.*帳號.*頭像.*總計.*頻道排行.*7 天/ : /home page.*display name.*handle.*avatar.*totals.*channel rankings.*7 days/);
+      assert.match($('[name=dashboardPublic]').closest('form').text(), lang === 'zh' ? /首頁.*顯示名稱.*帳號.*頭像.*總計.*頻道排行.*7 天.*新觀看紀錄.*公開成員比例/ : /home page.*display name.*handle.*avatar.*totals.*channel rankings.*share of public members.*new watch records.*7 days/);
     }
   }
 });

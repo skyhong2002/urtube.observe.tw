@@ -15,8 +15,8 @@ import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.
 
 function publicContribution(lang: Lang): string {
   return lang === 'zh'
-    ? '首頁會列出你的顯示名稱、帳號與頭像，未登入也看得到。觀看紀錄會計入總計與頻道排行，新匯入的紀錄也會計入近 7 天的更新比例。'
-    : 'The home page shows your display name, handle and avatar even to signed-out visitors. Viewing contributes to totals and channel rankings. New imports count toward the update rate for the last 7 days.';
+    ? '首頁會列出你的顯示名稱、帳號與頭像，未登入也看得到。觀看紀錄會計入總計與頻道排行。首頁也會概略顯示近 7 天匯入新觀看紀錄的公開成員比例。'
+    : 'The home page shows your display name, handle and avatar even to signed-out visitors. Viewing contributes to totals and channel rankings. The home page also shows the approximate share of public members who imported new watch records in the last 7 days.';
 }
 
 export const formStyles = `

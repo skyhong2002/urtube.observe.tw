@@ -285,17 +285,10 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   if (friendshipPending) return;
   friendshipPending = true;
-  if (matching) await matchDone;
   const submitter = event.submitter;
   const cardHref = form.closest('.mt-card')?.querySelector('.mt-person-link')?.getAttribute('href');
   const controls = [...document.querySelectorAll('.mv-workspace form[action^="/matches/"] button')];
   const originallyDisabled = controls.map(button => button.disabled);
-  const body = new URLSearchParams();
-  for (const [key, value] of new FormData(form)) if (typeof value === 'string') body.append(key, value);
-  // Ask for the directory page being viewed so cards beyond page 1 update too.
-  const page = new URL(location.href).searchParams.get('page');
-  body.set('returnTo', page && /^[1-9]\d{0,3}$/.test(page) ? '/matches?page=' + page : '/matches');
-  if (submitter?.name) body.set(submitter.name, submitter.value);
   let feedback = document.querySelector('.mt-friend-feedback');
   if (!feedback) {
     feedback = element('p', '', 'mt-friend-feedback'); feedback.setAttribute('role', 'status');
@@ -304,6 +297,13 @@ document.addEventListener('submit', async event => {
   feedback.textContent = lang === 'zh' ? '正在更新好友邀請…' : 'Updating friend request…';
   controls.forEach(button => { button.disabled = true; });
   try {
+    if (matching) await matchDone;
+    const body = new URLSearchParams();
+    for (const [key, value] of new FormData(form)) if (typeof value === 'string') body.append(key, value);
+    // Ask for the directory page being viewed so cards beyond page 1 update too.
+    const pageNumber = new URL(location.href).searchParams.get('page');
+    body.set('returnTo', pageNumber && /^[1-9]\d{0,3}$/.test(pageNumber) ? '/matches?page=' + pageNumber : '/matches');
+    if (submitter?.name) body.set(submitter.name, submitter.value);
     const response = await fetch(path, { method: 'POST', body, credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok || new URL(response.url).pathname !== '/matches') throw new Error('request_failed');
     const page = new DOMParser().parseFromString(await response.text(), 'text/html');

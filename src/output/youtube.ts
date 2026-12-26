@@ -1000,8 +1000,10 @@ export function youtubeDashboardPage(
   const highlight = (href: string, label: string, figure: string, note: string, picture = '') =>
     `<a class="yt-highlight" href="${html(href)}">${picture}<span><small>${label}</small><strong>${html(figure)}</strong><span>${html(note)}</span></span></a>`;
   const insightsHref = `${profilePath}/insights?range=${data.range}&sort=${sort}`;
+  const topicScope = zh ? `觀看次數最多的 ${data.topics.length} 個主題`
+    : data.topics.length === 1 ? 'the one classified topic' : `the ${data.topics.length} most watched topics by view count`;
   const topicHighlight = topicLead ? highlight(`${insightsHref}#interests`, zh ? '常看主題中看最久' : 'Most time among frequent topics', localizedTopicName(topicLead.slug, topicLead.name),
-    zh ? `占這些主題觀看時間的 ${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}%` : `${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}% of time across these topics`) : '';
+    zh ? `占${topicScope}合計時間的 ${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}%` : `${Math.round(topicLead.estimatedWatchSeconds / topicTotal * 100)}% of time across ${topicScope}`) : '';
   const hourHighlight = peakHour?.estimatedWatchSeconds ? highlight(`${insightsHref}#when`, zh ? '最常看的時段' : 'Favorite hour', t.hourRange(peakHour.hour),
     zh ? `這個時段共 ${hoursText(peakHour.estimatedWatchSeconds, t)}` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour`) : '';
   const topVideo = [...data.topVideos].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
@@ -1196,7 +1198,7 @@ export function youtubeDashboardPage(
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
     : ''
-      + answer('interests', zh ? '常看主題中，哪個看最久？' : 'Which frequent topic gets the most time?', topicLead ? (zh ? `列出的主題中，<b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b> 看最久，占這些主題觀看時間的 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Among the topics shown, <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b> leads with ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of their combined watch time.`) : '', mix, more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
+      + answer('interests', zh ? '常看主題中，哪個看最久？' : 'Which frequent topic gets the most time?', topicLead ? (zh ? `${topicScope}中，<b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b> 看最久，占合計觀看時間的 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Among ${topicScope}, <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b> leads with ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of their combined watch time.`) : '', mix, more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
         `<p class="in-missing">${zh ? '影片主題還在分析，完成後會自動出現。' : 'Video topics are still being analyzed and appear on their own.'}</p>`)
       + answer('when', zh ? '什麼時候看？' : 'When?', peakHour?.estimatedWatchSeconds ? (zh ? `最常在 <b>${t.hourRange(peakHour.hour)}</b>，${evening}% 的時間在晚上六點後。` : `Mostly <b>${t.hourRange(peakHour.hour)}</b>; ${evening}% is after 6 pm.`) : '', day, more(zh ? '時段、趨勢與影片長度' : 'Hours, trend and video length', evidence.when ?? ''),
         hoursReliable ? '' : `<p class="in-missing">${zh ? '這批紀錄大多只有日期，沒有時間。' : 'Most of these records have a date but no time.'}</p>${options.viewerOwns ? `<a class="btn" href="/account#account-takeout">${zh ? '匯入 Takeout 補上時間' : 'Add times with Takeout'}</a>` : ''}`)

@@ -56,6 +56,8 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   const handlerSource = source.slice(source.indexOf('let pendingMatch'), source.indexOf('function renderMatches'))
     + source.slice(source.indexOf('let friendshipPending'));
   const order: string[] = [];
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
   const node = (attrs: Record<string, string> = {}, children: Record<string, any> = {}): any => ({
     attrs, children, childNodes: [], replacedWith: null as any, disabled: false, focused: false, textContent: '',
     getAttribute(name: string) { return this.attrs[name] ?? null; },
@@ -79,8 +81,9 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   const nodes: Record<string, any> = {
     'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(), 'mv-count': node(),
   };
+  const control = node(), feedback = node();
   const context: any = {
-    HTMLFormElement, URL, URLSearchParams, requestNumber: 0, t: (zh: string) => zh, lang: 'zh', $: (id: string) => nodes[id],
+    pending, HTMLFormElement, URL, URLSearchParams, requestNumber: 0, t: (zh: string) => zh, lang: 'zh', $: (id: string) => nodes[id],
     location: { href: 'http://localhost:3000/matches?page=2&view=all' },
     window: {},
     FormData: class { constructor(public form: unknown) {} *[Symbol.iterator]() { yield ['actionToken', 'opaque']; yield ['returnTo', '/matches']; } },
@@ -98,13 +101,19 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     } },
     document: {
       addEventListener: (_: string, fn: (event: any) => Promise<void>) => { listener = fn; },
-      querySelector: (selector: string) => selector === '.mv-detail' ? node() : null,
-      querySelectorAll: () => [],
+      querySelector: (selector: string) => selector === '.mt-friend-feedback' ? feedback : null,
+      querySelectorAll: () => [control],
       importNode: (value: any) => value,
     },
   };
-  runInNewContext(handlerSource, context);
-  await listener!({ target: form, submitter: null, preventDefault() {} });
+  runInNewContext(handlerSource + '\nmatching = true; matchDone = pending.then(() => { matching = false; });', context);
+  const sent = listener!({ target: form, submitter: null, preventDefault() {} });
+  assert.equal(control.disabled, true);
+  assert.match(feedback.textContent, /正在更新/);
+  assert.equal(order.length, 0);
+  release();
+  await sent;
+  assert.equal(control.disabled, false);
   assert.deepEqual(order, ['refresh', 'refresh', 'topic'], 'topic tokens are issued after both lists refresh');
   assert.equal(requested?.path, '/matches/request');
   assert.equal(requested?.body.get('returnTo'), '/matches?page=2');
