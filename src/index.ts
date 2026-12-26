@@ -17,6 +17,7 @@ import { AvatarService, type AvatarImage } from './avatars.js';
 import { config } from './config.js';
 import { settings as matchingV3Settings, version as matchingV3Version, GENRES } from './matching-v3/model.js';
 import { matchingRoutes } from './matching-v3/routes.js';
+import { comparisonPath, matchingActionPath } from './matching-v3/paths.js';
 import { compareMatchRank } from './matching-v3/matching.js';
 import { computeClient, type Compute } from './matching-v3/compute.js';
 import type { Settings as MatchingSettings } from './matching-v3/model.js';
@@ -1196,9 +1197,6 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       : null;
   };
 
-  const comparisonPath = (me: User, otherHandle: string) =>
-    `/${encodeURIComponent(me.handle)}/compare/${encodeURIComponent(otherHandle)}`;
-
   const querySuffix = (c: Context) => {
     const query = new URL(c.req.url).search;
     return query || '';
@@ -1413,10 +1411,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
 
   const comparisonAfterAction = (c: Context, me: User, actionToken: unknown, returnTo?: unknown) => {
     const candidate = registry.friendshipCandidateForAction(me, String(actionToken ?? ''));
-    // A numbered directory page keeps actions on page 2+ showing that page.
-    if (returnTo === '/matches' || /^\/matches\?page=[1-9]\d{0,3}$/.test(String(returnTo ?? ''))
-      || (candidate && returnTo === `/${candidate.handle}`)) return c.redirect(String(returnTo));
-    return candidate ? c.redirect(comparisonPath(me, candidate.handle)) : c.redirect('/matches');
+    return c.redirect(matchingActionPath(me, candidate, returnTo));
   };
 
   app.post('/matches/request', async (c) => {
