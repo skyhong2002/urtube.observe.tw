@@ -314,11 +314,15 @@ test('the import shows what arrived, for how long, and what runs next', () => {
     const waiting = page(open, { received: 0 });
     assert.match(waiting.all, /還沒收到第一批紀錄/);
     assert.doesNotMatch(waiting.all, /現在就能看/);
-    for (const endReason of ['history-start', 'covered', 'end-of-history'] as const) {
+    for (const endReason of ['history-start', 'covered'] as const) {
       const finished = page({ endReason });
       assert.deepEqual([finished.title, finished.step, finished.done, finished.stopped],
         ['觀看紀錄已匯入', '資料分析', ['擴充功能已連接', '觀看紀錄已匯入'], []], endReason);
     }
+    const legacy = page({ endReason: 'end-of-history' });
+    assert.equal(legacy.title, '已收到觀看紀錄');
+    assert.match(legacy.all, /1,234.*無法確認是否已讀完整份紀錄/);
+    assert.equal(page({ endReason: 'end-of-history' }, { imported: true }).title, '觀看紀錄已匯入');
     // A Takeout upload never claims an extension, and the first activity also
     // arrives before any scan exists, so nothing says imported.
     const received = page(null);

@@ -31,7 +31,25 @@ async function api(path = '', method = 'GET', body) {
   const data = await response.json().catch(() => null);
   if (!response.ok) throw new Error(messages[data?.error] || t('暫時無法完成操作，請稍後重試。', 'This action could not be completed. Please try again later.'));
   if (!data) throw new Error(t('暫時無法取得結果，請再試一次。', 'Results are unavailable. Please try again.'));
+  // The server issues a new token per pair even if the viewer has already
+  // switched back to Members. Keep its Add buttons in sync before discarding
+  // an obsolete topic result.
+  if (path === '/match') refreshRequestTokens(data.candidates);
   return data;
+}
+function refreshRequestTokens(candidates) {
+  const inputs = new Map();
+  for (const input of $('mv-directory').querySelectorAll('form[action="/matches/request"] [name=actionToken]')) {
+    inputs.set(input.closest('.mt-card').querySelector('.mt-person-link').getAttribute('href'), input);
+  }
+  const template = document.createElement('template');
+  for (const candidate of candidates) {
+    const input = inputs.get('/' + candidate.handle);
+    if (!input) continue;
+    template.innerHTML = candidate.memberHtml;
+    const token = template.content.querySelector('form[action="/matches/request"] [name=actionToken]');
+    if (token) input.value = token.value;
+  }
 }
 // Network failures use a stable recovery message; API errors already have localized labels.
 function userError(err) { return Object.values(messages).includes(err.message) ? err.message : t('暫時無法完成操作，請稍後重試。', 'This action could not be completed. Please try again later.'); }
@@ -139,15 +157,14 @@ function availabilityNotes(data, genres) {
 }
 // Keep one request in flight: the server also serializes matching per account.
 // Rapid switches replace the pending selection, never the currently displayed result.
-let pendingMatch = null, matching = false;
+let pendingMatch = null, matching = false, matchDone;
 function queueMatch(topic, result) {
   const number = ++requestNumber;
   result.textContent = t('正在尋找合拍的人…', 'Finding people on your wavelength…');
   pendingMatch = { genres: [...topic.genres], result, number };
-  void drainMatches();
+  if (!matching) matchDone = drainMatches();
 }
 async function drainMatches() {
-  if (matching) return;
   matching = true;
   try {
     while (pendingMatch) {
@@ -263,6 +280,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   if (friendshipPending) return;
   friendshipPending = true;
+  if (path === '/matches/request' && matching) await matchDone;
   const submitter = event.submitter;
   const cardHref = form.closest('.mt-card')?.querySelector('.mt-person-link')?.getAttribute('href');
   const controls = [...document.querySelectorAll('.mv-workspace form[action^="/matches/"] button')];

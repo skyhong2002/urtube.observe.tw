@@ -99,6 +99,8 @@ npm run eval -- funnel --users 12 --json funnel.json
 
 ### 合成漏斗（`scripts/eval/funnel.ts`）
 
+請在開發環境先執行 `npm ci`。漏斗使用開發相依套件 Cheerio，正式映像未安裝。
+
 透過 `createApp`／`createIngestApp` 的真實 HTTP 路由與 in-memory registry 執行：
 
 1. **signup**：建立已驗證的 pending signup（取代無法離線執行的 Google OAuth 一步），再 `POST /signup`。

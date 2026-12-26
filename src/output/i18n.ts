@@ -481,7 +481,7 @@ const en = {
   // limit is the configured maximum, e.g. "2 GB" (archiveLimitLabel).
   accountTakeoutLimit: (limit: string) => `Maximum ZIP size: ${limit}. If Google split your export into several ZIPs, upload them one at a time; only the one with your watch history is needed.`,
   accountTakeoutSuccess: (watchesSeen: number, watchesInserted: number, searchesSeen: number, searchesInserted: number) =>
-    `Import complete: ${watchesInserted} of ${watchesSeen} watch records and ${searchesInserted} of ${searchesSeen} searches were new.`,
+    `Import complete: ${watchesInserted} of ${watchesSeen} watch records and ${searchesInserted} of ${searchesSeen} searches were new. These counts exclude entries with unreadable dates.`,
   accountTakeoutNext: "Your records are saved. Figures will update as video information and interest analysis become available.",
   accountTakeoutChooseZip: 'Choose the original Google Takeout .zip file.',
   accountTakeoutTooLarge: (limit: string) => `The Takeout ZIP exceeds the ${limit} upload limit. In Google Takeout, select only YouTube history, or set the file size to ${limit} or less so Google splits the export into smaller ZIPs, then upload the one with your watch history.`,
@@ -1085,7 +1085,7 @@ const zh: typeof en = {
   accountTakeoutSubmit: '匯入 Takeout 檔案',
   accountTakeoutLimit: (limit: string) => `ZIP 檔案上限 ${limit}。Google 把匯出分成多個 ZIP 時，可以逐一上傳；只有含觀看紀錄的那一個是必要的。`,
   accountTakeoutSuccess: (watchesSeen: number, watchesInserted: number, searchesSeen: number, searchesInserted: number) =>
-    `匯入完成：${watchesSeen} 筆觀看中新增 ${watchesInserted} 筆，${searchesSeen} 筆搜尋中新增 ${searchesInserted} 筆。`,
+    `匯入完成：${watchesSeen} 筆觀看中新增 ${watchesInserted} 筆，${searchesSeen} 筆搜尋中新增 ${searchesInserted} 筆。以上數字不含日期無法辨識的紀錄。`,
   accountTakeoutNext: "紀錄已儲存，影片資訊與興趣分析更新後，數字也會隨之更新。",
   accountTakeoutChooseZip: '請選擇 Google Takeout 下載的原始 .zip 檔。',
   accountTakeoutTooLarge: (limit: string) => `Takeout ZIP 超過 ${limit} 上傳限制。請在 Google Takeout 只選 YouTube 歷史記錄，或把檔案大小設為 ${limit} 以下，讓 Google 分割成較小的 ZIP，再上傳含觀看紀錄的那一個。`,

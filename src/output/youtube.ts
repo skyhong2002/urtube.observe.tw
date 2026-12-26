@@ -841,7 +841,7 @@ function historySection(
 function recapSection(data: YoutubeDashboardData, t: Messages, archiveEmpty = false): string {
   if (!data.stats.watchEvents) {
     const zh = t.htmlLang === 'zh-Hant';
-    return `<section class="section yt-private-note"><h2>${archiveEmpty ? (zh ? '匯入紀錄後，這裡會寫下你的觀看故事' : 'Import your history and your story appears here') : zh ? '這段期間還沒有故事' : 'No story for this period yet'}</h2>${archiveEmpty ? '' : `<p>${t.recapEmpty}</p>`}<div class="btn-row">${data.range === 'all' || archiveEmpty ? '' : `<a class="btn" href="?range=all">${zh ? '看全部時間' : 'See all time'}</a>`}<a class="btn btn-primary" href="/onboarding">${zh ? '匯入觀看紀錄' : 'Import history'}</a></div></section>`;
+    return `<section class="section yt-private-note"><h2>${archiveEmpty ? (zh ? '匯入紀錄後，這裡會寫下你的觀看故事' : 'Import your history and your story appears here') : zh ? '這段期間還沒有故事' : 'No story for this period yet'}</h2>${archiveEmpty ? '' : `<p>${t.recapEmpty}</p>`}<div class="btn-row">${data.range === 'all' || archiveEmpty ? '' : `<a class="btn" href="?range=all">${zh ? '看全部時間' : 'See all time'}</a>`}<a class="btn btn-primary" href="/account#account-takeout">${zh ? '匯入 Takeout 紀錄' : 'Import Takeout history'}</a></div></section>`;
   }
   const activeDays = data.daily.filter((day) => day.watches > 0);
   const peakDay = [...activeDays].sort((a, b) => b.estimatedWatchSeconds - a.estimatedWatchSeconds)[0];
@@ -860,23 +860,6 @@ function recapSection(data: YoutubeDashboardData, t: Messages, archiveEmpty = fa
   const shortShare = knownSeconds ? shortSeconds / knownSeconds * 100 : 0;
   // "0%" reads as "none" even when there was some.
   const shortFigure = shortSeconds > 0 && shortShare < 1 ? (zh ? '不到 1%' : 'Under 1%') : `${Math.round(shortShare)}%`;
-  // What changed inside the period: each topic's share in the first and the
-  // second half, from the classified time the topic trend already uses.
-  const halves = [data.topicTrend.slice(0, Math.floor(data.topicTrend.length / 2)), data.topicTrend.slice(Math.floor(data.topicTrend.length / 2))]
-    .map((frames) => {
-      const seconds = new Map<string, number>();
-      for (const frame of frames) for (const topic of frame.topics) seconds.set(topic.slug, (seconds.get(topic.slug) ?? 0) + topic.estimatedWatchSeconds);
-      return { seconds, total: [...seconds.values()].reduce((sum, value) => sum + value, 0) };
-    });
-  const topicNames = new Map(buildTopicTrendModel(data.topicTrend, t).topics.map((topic) => [topic.slug, topic.name]));
-  const moves = halves[0]!.total > 3600 && halves[1]!.total > 3600 ? [...topicNames].filter(([slug]) => slug !== 'unknown' && slug !== 'other').map(([slug, name]) => {
-    const before = (halves[0]!.seconds.get(slug) ?? 0) / halves[0]!.total, after = (halves[1]!.seconds.get(slug) ?? 0) / halves[1]!.total;
-    return { name, before, after, delta: after - before };
-  }).sort((a, b) => b.delta - a.delta) : [];
-  const riser = moves[0] && moves[0].delta >= 0.01 ? moves[0] : undefined;
-  const faller = moves.at(-1) && moves.at(-1)!.delta <= -0.01 ? moves.at(-1) : undefined;
-  const pct = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
-  const moveCopy = (move: typeof moves[number]) => zh ? `從前半段的 ${pct(move.before)} 到後半段的 ${pct(move.after)}。` : `From ${pct(move.before)} in the first half to ${pct(move.after)} in the second.`;
   const total = hoursText(data.stats.estimatedWatchSeconds, t);
   const { bars: coverBars } = trendBars(data.daily, t);
   const coverMax = Math.max(1, ...coverBars.map((bar) => bar.estimatedWatchSeconds));
@@ -888,15 +871,13 @@ function recapSection(data: YoutubeDashboardData, t: Messages, archiveEmpty = fa
     topChannel ? chapter(t.recapChannelTitle, topChannel.name, zh ? `${topChannel.watches} 次，共 ${hoursText(topChannel.estimatedWatchSeconds, t)}。` : `${topChannel.watches} watches, ${hoursText(topChannel.estimatedWatchSeconds, t)} in total.`,
       `<div class="yt-recap-avatar">${channelAvatar(topChannel)}</div>`, 'channel') : '',
     topVideo && topVideo.watches > 1 ? chapter(zh ? '這段期間，你看了' : 'In this period you watched', total, zh ? `${data.stats.watchEvents} 次觀看，分布在 ${activeDays.length} 天。` : `${data.stats.watchEvents} watches on ${activeDays.length} days.`, '', 'half') : '',
-    riser ? chapter(zh ? '後半段看得更多' : 'More in the second half', riser.name, moveCopy(riser), '', 'half') : '',
-    faller ? chapter(zh ? '後半段看得更少' : 'Less in the second half', faller.name, moveCopy(faller), '', 'half') : '',
     peakDay ? chapter(t.recapPeakTitle, day(peakDay.day), zh ? `一天看了 ${hoursText(peakDay.estimatedWatchSeconds, t)}。` : `${hoursText(peakDay.estimatedWatchSeconds, t)} in a single day.`) : '',
     peakHour ? chapter(t.recapRhythmTitle, t.hourRange(peakHour.hour), zh ? `這個時段累積 ${hoursText(peakHour.estimatedWatchSeconds, t)}。` : `${hoursText(peakHour.estimatedWatchSeconds, t)} in this hour.`) : '',
     knownSeconds ? chapter(zh ? '短影音占比' : 'Short-form share', shortFigure, zh ? `約 ${hoursText(shortSeconds, t)}，以片長 3 分鐘內推估。` : `About ${hoursText(shortSeconds, t)}, estimated from videos up to 3 minutes.`) : '',
   ].join('');
   // The card is drawn in this browser from the figures above; nothing is sent.
   const card = JSON.stringify({ range: t.ranges[data.range], total, title: t.recapTitle, file: `urtube-recap-${data.range}.png`, bars: coverBars.map((bar) => Math.round(bar.estimatedWatchSeconds / coverMax * 100) / 100),
-    lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [zh ? '後半段看得更多' : 'More in the second half', riser?.name], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
+    lines: [[t.recapChannelTitle, topChannel?.name], [t.recapVideoTitle, topVideo?.title], [t.recapRhythmTitle, peakHour ? t.hourRange(peakHour.hour) : undefined]].filter(([, value]) => value) }).replace(/</g, '\\u003c');
   const download = `<section class="yt-recap-save" data-recap-card hidden><canvas width="1080" height="1350" role="img" aria-label="${zh ? '回顧圖卡預覽' : 'Recap card preview'}"></canvas><div><h2>${zh ? '把這段故事帶走' : 'Take this story with you'}</h2><p>${zh ? '圖卡在你的瀏覽器產生，不會上傳，也不會公開。要不要分享由你決定。' : 'The card is made in your browser. It is not uploaded or published; sharing it is up to you.'}</p><button type="button" class="btn btn-primary">${zh ? '下載回顧圖卡' : 'Download recap card'}</button></div><script>(()=>{
     const root=document.currentScript.parentElement,canvas=root.querySelector('canvas'),data=${card};
     if(!canvas.toBlob)return;
@@ -1215,7 +1196,7 @@ export function youtubeDashboardPage(
   const insights = page !== 'insights' ? '' : data.stats.watchEvents === 0 && !options.insightsHtml
     ? `<section class="section yt-private-note"><h2>${zh ? '這段期間沒有觀看紀錄' : 'No watches in this period'}</h2><p>${zh ? '換一個較長的期間，或先匯入紀錄。' : 'Try a longer period, or import your history first.'}</p></section>`
     : ''
-      + answer('interests', zh ? '主要在看什麼？' : 'What gets watched most?', topicLead ? (zh ? `最多時間花在 <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>，占 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Mostly <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>, ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of watch time.`) : '', mix, more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
+      + answer('interests', zh ? '主要在看什麼？' : 'What gets watched most?', topicLead ? (zh ? `最多時間花在 <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>，占已分類時間的 ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))}。` : `Mostly <b>${html(localizedTopicName(topicLead.slug, topicLead.name))}</b>, ${share(topicLead.estimatedWatchSeconds / Math.max(1, topicTotal))} of classified watch time.`) : '', mix, more(zh ? '主題怎麼變、常見的詞' : 'How topics moved, and common terms', evidence.interests ?? ''),
         `<p class="in-missing">${zh ? '影片主題還在分析，完成後會自動出現。' : 'Video topics are still being analyzed and appear on their own.'}</p>`)
       + answer('when', zh ? '什麼時候看？' : 'When?', peakHour?.estimatedWatchSeconds ? (zh ? `最常在 <b>${t.hourRange(peakHour.hour)}</b>，${evening}% 的時間在晚上六點後。` : `Mostly <b>${t.hourRange(peakHour.hour)}</b>; ${evening}% is after 6 pm.`) : '', day, more(zh ? '時段、趨勢與影片長度' : 'Hours, trend and video length', evidence.when ?? ''),
         hoursReliable ? '' : `<p class="in-missing">${zh ? '這批紀錄大多只有日期，沒有時間。' : 'Most of these records have a date but no time.'}</p>${options.viewerOwns ? `<a class="btn" href="/account#account-takeout">${zh ? '匯入 Takeout 補上時間' : 'Add times with Takeout'}</a>` : ''}`)

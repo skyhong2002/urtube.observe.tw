@@ -53,6 +53,19 @@ test('the sync summary does not deny live records or call a closed scan running'
   assert.match(stopped('.st-sync.st-warn').text(), /Open the extension popup/);
 });
 
+test('the public switch explains home page contributions even without discovery', t => {
+  const registry = new UserRegistry(':memory:');
+  t.after(() => registry.close());
+  const user = registry.createUser('public-notice', 'Synthetic member');
+  for (const lang of ['zh', 'en'] as const) {
+    const setup = guidedOnboardingPage(user, { step: 'consent', activeStep: 4, scanStatus: null } as Parameters<typeof guidedOnboardingPage>[1], lang);
+    for (const markup of [setup, accountPage(user, {}, lang)]) {
+      const $ = load(markup);
+      assert.match($('[name=dashboardPublic]').closest('form').text(), lang === 'zh' ? /首頁.*總計.*頻道排行.*7 天/ : /home page.*totals.*channel rankings.*7 days/);
+    }
+  }
+});
+
 test('the discovery choice says that channel pages list videos', () => {
   const user = { displayName: 'A', handle: 'a', matchingOptIn: true, dashboardPublic: false };
   assert.match(load(sharingPreview(user, 'zh'))('[data-sharing-variant="10"]').text(), /成員看過的影片.*如果只有你看過/s);

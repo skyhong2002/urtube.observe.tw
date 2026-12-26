@@ -37,6 +37,27 @@ function setup(customCompute = compute) {
   return { registry, alice, bob, session, bobSession, headers, app, match };
 }
 
+test('directory hides the strongest interest when visibility changes during another comparison', async t => {
+  let calls = 0;
+  const f = setup({ ...compute, compare: async (a, b) => {
+    if (++calls === 2) {
+      await new Promise(resolve => setImmediate(resolve));
+      f.registry.setDashboardPublic(f.bob.handle, false);
+    }
+    return compute.compare(a, b);
+  } });
+  t.after(() => f.registry.close());
+  f.registry.setDashboardPublic(f.bob.handle, true);
+  const other = f.registry.createUser('other-member', 'Other');
+  f.registry.setMatchingOptIn(other.handle, true);
+  publish(f.registry, other);
+  const page = load(await (await f.app.request('/matches?lang=en', { headers: f.headers })).text());
+  assert.equal(calls, 2);
+  const card = page('#mv-directory a[href="/integrate-bob"]').closest('article');
+  assert.match(card.text(), /81%/);
+  assert.doesNotMatch(card.text(), /Closest on|Strongest|private-detail-tag/);
+});
+
 test('one matching workspace keeps directory actions and compact topic cards with permitted Blend access', async () => {
   const f = setup();
   try {

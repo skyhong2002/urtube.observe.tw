@@ -13,6 +13,12 @@ import { config } from '../config.js';
 import { archiveLimitLabel } from '../takeout-upload.js';
 import { preferenceFeedbackScript, uploadFeedbackScript } from './form-feedback.js';
 
+function publicContribution(lang: Lang): string {
+  return lang === 'zh'
+    ? '公開後，你的觀看會計入首頁總計與頻道排行。最近 7 天有沒有匯入新紀錄，也會計入首頁的整體更新比例。'
+    : 'A public profile contributes to home page totals and channel rankings. New imports in the last 7 days also count toward the overall update rate.';
+}
+
 export const formStyles = `
   .ob-intro{margin:14px auto 26px;max-width:560px}.ob-card{overflow-wrap:anywhere}.ob-form{min-width:0;grid-template-columns:minmax(0,1fr)}
   .ob-card .ob-error{color:#f5c95e}.ob-form [aria-invalid=true]{border-color:#f5c95e!important}
@@ -371,6 +377,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       <p>${t.accountVisibilityPara}</p>
       <details><summary>${zh ? '公開後別人會看到什麼' : 'What others will see'}</summary>${publicContents(lang)}</details>
       <form method="post" action="/account/visibility" class="ob-form" data-on="${zh ? '公開' : 'Public'}" data-off="${zh ? '未公開' : 'Private'}">
+        <p>${publicContribution(lang)}</p>
         <label class="ob-check"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}> ${t.accountVisibilityToggle}</label>
         <p class="st-state" data-state role="status"></p>
         <button class="btn" type="submit">${t.accountVisibilitySave}</button>
@@ -398,7 +405,7 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       <details><summary>${lang === 'zh' ? '手動安裝版本的更新方式' : 'Update a manually installed extension'}</summary><ol class="ob-steps">
         ${t.accountExtensionSteps.map((step) => `<li>${step}</li>`).join('\n        ')}
       </ol></details>
-      
+
       ${processingVisibilitySetting(lang)}
       `)}
       ${group('settings-data', t.settingsData, `
@@ -538,11 +545,15 @@ const importRunning = (state: GuidedOnboardingState): boolean => state.scanStatu
 // Said once for the heading and the list. Only a finished scan can call the
 // history imported: a Takeout upload may be one of several, and the extension
 // sends activity before it opens its first scan.
+function unverifiedHistory(state: GuidedOnboardingState): boolean {
+  return state.scan?.reason === 'end-of-history' && !state.scan.update;
+}
+
 function importTitle(state: GuidedOnboardingState, lang: Lang): string {
   const zh = lang === 'zh';
   if (importRunning(state)) return zh ? '正在匯入觀看紀錄' : 'Importing your watch history';
   if (importUnfinished(state)) return zh ? '匯入還沒完成' : 'The import has not finished';
-  return state.scan ? messages(lang).onboardingProcessingTitle : zh ? '已收到觀看紀錄' : 'Watch history received';
+  return state.scan && !unverifiedHistory(state) ? messages(lang).onboardingProcessingTitle : zh ? '已收到觀看紀錄' : 'Watch history received';
 }
 
 // One list answers "is it working, how far, what next" from the first scan to
@@ -563,6 +574,7 @@ function journeyStatus(state: GuidedOnboardingState, lang: Lang, analysis = '', 
       ? item('current', zh ? '正在讀取 YouTube 紀錄' : 'Reading your YouTube history', `${count} · ${minutes < 1 ? (zh ? '剛開始' : 'just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}<br>${zh ? '紀錄多時可能要一小時。請讓電腦上的 YouTube 紀錄分頁開著。太久沒完成時，這裡會說明怎麼繼續。' : 'A long history can take up to an hour. Keep the YouTube History tab open on your computer. If it takes too long, this page explains how to continue.'}`)
       : importUnfinished(state)
         ? item('stopped', zh ? '上次讀取沒有完成' : 'The last read did not finish', `${count}<br>${guidedScanMessage(state.scanStatus, lang, state.scan?.reason)}${wayOn}`)
+        : unverifiedHistory(state) ? item('done', importTitle(state, lang), `${count}<br>${zh ? '舊版擴充功能無法確認是否已讀完整份紀錄。' : 'The older extension could not verify that it read your entire history.'}`)
         : state.scan ? item('done', zh ? '觀看紀錄已匯入' : 'History imported', count)
             + (state.scanStatus === 'running' ? item('current', zh ? '正在更新最近的紀錄' : 'Adding recent records', `${minutes < 1 ? (zh ? '剛開始' : 'Just started') : zh ? `已進行 ${number(minutes)} 分鐘` : `${number(minutes)} min so far`}`) : '')
             + (scanFailed(state) ? item('stopped', zh ? '最近一次更新沒有完成' : 'The latest update did not finish', guidedScanMessage(state.scanStatus, lang, state.scan?.reason) + wayOn) : '')
@@ -619,7 +631,7 @@ export function guidedOnboardingPage(
   } else if (state.step === 'processing') {
     const notice = v3ProcessingNotice(processingStatus, lang, { ownerDetails: true, alwaysShow: true });
     // Hiding processing notes must not hide what someone has to fix.
-    content = `<div${scanFailed(state) ? '' : ' data-processing-status'}><h2>${importTitle(state, lang)}</h2>${journeyStatus(state, lang, notice || `<div class="go-note" data-processing-status>${t.onboardingMoreData}</div>`, processingStatus?.state === 'done')}</div>
+    content = `<div${scanFailed(state) || unverifiedHistory(state) ? '' : ' data-processing-status'}><h2>${importTitle(state, lang)}</h2>${journeyStatus(state, lang, notice || `<div class="go-note" data-processing-status>${t.onboardingMoreData}</div>`, processingStatus?.state === 'done')}</div>
       <div class="btn-row"><a class="btn btn-primary" href="${dashboardHref}">${t.onboardingOpenDashboard}</a></div>
       <details><summary>${lang === 'zh' ? '再匯入更多紀錄' : 'Import more history'}</summary><div class="btn-row"><a class="btn" href="/extension-setup">${t.onboardingSetupCta}</a><a class="btn" href="/account#account-takeout">${lang === 'zh' ? '上傳 Takeout ZIP' : 'Upload a Takeout ZIP'}</a></div></details>`;
   } else if (state.step === 'consent') {
@@ -629,7 +641,7 @@ export function guidedOnboardingPage(
         <input type="hidden" name="preferencesSubmitted" value="1">
         <div class="ob-switches">
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong><small>${lang === 'zh' ? '其他成員能找到你並送邀請。頻道頁會列出你的名字、觀看時數與次數，以及成員看過的影片；如果只有你看過，等於顯示你看了什麼。' : 'Members can find you and send requests. Channel pages list your name, hours and watches, and the videos members watched; if only you watched, that shows what you watched.'}</small></span></label>
-          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到你的總覽與洞察，包含頻道分類。勾選後會在下方列出內容。' : 'Anyone can see your Overview and Insights, including channel labels. The contents are listed below once chosen.'}</small></span></label>
+          <label class="ob-switch"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}><span><strong>${t.accountVisibilityToggle}</strong><small>${lang === 'zh' ? '任何人都能看到你的總覽與洞察，包含頻道分類。勾選後會在下方列出內容。' : 'Anyone can see your Overview and Insights, including channel labels. The contents are listed below once chosen.'} ${publicContribution(lang)}</small></span></label>
         </div>
         ${sharingPreview(user, lang)}
         <button class="btn btn-primary" type="submit">${t.onboardingFinish}</button>

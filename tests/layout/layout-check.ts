@@ -827,6 +827,46 @@ describe('page layout in a real browser', () => {
     } finally { await context.close(); registry.close(); }
   });
 
+  test('returning from a saved topic keeps the Members request valid', async () => {
+    const topicApp = createApp(registry, {
+      matchingV3: { settings: matchingV3Settings({ MATCHING_V3_ENABLED: 'true' }),
+        compute: { ...offlineCompute, compare: async () => ({ score: 0.65, transport: [] }) } },
+      loadTagLists: async () => tagListSnapshot,
+      avatarService: { avatarFor: async () => ({ body: syntheticAvatar, contentType: 'image/svg+xml', source: 'fallback' }) },
+    });
+    const viewer = registry.userByHandle('layout-member')!, target = registry.userByHandle('layout-mia')!;
+    const store = registry.matchingV3Store();
+    seedAnalysis(registry, target, 40, store.profile(viewer.id)!.version);
+    store.savePreferences(viewer.id, { genres: ['Music'], topics: [
+      { id: '11111111-1111-4111-8111-111111111111', name: 'Together', genres: ['Music'] },
+    ] });
+    const cookie = `urtube_session=${registry.createSession(viewer)}`;
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      await context.route('**/*', async route => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.origin !== ORIGIN) return route.abort();
+        const response = await topicApp.request(url.pathname + url.search, {
+          method: request.method(), body: request.postData(),
+          headers: { cookie, origin: new URL(config.publicBaseUrl).origin, 'content-type': request.headers()['content-type'] ?? '' },
+        });
+        return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(5000);
+      await page.goto(ORIGIN + '/matches?lang=en');
+      await page.locator('#topic-tools summary').tap();
+      await page.locator('#topics button').tap();
+      await page.locator('#mv-topic .mt-card').first().waitFor();
+      assert.match(await page.locator('#mv-topic').innerText(), /Friends can see/);
+      await page.locator('#mv-all').tap();
+      const post = page.waitForResponse(r => r.url().endsWith('/matches/request'));
+      await page.locator('#mv-directory article:has(a[href="/layout-mia"]) form button').tap();
+      assert.equal((await post).status(), 302);
+      assert.equal(registry.matchingRelationshipFor(viewer, target.id).status, 'sent');
+    } finally { await context.close(); }
+  });
+
   test('sharing switches stay reachable and tell the stored state through a delayed and a failed save', async () => {
     const owner = registry.createUser('layout-sharing', 'Synthetic sharing');
     registry.setMatchingPreferences(owner.handle, true, 'topics_and_channel', true);

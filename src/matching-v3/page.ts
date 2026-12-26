@@ -54,7 +54,7 @@ export function matchingWorkspace(directory: string, invitations: string, admin:
   <div class="mv-detail">
     <div id="mv-directory">${directory}</div>
     <section id="mv-invitations" hidden aria-label="${zh ? '好友邀請' : 'Friend requests'}">${count ? `<p class="mv-shares">${friendshipShares(lang)}</p>${invitations}` : `<p class="muted">${zh ? '目前沒有待處理的好友邀請。可以從所有成員中找人加好友。' : 'No pending friend requests. Browse members to send one.'}</p>`}</section>
-    <section id="mv-topic" hidden><div class="notice" id="status" role="status">${zh ? '正在載入主題資料，請稍候。' : 'Loading your topics. Please wait.'}</div><section id="detail"></section></section>
+    <section id="mv-topic" hidden><p class="mv-shares">${friendshipShares(lang)}</p><div class="notice" id="status" role="status">${zh ? '正在載入主題資料，請稍候。' : 'Loading your topics. Please wait.'}</div><section id="detail"></section></section>
   </div>
 </div>
 <dialog class="mv-editor" id="editor" aria-labelledby="editor-title">

@@ -103,10 +103,11 @@ export function friendshipActions(card: ActionableMatchingCandidateCard, viewerH
   const canBlend = card.targetPublic || card.relationship.status === 'connected';
   const blend = includeBlend && canBlend ? `<a class="btn mt-want" href="/${html(viewerHandle)}/compare/${html(card.handle)}">${html(t.memberProfileBlend)}</a>` : '';
   if (card.targetPublic && card.relationship.status === 'none') return blend;
+  const sharing = `<small class="mt-shares">${friendshipShares(t.htmlLang === 'zh-Hant' ? 'zh' : 'en')}</small>`;
   const token = `<input type="hidden" name="actionToken" value="${html(card.actionToken ?? '')}"><input type="hidden" name="returnTo" value="${html(returnTo)}">`;
   switch (card.relationship.status) {
-    case 'none': return `${blend}<form method="post" action="/matches/request">${token}<button class="btn mt-want" type="submit">${html(t.matchesAddFriend)}</button></form>`;
-    case 'incoming': return `${blend}<form method="post" action="/matches/respond">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-want" name="response" value="accept">${html(t.matchesAcceptFriend)}</button><button class="btn mt-secondary" name="response" value="decline">${html(t.matchesDecline)}</button></form>`;
+    case 'none': return `${blend}${sharing}<form method="post" action="/matches/request">${token}<button class="btn mt-want" type="submit">${html(t.matchesAddFriend)}</button></form>`;
+    case 'incoming': return `${blend}${sharing}<form method="post" action="/matches/respond">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-want" name="response" value="accept">${html(t.matchesAcceptFriend)}</button><button class="btn mt-secondary" name="response" value="decline">${html(t.matchesDecline)}</button></form>`;
     case 'sent': return `${blend}<span class="mt-state sent">${html(t.matchesFriendSent)}</span><form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-secondary" type="submit">${html(t.matchesWithdraw)}</button></form>`;
     case 'connected': return `${blend}<form method="post" action="/matches/withdraw">${token}<input type="hidden" name="requestToken" value="${html(card.relationship.requestToken)}"><button class="btn mt-secondary" type="submit">${html(t.matchesDisconnect)}</button></form>`;
   }
@@ -169,13 +170,20 @@ function scoringScope(card: ActionableMatchingCandidateCard): string {
   return card.topicMatch?.selected?.length ? '?' + card.topicMatch.selected.map(genre => 'genre=' + encodeURIComponent(genre)).join('&') : '';
 }
 
+// A member can go private or disconnect while other comparisons finish.
+// The card's public flag and relationship are refreshed just before rendering.
+function strongestInterest(card: ActionableMatchingCandidateCard) {
+  if (!card.topicMatch?.detailsVisible || !(card.targetPublic || card.relationship.status === 'connected')) return;
+  return [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!)[0];
+}
+
 export function candidateCard(card: ActionableMatchingCandidateCard, viewerHandle: string, lang: Lang, compactFriendship = false, returnTo = '/matches'): string {
   const t = messages(lang);
   const topics = card.disclosure.topics;
   const score = matchScore(card, lang);
   // The strongest shared interest tells people apart; the general overlap is
   // often the same two topics for everyone.
-  const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((a, b) => b.score! - a.score!)[0] : undefined;
+  const best = strongestInterest(card);
   const clue = best ? `<div><span class="mt-clue-label">${lang === 'zh' ? '最合拍' : 'Strongest'}</span>${html(genreLabels(lang)[best.genre])}${best.keywords?.length ? `<span class="mt-clue-words">${best.keywords.slice(0, 3).map(html).join(lang === 'zh' ? '、' : ', ')}</span>` : ''}</div>`
     : topics.length && !card.topicMatch?.scoped ? `<div><span class="mt-clue-label">${t.matchesSharedTopics}</span>${topics.map(topic => html(topicName(topic, lang))).join(' · ')}</div>` : '';
   const blendQuery = scoringScope(card);
@@ -531,7 +539,7 @@ export const comparisonStyles = `
   .mt-cell-a{grid-template-columns:118px minmax(0,1fr)}.mt-cell-a i{background:var(--data);grid-column:2;justify-self:end}.mt-cell-a>span{grid-column:1;text-align:right}.mt-cell-b i{background:var(--peer);grid-column:1}.mt-cell-b>span{grid-column:2}
   .mt-legend{display:flex;gap:22px;margin:16px 0 0}.mt-vs .mt-profile-actions{grid-column:1/-1;justify-content:center}.mt-legend span{align-items:center;display:inline-flex;font-size:14px;font-weight:650;gap:8px}.mt-legend span::before{border-radius:3px;content:"";height:12px;width:12px}.mt-key-a::before{background:var(--data)}.mt-key-b::before{background:var(--peer)}
   .mt-clocks>:nth-child(2) .yt-rhythm-sector{fill:var(--peer)}.mt-why>summary h2{display:inline;margin:0}.mt-why>p{margin-top:10px}
-  
+
   .mt-row-main{align-items:center;display:flex;gap:12px;min-width:0}.mt-row-main strong{display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main strong a{color:var(--ink);text-decoration:none}.mt-row-main strong a:hover{color:var(--ink)}.mt-row-main small{color:var(--muted);display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mt-row-main>div{min-width:0}
   .mt-row-main img,.mt-row-avatar{background:var(--raised);border-radius:50%;color:var(--ink-2);display:grid;flex:0 0 36px;font-size:14px;font-weight:700;height:36px;object-fit:cover;place-items:center;width:36px}
   .mt-channel-avatar-link{flex:0 0 36px;text-decoration:none}
@@ -586,7 +594,7 @@ export function matchesPage(
     // number under "closest" would contradict the list beneath it.
     const top = batch.page > 1 ? undefined : [...batch.cards].filter(card => !card.topicMatch?.provisional && (matchScore(card, lang).percentage ?? 0) > 0).sort((x, y) => (matchScore(y, lang).percentage ?? 0) - (matchScore(x, lang).percentage ?? 0))[0];
     const closest = (card: ActionableMatchingCandidateCard) => {
-      const best = card.topicMatch?.detailsVisible ? [...card.topicMatch.details ?? []].filter(detail => detail.score !== null).sort((x, y) => y.score! - x.score!)[0] : undefined;
+      const best = strongestInterest(card);
       const words = best?.keywords?.slice(0, 3).map(html).join(zh ? '、' : ', ');
       const channel = card.disclosure.channel ? html(card.disclosure.channel) : '';
       const line = best ? (zh ? `最合拍的是<b>${html(genreLabels(lang)[best.genre])}</b>${words ? `（${words}）` : ''}${channel ? `，也都看 <b>${channel}</b>` : ''}。` : `Closest on <b>${html(genreLabels(lang)[best.genre])}</b>${words ? ` (${words})` : ''}${channel ? `, and you both watch <b>${channel}</b>` : ''}.`)

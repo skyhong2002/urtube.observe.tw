@@ -78,7 +78,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     'mv-directory': node({}, { '.mt-card': [current] }), 'mv-invitations': node(), 'mv-invites': node(), 'mv-count': node(),
   };
   const context: any = {
-    HTMLFormElement, URL, URLSearchParams, lang: 'zh', $: (id: string) => nodes[id],
+    HTMLFormElement, URL, URLSearchParams, matching: false, lang: 'zh', $: (id: string) => nodes[id],
     location: { href: 'http://localhost:3000/matches?page=2&view=all' },
     window: {},
     FormData: class { constructor(public form: unknown) {} *[Symbol.iterator]() { yield ['actionToken', 'opaque']; yield ['returnTo', '/matches']; } },
