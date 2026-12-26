@@ -463,3 +463,59 @@ CI runs the Python numeric tests, a dense reference equivalence test, a streamed
 10,001-point capacity test, and the Node-to-Python HTTP integration. The larger
 resource benchmark is `services/matching-compute/benchmark_capacity.py`; it uses
 synthetic vectors only and can be mounted read-only into the numeric image.
+
+## Synthetic capacity check (2026-12-27, #99)
+
+Run from the repository root after `npm ci` and the hash-locked Python install
+in the [demo instructions](../README.md). Use a fresh process per case.
+
+```bash
+export DEMO_PYTHON=/tmp/urtube-demo-venv/bin/python
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+for users in 25 100 500; do
+  nice -n 19 node --import tsx scripts/benchmark-matching-read.ts "$users"
+done
+for points in 1000 10000; do
+  for shape in sparse dense star; do
+    "$DEMO_PYTHON" services/matching-compute/benchmark_capacity.py \
+      --points "$points" --dimensions 128 --shape "$shape"
+  done
+done
+```
+
+Linux x86-64, Node 24.15.0, Python 3.12.16, NumPy 2.2.6. A single viewer
+requests Music and Education from the in-process Hono route. Each response
+must contain every other participant. The peers have identical synthetic
+profiles. The first request starts with an empty pair cache, followed by
+seven sequential warm reads (nearest-rank p95 is the slowest of seven).
+A 10 ms timer submits one watch per tick. Only rows actually inserted during
+the reads count toward the ingest total. During the cold read,
+a separate in-memory registry on the same Node event loop runs one worker
+attempt. Its fake classifier throws HTTP 429 and the job must be queued
+for retry. This exercises backoff without changing the compared profiles
+or calling a provider. It does not measure shared database contention
+between workers or the time to recover from an outage.
+
+| Participants | Cold ms | Warm p50 / p95 ms | Loop p95 / max ms | Sampled Node peak MiB | Ingests during reads | 429s |
+|---:|---:|---:|---:|---:|---:|---:|
+| 25 | 235.8 | 14.7 / 24.0 | 3.4 / 11.0 | 179.0 | 31 | 1 |
+| 100 | 803.9 | 94.8 / 152.4 | 3.6 / 40.7 | 223.6 | 121 | 1 |
+| 500 | 6089.1 | 175.0 / 304.4 | 4.9 / 122.6 | 369.6 | 661 | 1 |
+
+The separate Python runs use seed 772 and report one clustering time per
+case, including the graph build. RSS includes the interpreter and libraries.
+
+| Tags | Shape | Seconds | Peak RSS MiB | Clusters |
+|---:|---|---:|---:|---:|
+| 1,000 | sparse | 0.007 | 125.8 | 0 |
+| 1,000 | dense | 0.010 | 127.2 | 1 |
+| 1,000 | star | 0.137 | 126.9 | 0 |
+| 10,000 | sparse | 0.709 | 159.5 | 0 |
+| 10,000 | dense | 0.726 | 161.5 | 1 |
+| 10,000 | star | 15.551 | 167.0 | 0 |
+
+At 10,000 tags the packed graph occupies 12,500,000 bytes of temporary
+storage. The star fixture repeatedly discards candidates below the minimum
+mass, making it the slowest despite retaining no clusters. These timings
+describe one synthetic run on a shared machine. They do not establish
+production capacity, simultaneous viewer throughput or a week of readiness.
