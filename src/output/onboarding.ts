@@ -291,10 +291,12 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
   const matchingSettings = `
       <h2>${t.accountMatching}</h2>
       <p>${t.accountMatchingPara}</p>
-      <form method="post" action="/account/matching" class="ob-form">
+      <form method="post" action="/account/matching" class="ob-form" data-on="${lang === 'zh' ? '開啟' : 'On'}" data-off="${lang === 'zh' ? '關閉' : 'Off'}">
         <div class="ob-switches">
           <label class="ob-switch"><input type="checkbox" name="matchingOptIn" value="1"${user.matchingOptIn ? ' checked' : ''}><span><strong>${t.accountMatchingOptIn}</strong></span></label>
         </div>
+        ${user.matchingOptIn ? `<p class="st-revoke">${lang === 'zh' ? '關閉並儲存後，所有好友關係與邀請都會取消。再開啟也不會恢復，要重新邀請。' : 'Turning this off and saving ends every friendship and request. Turning it on again does not bring them back; you would have to invite people again.'}</p>` : ''}
+        <p class="st-state" data-state role="status"></p>
         ${discoveryExample(user.displayName, lang)}
         <details><summary>${t.settingsSharingDetails}</summary><p>${t.accountMatchingOptInHelp}</p><p>${t.accountMatchingFriends}</p></details>
         <button class="btn" type="submit">${t.accountMatchingSave}</button>
@@ -315,24 +317,31 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
           : (zh ? '還沒有收到任何紀錄' : 'No records received yet');
   const summaries = {
     'settings-profile': '@' + user.handle,
-    'settings-privacy': [
-      (zh ? '好友探索 ' : 'Discovery ') + toggle(user.matchingOptIn),
-      user.dashboardPublic ? (zh ? '個人頁面 公開' : 'Public profile') : (zh ? '個人頁面 未公開' : 'Private profile'),
-      (zh ? '匿名統計 ' : 'Statistics ') + toggle(user.referenceOptIn),
-    ].join(' · '),
+    'settings-privacy': '',
     'settings-sync': syncSummary ?? (state.extensionVersion ? (zh ? '最新版本 ' : 'Latest release ') + 'v' + state.extensionVersion : t.accountExtension),
     'settings-data': state.videoCount === undefined ? 'Google Takeout' : zh ? `已收錄 ${videoCount.toLocaleString('zh-TW')} 部影片` : `${videoCount.toLocaleString('en')} archived videos`,
     'settings-advanced': zh ? '重設金鑰或刪除帳號' : 'Reset keys or delete account',
   };
+  // Marked up so a partly failed save can correct it in place.
+  const savedState = (name: string, value: string) => `<em data-saved="${name}">${value}</em>`;
+  const savedSharing = [
+    (zh ? '好友探索 ' : 'Discovery ') + savedState('matchingOptIn', toggle(user.matchingOptIn)),
+    (zh ? '個人頁面 ' : 'Profile ') + savedState('dashboardPublic', user.dashboardPublic ? (zh ? '公開' : 'Public') : zh ? '未公開' : 'Private'),
+    (zh ? '匿名統計 ' : 'Statistics ') + savedState('referenceOptIn', toggle(user.referenceOptIn)),
+  ].join(' · ');
   const group = (id: keyof typeof summaries, title: string, content: string, open = false) =>
-    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
+    `<details class="st-group" id="${id}"${open ? ' open' : ''}><summary>${title}<span${id === 'settings-sync' && scanProblem ? ' class="st-warn"' : ''}>${id === 'settings-privacy' ? savedSharing : html(summaries[id])}</span></summary><div class="st-content">${content}</div></details>`;
   const body = `<style>${formStyles}${v3ProcessingStyles}${sharingPreviewStyles}
     .st-page{max-width:720px;margin:0 auto}.st-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}.st-heading .ob-intro{margin:0}.st-heading a{align-items:center;display:inline-flex;font-size:14px;min-height:44px}
-    .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;overflow:hidden}.st-group>summary{cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:14px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:14px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
+    .st-group{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:12px}.st-group>summary{border-radius:11px;cursor:pointer;font-size:15px;font-weight:700;padding:20px 24px}.st-group>summary:hover{background:var(--raised)}.st-group>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}.st-content{border-top:1px solid var(--line);padding:24px}.st-content h2{font-size:15px;margin:26px 0 8px}.st-content h2:first-child{margin-top:0}.st-content h3{color:var(--ink-2);font-size:14px;margin:0 0 6px}.st-content p{color:var(--ink-2);font-size:14px}.st-content .ob-advanced{margin-top:20px}.st-content .ob-form button{justify-self:start}.st-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:24px}.st-footer>a{align-items:center;display:inline-flex;min-height:44px}.st-footer .ob-form button{margin:0;background:var(--raised);border-color:var(--line-strong);color:var(--ink)}
     .st-warn,.st-group>summary span.st-warn{color:#f5c95e}.st-sync strong{color:inherit;font-size:15px}.st-save{align-items:center;background:var(--raised);border:1px solid var(--line-strong);border-radius:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;margin-top:20px;padding:10px 14px;position:sticky}.st-save[hidden]{display:none}.st-save p{margin:0}.st-content .sp-contents{margin:0 0 12px}
     @media(max-width:760px){.st-save{bottom:calc(72px + env(safe-area-inset-bottom))}}
     .st-page{overflow-wrap:anywhere}.st-page .processing-display-setting input{accent-color:var(--ink)}
     .st-group>summary{display:grid;gap:2px 12px;grid-template-columns:minmax(0,1fr) auto}.st-group>summary::after{grid-column:2;grid-row:1/3;align-self:center}.st-group>summary span{display:block;grid-column:1;margin:0;font-size:14px;color:var(--ink-2);font-weight:400}
+    /* No overflow on the group: it would become what the save bar sticks to. */
+    .st-group[open]>summary{border-radius:11px 11px 0 0}.st-group>summary em{font-style:normal}
+    html:has(.st-save:not([hidden])){scroll-padding-bottom:104px}@media(max-width:760px){html.has-tabs:has(.st-save:not([hidden])){scroll-padding-bottom:calc(190px + env(safe-area-inset-bottom))}}
+    #settings-privacy .st-state,#settings-privacy .st-revoke{flex-basis:100%;margin:0}.st-state:empty{display:none}#settings-privacy .st-state{color:#ffd99c}#settings-privacy form:has(.st-revoke):has(input:not(:checked)) .st-revoke{color:#ffd99c}
     .st-group>summary{padding:14px 20px}.st-group[open]>summary span{display:none}
     #settings-privacy form{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
     #settings-privacy form details{order:1;width:100%;font-size:14px}
@@ -361,17 +370,25 @@ export function accountPage(user: User, state: AccountPageState = {}, lang: Lang
       <h2>${t.accountVisibility}</h2>
       <p>${t.accountVisibilityPara}</p>
       <details><summary>${zh ? '公開後別人會看到什麼' : 'What others will see'}</summary>${publicContents(lang)}</details>
-      <form method="post" action="/account/visibility" class="ob-form">
+      <form method="post" action="/account/visibility" class="ob-form" data-on="${zh ? '公開' : 'Public'}" data-off="${zh ? '未公開' : 'Private'}">
         <label class="ob-check"><input type="checkbox" name="dashboardPublic" value="1"${user.dashboardPublic ? ' checked' : ''}> ${t.accountVisibilityToggle}</label>
+        <p class="st-state" data-state role="status"></p>
         <button class="btn" type="submit">${t.accountVisibilitySave}</button>
       </form>
       <h2>${t.accountReferenceTitle}</h2>
       <p>${t.accountReferencePara}</p>
-      <form method="post" action="/account/reference-population" class="ob-form">
+      <form method="post" action="/account/reference-population" class="ob-form" data-on="${zh ? '開啟' : 'On'}" data-off="${zh ? '關閉' : 'Off'}">
         <label class="ob-check"><input type="checkbox" name="referenceOptIn" value="1"${user.referenceOptIn ? ' checked' : ''}> ${t.accountReferenceOptIn}</label>
+        <p class="st-state" data-state role="status"></p>
         <button class="btn" type="submit">${t.accountReferenceSave}</button>
       </form>
-      <div class="st-save" data-save-all hidden><p role="status" data-save-note>${zh ? '變更尚未儲存' : 'Changes are not saved yet'}</p><button class="btn btn-primary" type="button" data-failed="${zh ? '沒有全部儲存。重新整理後確認目前的設定，再試一次。' : 'Not everything was saved. Reload to check your current settings, then try again.'}" data-saving="${zh ? '儲存中…' : 'Saving…'}">${zh ? '儲存變更' : 'Save changes'}</button></div>
+      <div class="st-save" data-save-all data-text="${html(JSON.stringify(zh ? {
+        unsaved: '還沒儲存，目前仍是「{saved}」。', sending: '正在儲存「{sent}」…', sendingEdited: '正在儲存「{sent}」。你後來改的「{now}」還沒儲存。',
+        unsure: '這項沒有確認存到，目前狀態不確定。請再按一次「儲存變更」。', saved: '已儲存，目前是「{saved}」。', unknown: '未確認',
+      } : {
+        unsaved: 'Not saved yet. It is still “{saved}”.', sending: 'Saving “{sent}”…', sendingEdited: 'Saving “{sent}”. Your later change to “{now}” is not saved yet.',
+        unsure: 'We could not confirm this was saved, so its current state is unknown. Choose Save changes again.', saved: 'Saved. It is now “{saved}”.', unknown: 'unconfirmed',
+      }))}" hidden><p role="status" data-save-note>${zh ? '變更尚未儲存' : 'Changes are not saved yet'}</p><button class="btn btn-primary" type="button" data-failed="${zh ? '沒有全部儲存' : 'Not everything was saved'}" data-edited="${zh ? '後來改的還沒儲存' : 'Your later change is not saved yet'}" data-saving="${zh ? '儲存中…' : 'Saving…'}">${zh ? '儲存變更' : 'Save changes'}</button></div>
       `, Boolean(currentSetting))}
       ${group('settings-sync', t.settingsSync, `
       ${syncSummary ? `<p class="st-sync${scanProblem ? ' st-warn' : ''}"><strong>${html(syncSummary)}</strong>${scanProblem ? `<br>${zh ? '打開擴充功能視窗查看原因，再按「立即同步」。已收到的紀錄都會保留。' : 'Open the extension popup to see why, then press Sync now. Records already received are kept.'}` : ''}</p>` : ''}

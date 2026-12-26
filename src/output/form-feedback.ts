@@ -1,35 +1,80 @@
 // Leave native submissions available when scripts cannot run. Each preference
 // has its own endpoint, so an edit must enable only that form's Save button.
+//
+// The page must never look more private than the server is. defaultChecked is
+// therefore only ever the value the server confirmed: each request carries the
+// value fixed when it was sent, edits made meanwhile stay unsaved, and a
+// request without a clear answer is sent again whatever the switch says.
 export const preferenceFeedbackScript = String.raw`(()=>{
   const section = document.querySelector('#settings-privacy');
   if (!section) return;
   const forms = [...section.querySelectorAll('form')];
   const bar = section.querySelector('[data-save-all]');
-  const changed = form => { const field = form.querySelector('input[type=checkbox]'); return field.checked !== field.defaultChecked; };
+  const switchOf = form => form.querySelector('input[type=checkbox]');
+  const sending = new Map(), unsure = new Set(), saved = new Set();
+  const changed = form => switchOf(form).checked !== switchOf(form).defaultChecked;
+  const open = form => unsure.has(form) || changed(form);
+  const text = bar ? JSON.parse(bar.dataset.text) : {};
+  const word = (form, on) => on ? form.dataset.on : form.dataset.off;
+  const describe = form => {
+    const now = switchOf(form).checked, value = sending.get(form);
+    const line = value !== undefined ? now === value ? text.sending : text.sendingEdited
+      : unsure.has(form) ? text.unsure : changed(form) ? text.unsaved : saved.has(form) ? text.saved : '';
+    return line.replace('{saved}', word(form, switchOf(form).defaultChecked)).replace('{sent}', word(form, value)).replace('{now}', word(form, now));
+  };
   const refresh = () => {
     for (const form of forms) form.querySelector('button[type=submit]').disabled = !changed(form);
-    if (bar) bar.hidden = !forms.some(changed);
+    if (!bar) return;
+    for (const form of forms) {
+      const state = form.querySelector('[data-state]'), line = describe(form);
+      if (state.textContent !== line) state.textContent = line;
+      // The closed group sums up what is stored, not what is being edited.
+      const summary = section.querySelector('[data-saved=' + switchOf(form).name + ']');
+      if (summary) summary.textContent = unsure.has(form) ? text.unknown : word(form, switchOf(form).defaultChecked);
+    }
+    bar.hidden = !sending.size && !forms.some(open);
   };
   if (bar && typeof fetch === 'function') {
     // Three endpoints, one decision: a single bar saves whatever changed.
     for (const form of forms) form.querySelector('button[type=submit]').hidden = true;
-    const button = bar.querySelector('button'), note = bar.querySelector('[data-save-note]'), label = button.textContent;
+    const button = bar.querySelector('button'), note = bar.querySelector('[data-save-note]'), label = button.textContent, idle = note.textContent;
     button.addEventListener('click', async () => {
-      button.disabled = true; button.textContent = button.dataset.saving;
-      let last = '';
-      try {
-        for (const form of forms.filter(changed)) {
-          const response = await fetch(form.action, { method: 'POST', body: new URLSearchParams(new FormData(form)), credentials: 'same-origin', cache: 'no-store' });
+      if (sending.size) return;
+      const batch = forms.filter(open).map(form => [form, new URLSearchParams(new FormData(form))]);
+      if (!batch.length) return;
+      for (const [form] of batch) { sending.set(form, switchOf(form).checked); saved.delete(form); }
+      // An earlier "currently public" notice may stop being true from here on.
+      const earlier = section.querySelector('#settings-feedback'); if (earlier) earlier.hidden = true;
+      button.disabled = true; button.textContent = button.dataset.saving; note.textContent = idle;
+      refresh();
+      let last = '', failed = 0;
+      for (const [form, body] of batch) {
+        try {
+          const response = await fetch(form.action, { method: 'POST', body, credentials: 'same-origin', cache: 'no-store', signal: globalThis.AbortSignal?.timeout?.(20000) });
           if (!response.ok || new URL(response.url).pathname !== '/account') throw new Error('not saved');
-          const field = form.querySelector('input[type=checkbox]'); field.defaultChecked = field.checked;
-          last = response.url;
-        }
-        location.assign(last); if (new URL(last).pathname === location.pathname && new URL(last).search === location.search) location.reload();
-      } catch { note.textContent = button.dataset.failed; note.focus?.(); button.disabled = false; button.textContent = label; refresh(); bar.hidden = false; }
+          switchOf(form).defaultChecked = sending.get(form);
+          unsure.delete(form); saved.add(form); last = response.url;
+        } catch { unsure.add(form); failed++; }
+        sending.delete(form);
+        refresh();
+      }
+      if (!failed && !forms.some(open)) {
+        // Nothing can be edited between the last answer and the fresh page.
+        section.inert = true;
+        const target = new URL(last);
+        if (target.pathname === location.pathname && target.search === location.search) location.reload(); else location.assign(last);
+        return;
+      }
+      note.textContent = failed ? button.dataset.failed : button.dataset.edited;
+      button.disabled = false; button.textContent = label;
     });
   }
-  for (const form of forms) form.addEventListener('change', refresh);
-  addEventListener('pageshow', refresh);
+  for (const form of forms) form.addEventListener('change', () => {
+    refresh();
+    // The bar may just have appeared on top of the switch that was pressed.
+    if (bar && !bar.hidden) switchOf(form).scrollIntoView?.({ block: 'nearest', behavior: 'instant' });
+  });
+  addEventListener('pageshow', event => { if (event?.persisted) location.reload(); else refresh(); });
   refresh();
 })();`;
 

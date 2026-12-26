@@ -29,6 +29,8 @@ import { writeFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { seedEvolution } from '../evolution-fixture.js';
+import { serve } from '@hono/node-server';
+import { config } from '../../src/config.js';
 import { createApp } from '../../src/index.js';
 import { historyPage } from '../../src/output/history.js';
 import { messages, type Lang } from '../../src/output/i18n.js';
@@ -823,6 +825,95 @@ describe('page layout in a real browser', () => {
       assert.match(await sharing.evaluate(() => (window as unknown as { shared: string }).shared), /next=%2Faccount%23account-takeout$/);
       assert.equal(await sharing.locator('[data-carried]').textContent(), '');
     } finally { await context.close(); registry.close(); }
+  });
+
+  test('sharing switches stay reachable and tell the stored state through a delayed and a failed save', async () => {
+    const owner = registry.createUser('layout-sharing', 'Synthetic sharing');
+    registry.setMatchingPreferences(owner.handle, true, 'topics_and_channel', true);
+    const session = registry.createSession(owner);
+    const stored = () => { const user = registry.userByHandle(owner.handle)!; return [user.matchingOptIn, user.dashboardPublic, user.referenceOptIn]; };
+    for (const width of [320, 390, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 760, reducedMotion: 'reduce' });
+      let stop = () => {};
+      try {
+        registry.setDashboardPublic(owner.handle, false); registry.setReferenceOptIn(owner.handle, false);
+        let release = () => {}, hold: Promise<void> | undefined, fail = false;
+        const posts: string[] = []; let documents = 0;
+        // A real loopback server: saving is recognised by the redirect that follows.
+        const server = serve({ hostname: '127.0.0.1', port: 0, fetch: async (request: Request) => {
+          const url = new URL(request.url), post = request.method === 'POST', body = post ? await request.text() : undefined;
+          if (post) posts.push(`${url.pathname.split('/').at(-1)} ${body}`.trim());
+          else if (request.headers.get('sec-fetch-dest') === 'document') documents++;
+          if (post && fail && url.pathname.endsWith('reference-population')) return new Response('synthetic', { status: 503 });
+          const response = await app.request(url.pathname + url.search, { method: request.method, body, headers: { cookie: `urtube_session=${session}`,
+            ...(post ? { origin: new URL(config.publicBaseUrl).origin, 'content-type': 'application/x-www-form-urlencoded' } : {}) } });
+          if (post && hold && url.pathname.endsWith('visibility')) await hold;
+          return response;
+        } });
+        stop = () => { release(); server.close(); };
+        if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
+        const local = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+        await context.route('**/*', route => new URL(route.request().url()).origin === local ? route.continue() : route.abort());
+        const page = await context.newPage();
+        page.setDefaultTimeout(4000);
+        await page.goto(`${local}/account?updated=visibility&lang=en`);
+        const box = (name: string) => page.locator(`input[name=${name}]`), names = ['matchingOptIn', 'dashboardPublic', 'referenceOptIn'];
+        const press = (name: string) => width < 760 ? box(name).tap() : box(name).click();
+        const save = page.locator('[data-save-all] button'), state = (name: string) => page.locator(`form:has(input[name=${name}]) [data-state]`).innerText();
+        // Every switch, brought into view, is what a finger at its centre hits.
+        const reachable = async (when: string) => { for (const name of names) assert.equal(await box(name).evaluate(input => {
+          input.scrollIntoView({ block: 'nearest', behavior: 'instant' }); const at = input.getBoundingClientRect();
+          return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === input; }), true, `${name} ${when} at ${width}px`); };
+        await press('referenceOptIn');
+        assert.equal(await box('referenceOptIn').evaluate(input => { const at = input.getBoundingClientRect(); return document.elementFromPoint(at.x + 9, at.y + 9) === input; }), true, `the bar does not cover the switch that summoned it at ${width}px`);
+        await press('referenceOptIn'); await press('referenceOptIn'); await press('dashboardPublic');
+        await reachable('while unsaved');
+
+        hold = new Promise(resolve => { release = resolve; }); fail = true;
+        const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/visibility'));
+        await save.click(); await sent;
+        await press('dashboardPublic');
+        assert.match(await state('dashboardPublic'), /Saving “Public”\. Your later change to “Private” is not saved yet/);
+        release(); hold = undefined;
+        await page.locator('[data-save-note]', { hasText: 'Not everything was saved' }).waitFor();
+        assert.deepEqual(stored(), [true, true, false]);
+        assert.match(await state('dashboardPublic'), /Not saved yet\. It is still “Public”/);
+        assert.match(await state('referenceOptIn'), /could not confirm/);
+        assert.equal(await page.locator('[data-saved=dashboardPublic]').textContent(), 'Public');
+        assert.equal(await page.locator('#settings-feedback').isVisible(), false, 'the earlier "currently private" notice is gone');
+        await reachable('after a failed save');
+        if (process.env.URTUBE_LAYOUT_SCREENSHOTS) await page.screenshot({ path: `${process.env.URTUBE_LAYOUT_SCREENSHOTS}/sharing-failed-${width}.png` });
+
+        // Reloading shows what is stored, never the unsaved private choice.
+        if (width === 390) { await page.reload(); assert.equal(await box('dashboardPublic').isChecked(), true); await press('dashboardPublic'); await press('referenceOptIn'); }
+        fail = false; posts.length = 0; documents = 0;
+        await save.click();
+        await page.waitForURL(/updated=reference/);
+        await page.waitForLoadState('load');
+        assert.deepEqual(posts, ['visibility', 'reference-population referenceOptIn=1']);
+        assert.deepEqual(stored(), [true, false, true]);
+        assert.equal(documents, 1, 'the result is loaded once');
+      } finally { await context.close(); stop(); }
+    }
+  });
+
+  test('choosing a month keeps a search that was typed but not sent', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await context.route('**/*', route => new URL(route.request().url()).pathname === '/demo/history' ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
+        body: historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: true, nav: [], lang: 'en',
+          result: { entries: [], filters: { range: 'all', q: 'sent', from: '2026-09-01', to: '2026-09-30' }, olderCursor: null, newerCursor: null } }) }) : route.fulfill({ status: 404 }));
+      const search = async (act: () => Promise<unknown>) => { await Promise.all([page.waitForURL(/from=2026-(03|08)-01/), act()]); return new URL(page.url()).searchParams.get('q'); };
+      for (const [typed, expected] of [['合成器 & more', '合成器 & more'], ['', null]] as const) {
+        await page.goto(`${ORIGIN}/demo/history?range=all&q=sent&from=2026-09-01&to=2026-09-30`);
+        await page.locator('#history-q').fill(typed);
+        assert.equal(await search(() => page.locator('[data-month-jump] select').last().selectOption('03')), expected);
+        await page.goto(`${ORIGIN}/demo/history?range=all&q=sent&from=2026-09-01&to=2026-09-30`);
+        await page.locator('#history-q').fill(typed);
+        assert.equal(await search(() => page.locator('.hs-jump a').first().tap()), expected, 'the neighbouring month link too');
+      }
+    } finally { await context.close(); }
   });
 
   // Runs last. Browser requests for other origins were aborted, never sent;
