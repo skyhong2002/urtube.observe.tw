@@ -88,3 +88,23 @@ test('version 12 upgrade preserves history and queues available legacy metadata 
     migrated.close();
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('monthly charts keep the last month when the first watch falls later in its month', () => {
+  const repository = new Repository(':memory:');
+  try {
+    for (const [index, watchedAt] of ['2025-12-23T04:00:00Z', '2026-06-10T04:00:00Z', '2026-08-02T04:00:00Z'].entries()) {
+      repository.upsertYoutubeCapture(normalizeYoutubeCapture({
+        sessionId: `month-edge-session-${index}`, videoId: `MONTHEDGE0${index}`, title: 'Edge',
+        url: `https://www.youtube.com/watch?v=MONTHEDGE0${index}`, channelTitle: 'Fixture',
+        watchedAt, actualWatchedSeconds: 3600, durationSeconds: 4000,
+        // Captures arrive as they are watched; older ones are refused.
+      }, new Date(watchedAt)));
+    }
+    const data = repository.youtubeDashboard('365d', now);
+    const insights = load(youtubeDashboardPage('Fixture', data, 'duration', { lang: 'en', page: 'insights' }));
+    assert.match(insights('.yt-watch-time .section-head').text(), /Total watch time 3h/);
+    assert.match(insights('.yt-watch-time tbody tr').last().text(), /Aug/);
+    const overview = load(youtubeDashboardPage('Fixture', data, 'duration', { lang: 'en', page: 'overview' }));
+    assert.match(overview('.yt-hero-trend-axis span').last().text(), /Aug/);
+  } finally { repository.close(); }
+});

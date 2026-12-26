@@ -17,14 +17,18 @@ test('sharing preview updates all audiences locally, without publishing or expos
     let change: () => void = () => {}, pageshow: () => void = () => {};
     const form = { elements: { namedItem: (name: string) => name === 'matchingOptIn' ? matching : publicPage },
       addEventListener: (name: string, callback: () => void) => { assert.equal(name, 'change'); change = callback; } };
+    // The server always sends the list; only the script hides it.
+    assert.equal($('[data-sharing-contents]:not([hidden])').length, 1);
+    const contents = { hidden: false };
     const preview = { closest: () => form, querySelectorAll: () => panels };
     runInNewContext(sharingPreviewScript.replace(/^<script>|<\/script>$/g, ''), {
-      document: { querySelector: () => preview },
+      document: { querySelector: (selector: string) => selector === '[data-sharing-contents]' ? contents : preview },
       window: { addEventListener: (_name: string, callback: () => void) => { pageshow = callback; } },
       // No fetch, location, or form submit capability: preview must be local.
     });
     for (const m of [true, false]) for (const p of [true, false]) {
       matching.checked = m; publicPage.checked = p; change();
+      assert.equal(contents.hidden, !m && !p, 'contents are listed as soon as either choice is on');
       const visible = panels.filter(panel => !panel.hidden);
       const key = `${Number(m)}${Number(p)}`;
       assert.equal(visible.length, 1); assert.equal(visible[0].dataset.sharingVariant, key);

@@ -5,7 +5,7 @@ html[data-processing-visibility="hidden"] :is([data-processing-status],.yt-v3-pr
 .processing-display-setting{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:16px;padding:18px 22px}
 .processing-display-setting label{align-items:center;display:flex;gap:12px;min-height:44px;cursor:pointer;font-size:15px;font-weight:700}
 .processing-display-setting input{accent-color:var(--accent);width:20px;height:20px;flex-shrink:0}
-.processing-display-setting p{color:var(--ink-2);font-size:13px;margin:6px 0}
+.processing-display-setting p{color:var(--ink-2);font-size:14px;margin:6px 0}
 `;
 
 // Runs in the head before any notices are painted; survives range navigation.
@@ -50,5 +50,5 @@ export const processingVisibilityScript = String.raw`
 // This control changes display only; browser storage mechanics do not belong in its help text.
 export function processingVisibilitySetting(lang: 'zh' | 'en'): string {
   const zh = lang === 'zh';
-  return `<section class="processing-display-setting" id="processing-display"><label><input type="checkbox" role="switch" checked data-processing-visibility-toggle aria-describedby="processing-display-help"><span>${zh ? '顯示處理狀態' : 'Show processing status'}</span></label><p id="processing-display-help">${zh ? '在頁面上顯示資料整理進度。' : 'Show data preparation progress on pages.'}</p><p data-processing-preference-status data-lang="${lang}" role="status">${zh ? '處理狀態已開啟' : 'Processing status is on'}</p></section>`;
+  return `<section class="processing-display-setting" id="processing-display"><label><input type="checkbox" role="switch" checked data-processing-visibility-toggle aria-describedby="processing-display-help"><span>${zh ? '顯示處理狀態' : 'Show processing status'}</span></label><p id="processing-display-help">${zh ? '在頁面上顯示資料整理進度。' : 'Show data preparation progress on pages.'}</p><p class="visually-hidden" data-processing-preference-status data-lang="${lang}" role="status">${zh ? '處理狀態已開啟' : 'Processing status is on'}</p></section>`;
 }

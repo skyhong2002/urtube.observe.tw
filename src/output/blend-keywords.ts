@@ -1,11 +1,11 @@
-import { GENRES, type Genre, type Profile } from '../matching-v3/model.js';
-import { genreLabels } from './genre-labels.js';
+import type { Genre, Profile } from '../matching-v3/model.js';
+import { allGenreNames } from './genre-labels.js';
 import { isVisibleKeyword } from './keyword-display.js';
 
 // Presentation only: intersect original source tags within shared categories.
 // Similar clusters or generated tags are not evidence of a shared keyword.
 export function blendKeywords(left: Profile, right: Profile, selected: Genre[], limit = 5): string[] {
-  const categoryNames = [...GENRES, ...Object.values(genreLabels('zh')), ...Object.values(genreLabels('en'))];
+  const categoryNames = allGenreNames();
   const shared = new Map<string, { text: string; count: number }>();
   const tagsFor = (profile: Profile, genre: Genre) => {
     const tags = new Map<string, { text: string; count: number }>();

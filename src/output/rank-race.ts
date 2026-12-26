@@ -1,4 +1,4 @@
-import { hours, html } from './pages.js';
+import { html } from './pages.js';
 
 export interface RankRace {
   timeline?: { start: string; end: string; interval: string };
@@ -8,7 +8,9 @@ export interface RankRace {
   playLabel: string;
   pauseLabel: string;
   empty: string;
-  format: 'hours' | 'percent';
+  // 'index': the leader of each frame is 100. Weighted values never wear the
+  // units of the real totals beside them.
+  format: 'index';
   channels: Array<{ name: string; thumbnailUrl?: string; color?: string }>;
   frames: Array<{ period: string; entries: Array<[number, number]>; note?: string; empty?: string }>;
 }
@@ -23,14 +25,14 @@ export function rankRaceSection(race: RankRace): string {
   const latest = race.frames.at(-1)!;
   const maxRows = Math.max(...race.frames.map((frame) => frame.entries.length));
   const trackHeight = Math.max(1, maxRows) * RACE_ROW_PITCH - 9;
-  const formatValue = (value: number) => race.format === 'percent' ? `${(value * 100).toFixed(1)}%` : hours(value);
   const max = Math.max(0.0001, latest.entries[0]?.[1] ?? 1);
+  const formatValue = (value: number) => String(Math.round(value / max * 100));
   const initialRows = latest.entries.map(([index, score], rank) => {
     const channel = race.channels[index];
     return `<div class="yt-chase-row" data-chase-index="${index}" style="transform:translateY(${rank * RACE_ROW_PITCH}px)">
     ${channel.thumbnailUrl ? `<img src="${html(channel.thumbnailUrl)}" alt="" loading="lazy">` : `<span class="yt-channel-avatar" aria-hidden="true">${html([...channel.name][0] ?? '?')}</span>`}
     <div class="yt-chase-copy"><div class="yt-chase-label"><strong>${html(channel.name)}</strong></div>
-      <div class="yt-chase-track"><i style="--share:${(score / max).toFixed(4)};--race-color:${html(channel.color ?? 'var(--accent)')}"></i></div></div>
+      <div class="yt-chase-track"><i style="--share:${(score / max).toFixed(4)};--race-color:${html(channel.color ?? 'var(--data)')}"></i></div></div>
     <span class="yt-chase-value">${formatValue(score)}</span>
   </div>`;
   }).join('');
@@ -61,7 +63,6 @@ export function rankRaceSection(race: RankRace): string {
         const hiddenY = ${trackHeight + RACE_ROW_PITCH};
         const stepMs = Math.max(120, Math.min(650, Math.round(15000 / frames.length)));
         let timer = null;
-        const formatValue = (value) => race.format === 'percent' ? (value * 100).toFixed(1) + '%' : (Math.round(value / 360) / 10) + 'h';
         const rowCache = new Map();
         rows.querySelectorAll('[data-chase-index]').forEach((row) => {
           rowCache.set(Number(row.dataset.chaseIndex), {
@@ -97,7 +98,7 @@ export function rankRaceSection(race: RankRace): string {
           const track = document.createElement('div');
           track.className = 'yt-chase-track';
           const bar = document.createElement('i');
-          bar.style.setProperty('--race-color', channel.color || 'var(--accent)');
+          bar.style.setProperty('--race-color', channel.color || 'var(--data)');
           bar.style.setProperty('--share', '0');
           track.append(bar);
           copy.append(label, track);
@@ -124,7 +125,7 @@ export function rankRaceSection(race: RankRace): string {
             cached.row.style.opacity = '1';
             cached.row.removeAttribute('aria-hidden');
             cached.bar.style.setProperty('--share', String(pair[1] / max));
-            cached.value.textContent = formatValue(pair[1]);
+            cached.value.textContent = String(Math.round(pair[1] / max * 100));
           });
           for (const [index, cached] of rowCache) {
             if (seen.has(index)) continue;

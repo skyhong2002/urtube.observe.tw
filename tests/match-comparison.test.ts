@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { load } from 'cheerio';
 import { Repository } from '../src/data/database.js';
 import { createApp } from './browser-app.js';
 import { UserRegistry, type User } from '../src/users.js';
@@ -279,12 +280,22 @@ test('the compare page is a stats.fm style side-by-side that unlocks on mutual c
     })).text();
     assert.doesNotMatch(unlockedHtml, /You are friends|More shared interests unlocked/);
     assert.match(unlockedHtml, /Remove friend/);
+    // "Watches more" must agree with the hours printed under it.
+    const points = load(unlockedHtml)('.mt-points li').toArray().map(item => load(unlockedHtml)(item).text());
+    const compared = points.filter(value => /watch(es)? more/.test(value));
+    assert.ok(compared.length > 0, 'at least one point compares hours');
+    assert.ok(points.some(value => /^You both saw/.test(value)), 'an unlocked shared video opens the conversation');
+    for (const text of compared) {
+      const [mine, theirs] = [...text.matchAll(/([\d.]+) (hours?|min)/g)].map(match => Number(match[1]) * (match[2] === 'min' ? 1 : 60));
+      assert.ok(/^You watch more/.test(text) ? mine! > theirs! : theirs! > mine!, text);
+    }
+    assert.doesNotMatch(unlockedHtml, /Recommend to/);
     // Stats block: Alice 4 events, Bob 3; distinct channels 2 and 2.
     assert.match(unlockedHtml, /<div class="mt-stat-row"><strong>4<\/strong><span>Watch events<\/span><strong>3<\/strong><\/div>/);
     assert.match(unlockedHtml, /<strong>2<\/strong><span>Distinct channels<\/span><strong>2<\/strong>/);
     // Common channels with each person's rank: A is #1 for Alice, #2 for Bob.
     assert.match(unlockedHtml, /2 in common with Bob/);
-    assert.match(unlockedHtml, /<b>#1<\/b><small>3×<\/small><\/span><div class="mt-row-main">(?:(?!<\/div>).)*Channel A(?:(?!<\/div>).)*<\/div><span class="mt-rank"[^>]*><b>#2<\/b><small>1×<\/small>/);
+    assert.match(unlockedHtml, /Channel A(?:(?!mt-row").)*?mt-cell-a(?:(?!mt-row").)*?<b>3×<\/b><small>#1<\/small>(?:(?!mt-row").)*?mt-cell-b(?:(?!mt-row").)*?<b>1×<\/b><small>#2<\/small>/);
     // Common videos: AAAAAAAAAA1 is #1 for Alice and #3 for Bob; BBBBBBBBBB1 #2 / #1.
     assert.match(unlockedHtml, /Video AAAAAAAAAA1/);
     assert.match(unlockedHtml, /Video BBBBBBBBBB1/);

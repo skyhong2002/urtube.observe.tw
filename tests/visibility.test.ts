@@ -116,7 +116,7 @@ test('public profiles support direct Blend independently of friendship, opt-in a
     const directory = load(await (await app.request('/matches', { headers })).text());
     assert.equal(directory('.mt-actions a').attr('href'), '/public-viewer/compare/public-target');
     assert.equal(directory('.mt-actions form').length, 0);
-    assert.equal(directory('.mt-percent').text(), '—match');
+    assert.equal(directory('.mt-percent').text(), 'No data');
     const anonymous = await app.request('/blend/public-target?range=all&lang=zh');
     assert.equal(anonymous.status, 302);
     assert.equal(anonymous.headers.get('location'), '/auth/google?next=%2Fblend%2Fpublic-target%3Frange%3Dall%26lang%3Dzh');
@@ -126,7 +126,9 @@ test('public profiles support direct Blend independently of friendship, opt-in a
     assert.equal(response.status, 200);
     const $ = load(await response.text());
     assert.equal($('.mt-locked,form[action^="/matches/"]').length, 0);
-    assert.equal($('.mt-vs-score strong').text(), '—');
+    assert.equal($('.mt-vs-score[data-empty] strong').text(), '尚無資料');
+    assert.equal($('.mt-consent-note').length, 1);
+    assert.match($('.mt-consent-note').text(), /試試其他時間範圍/);
     assert.equal(registry.matchingRelationshipFor(alice, bob.id).status, 'none');
     assert.doesNotMatch($.html(), /想認識|互相認識/);
     assert.equal((await app.request('/avatar/member/public-target', { headers })).status, 200);
@@ -191,7 +193,7 @@ for (const decision of ['accept', 'decline', 'withdraw'] as const) {
       assert.equal(blend('.mt-locked').length, 0);
       const profile = load(await (await app.request('/invite-public?lang=zh', { headers: recipientHeaders })).text());
       assert.equal(profile('.yt-profile').length, 1);
-      assert.equal(profile('.yt-profile-title-row .yt-friendship button[value=accept]').text(), '接受好友邀請');
+      assert.equal(profile('.yt-profile-actions .yt-friendship button[value=accept]').text(), '接受好友邀請');
       assert.equal(profile('.yt-friendship [name=requestToken]').attr('value'), requestToken);
       assert.equal(profile('.yt-page-nav a').length, 2);
       if (decision === 'withdraw') {

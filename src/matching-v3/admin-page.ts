@@ -1,6 +1,68 @@
+import { genreLabels } from '../output/genre-labels.js';
+import { html } from '../output/pages.js';
+import type { Lang } from '../output/i18n.js';
+
+function monitor(lang: Lang) {
+  const zh = lang === 'zh';
+  const search = zh ? '搜尋帳號' : 'Search accounts';
+  const table = (id: string, columns: string[]) => `<table><thead><tr>${columns.map(label =>
+    `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody id="${id}"></tbody></table>`;
+  return `<main data-genres="${html(JSON.stringify(genreLabels(lang)))}">
+    <nav><a href="/matches">← ${zh ? '回配對' : 'Matches'}</a><a href="?lang=${zh ? 'en' : 'zh'}">${zh ? 'EN' : '中文'}</a></nav>
+    <header><h1>${zh ? '資料處理監控' : 'Processing monitor'}</h1><button id="refresh">${zh ? '立即更新' : 'Refresh'}</button></header>
+    <p>${zh ? '全站九類預先計算 · 每 30 秒自動更新' : 'Sitewide processing for nine interests · Refreshes every 30 seconds'}</p>
+    <div id="connection" role="status">${zh ? '正在載入…' : 'Loading…'}</div>
+    <div id="feedback" role="alert"></div>
+    <p id="attention" role="status"></p><p id="failures" class="warn" role="status" hidden></p>
+    <div class="cards" id="cards"></div>
+    <nav class="jump" aria-label="${zh ? '監控項目' : 'Monitor sections'}">
+      <a href="#accounts">${zh ? '帳號進度' : 'Accounts'}</a><a href="#activity">${zh ? '背景工作與 API' : 'Worker and API'}</a><a href="#recent">${zh ? '最近操作' : 'Operations'}</a>
+    </nav>
+    <section id="accounts"><header><h2>${zh ? '使用者處理進度' : 'Account progress'}</h2><div class="filters"><select id="state-filter" aria-label="${zh ? '依狀態篩選' : 'Filter by status'}"><option value="active">${zh ? '進行中與需要注意' : 'Active and needing attention'}</option><option value="">${zh ? '所有帳號' : 'All accounts'}</option><option value="attention">${zh ? '失敗或等待重試' : 'Failed or retrying'}</option><option value="running">${zh ? '處理中' : 'Running'}</option><option value="queued">${zh ? '等待／續跑' : 'Queued'}</option><option value="none">${zh ? '尚未排程' : 'Not scheduled'}</option><option value="done">${zh ? '工作完成' : 'Done'}</option></select><input id="search" type="search" placeholder="${search}" aria-label="${search}"></div></header>
+      ${table('users', zh ? ['帳號','工作狀態','目前階段進度','輪廓與九類狀態','重試／錯誤','操作'] : ['Account','Job','Current stage','Profile and interests','Retries / errors','Action'])}
+      <p id="folded" hidden></p>
+      <p id="no-users" hidden>${zh ? '找不到符合的帳號。' : 'No matching accounts.'}</p>
+      <small>${zh ? '向量進度只計本批標籤。工作完成後，資料仍可能不足以配對，請另看可用輪廓數。' : 'Embedding progress covers only this batch of tags. Completed jobs can still lack comparable data. Check the usable profile count separately.'}</small>
+    </section>
+    <section id="activity"><h2>${zh ? '背景工作與 API 活動' : 'Worker and API activity'}</h2><p id="worker"></p><p id="budget"></p>
+      ${table('providers', zh ? ['處理管線','近 5 分鐘開始的操作','通過驗證項目','部分成功／失敗','成功平均耗時','最近成功'] : ['Pipeline','Started in last 5 min','Validated items','Partial / failed','Avg. successful duration','Last success'])}
+      <small>${zh ? '操作數依監控啟用後的紀錄計算。Gemini 一批可包含多個標籤。頻道處理可能含 YouTube 查詢，不能視為 GPT 請求數。此處不估算費用。' : 'Counts start when monitoring was enabled. One Gemini batch can contain multiple tags. Channel processing can include YouTube lookups, so it does not measure GPT requests. Costs are not estimated.'}</small>
+    </section>
+    <section id="recent"><h2>${zh ? '最近 50 次操作' : 'Last 50 operations'}</h2>
+      ${table('events', zh ? ['開始時間','類型','通過／送出項目','結果','耗時','輸入／輸出 tokens','本機排隊 / HTTP','輸出 tok/s（全程）'] : ['Start','Type','Valid / sent','Result','Duration','Input / output tokens','Local queue / HTTP','Output tok/s (total)'])}
+      <small>${zh ? 'tok/s = 輸出 tokens ÷（本機排隊＋HTTP 耗時）。非串流無法分離首 token 等待與純生成速度。o200k_base 僅估算可見文字，不含隱藏推理或訊息封裝。僅顯示處理統計及安全錯誤碼，不包含 API key、影片內容或向量。若工作程序重啟，未完成的操作會標為中斷／逾時。' : 'Output tok/s divides output tokens by queue and HTTP time. Non-streaming requests include time to first token. o200k_base estimates visible text only, excluding hidden reasoning and message framing. Statistics and safe error codes exclude keys, video content and vectors. Interrupted operations after a worker restart are marked as timed out.'}</small>
+    </section>
+  </main>`;
+}
+
+// The admin endpoint serves one static document in both languages.
 export const adminPage = () => `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>資料處理監控 · urtube</title><style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0d100e;color:#f2f3ed;font:15px/1.6 system-ui}main{max-width:1400px;margin:auto;padding:30px 22px}a{color:#f29286}header{display:flex;justify-content:space-between;align-items:center;gap:20px}h1{font-size:34px;margin:20px 0 5px}h2{font-size:20px}p,.muted{color:#aab4ac}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.card,section{background:#171d18;border:1px solid #333d34;border-radius:16px;padding:20px}.value{font-size:34px;display:block;color:#fff}.good{color:#91d9a8}.warn{color:#ffc68d}section{margin:20px 0}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:13px 12px;border-bottom:1px solid #303931}th{color:#aab4ac;font-weight:500}button,input{font:inherit;color:inherit;background:#252e27;border:1px solid #556457;border-radius:8px;padding:8px 12px}button{cursor:pointer}button:disabled{opacity:.5}small{display:block;color:#aab4ac}#feedback{color:#ffc68d}#connection{min-height:24px}.badge{padding:3px 8px;border-radius:6px;background:#2a352d}details{white-space:normal;min-width:180px}progress{width:120px;accent-color:#ef8c7c}@media(max-width:700px){.cards{grid-template-columns:1fr 1fr}header{flex-wrap:wrap}main{padding:18px 12px}.value{font-size:26px}}
-</style></head><body><main><a href="/matching-v3">← 回配對</a><header><div><h1>資料處理監控</h1><p>全站九類預先計算 · 每 5 秒自動更新</p></div><button id="refresh">立即更新</button></header><div id="connection" role="status">正在載入…</div><div id="feedback" role="alert"></div><div class="cards" id="cards"></div>
-<section><h2>背景工作與 API 活動</h2><p id="worker"></p><p id="budget"></p><div class="scroll"><table><thead><tr><th>處理管線</th><th>近 5 分鐘開始的操作</th><th>通過驗證項目</th><th>部分成功／失敗</th><th>成功平均耗時</th><th>最近成功</th></tr></thead><tbody id="providers"></tbody></table></div><small>操作數依監控啟用後的紀錄計算。Gemini 一批可包含多個 tag。頻道處理可能含 YouTube 查詢，不能視為 GPT 請求數。此處不估算費用。</small></section>
-<section><header><h2>使用者處理進度</h2><input id="search" type="search" placeholder="搜尋帳號" aria-label="搜尋帳號"></header><div class="scroll"><table><thead><tr><th>帳號</th><th>工作狀態</th><th>目前階段進度</th><th>輪廓與九類狀態</th><th>重試／錯誤</th><th>操作</th></tr></thead><tbody id="users"></tbody></table></div><small>embedding 進度為本批 tag，並非整個帳號完成率。工作完成仍可能因資料不足而無可配對類別。不以完成工作數冒充可用輪廓數。</small></section>
-<section><h2>最近 50 次操作</h2><div class="scroll"><table><thead><tr><th>開始時間</th><th>類型</th><th>通過／送出項目</th><th>結果</th><th>耗時</th><th>Input / Output tokens</th><th>本機排隊 / HTTP</th><th>輸出 tok/s（全程）</th></tr></thead><tbody id="events"></tbody></table></div><small>tok/s = 輸出 tokens ÷（本機排隊＋HTTP 耗時）。非串流無法分離首 token 等待與純生成速度。o200k_base 僅估算可見文字，不含隱藏推理或訊息封裝。僅顯示處理統計及安全錯誤碼，不包含 API key、影片內容或向量。若工作程序重啟，未完成的操作會標為中斷／逾時。</small></section></main><script src="/matching-v3/admin.js" defer></script></body></html>`;
+:root{color-scheme:dark;--bg:#0d0d0c;--surface:#141412;--raised:#1d1d1b;--line:#262624;--line-strong:#3a3a36;--ink:#f4f2ee;--ink-2:#b8b5ad}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:1400px;margin:auto;padding:18px 22px 56px}a{display:inline-flex;align-items:center;min-height:44px;color:var(--ink)}
+nav,header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.jump{justify-content:flex-start;gap:0 18px;font-size:13px}section{scroll-margin-top:10px}
+h1{font-size:clamp(24px,4vw,34px);margin:4px 0}h2{font-size:19px;margin:4px 0}
+p,small,#connection{color:var(--ink-2);margin:6px 0;font-size:13px}small{display:block}section>small{margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}
+.card,section{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px}
+.value{font-size:28px;display:block;font-variant-numeric:tabular-nums}.good{color:#91d9a8}.warn,#feedback{color:#ffd197}
+select{background:var(--raised);border:1px solid var(--line-strong);border-radius:10px;color:var(--ink);font:inherit;min-height:44px;padding:8px 12px}.filters{display:flex;flex-wrap:wrap;gap:8px}
+#attention,#failures:not([hidden]){padding:12px 14px;background:var(--raised);border-radius:10px;font-size:15px}#attention:empty{display:none}
+section{margin:16px 0}#folded{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}#folded[hidden]{display:none}tr.failed td{background:#2a2113}tr:target td{outline:1px solid #ffd197}table{border-collapse:collapse;width:100%;font-size:14px;margin:12px 0;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--line);max-width:260px}th{color:var(--ink-2);background:var(--raised);font-weight:600}
+button,input{min-height:44px;max-width:100%;font:inherit;color:inherit;background:var(--raised);border:1px solid var(--line-strong);border-radius:9px;padding:8px 12px}
+button,summary{cursor:pointer}button:disabled{color:var(--ink-2);cursor:default}button{border-radius:999px;white-space:nowrap}#refresh{background:#c93535;color:white;border-color:#c93535}
+summary{align-items:center;display:flex;gap:10px;list-style:none;min-height:44px;color:var(--ink)}summary::-webkit-details-marker{display:none}summary::after{border:solid;border-width:0 2px 2px 0;content:"";height:7px;margin-top:-4px;transform:rotate(45deg);width:7px}details[open]>summary::after{margin-top:4px;transform:rotate(225deg)}progress{display:block;max-width:100%;width:132px;accent-color:#91d9a8}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+@media(max-width:940px){
+  main{padding:10px 14px}section{padding:14px}.card{padding:12px;font-size:14px}.value{font-size:24px}
+  .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+  thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  table,tbody,tr{display:block}tr{padding:12px 0;border-top:1px solid var(--line-strong)}
+  td{display:grid;grid-template-columns:34% minmax(0,1fr);gap:10px;max-width:none;padding:4px 0;border:0}
+  td[data-idle]{display:none}
+  td::before{content:attr(data-label);font-size:13px;color:var(--ink-2)}
+  td:first-child{font-weight:700}td button{justify-self:start}input{width:100%}
+}
+</style></head><body>${monitor('zh')}<template id="english">${monitor('en')}</template><script src="/matching-v3/admin.js" defer></script></body></html>`;

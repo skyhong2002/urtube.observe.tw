@@ -78,7 +78,11 @@ test('every canonical topic is usable for everyone who joined matching', async (
     registry.setMatchingDimensions(user.handle, MATCHING_TAXONOMY.version, ['music'], ['gaming']);
     assert.deepEqual(registry.matchingDimensionsFor(user).excludedTopicKeys, []);
     assert.deepEqual(registry.listMatchableCrystals()[0]?.dimensions.selectedTopicKeys, allKeys);
-    assert.doesNotMatch(account.replace(/<script>[\s\S]*?<\/script>/g, ''), /politic|taglean/i);
+    // Matching itself has no political dimension. (The sharing section does say
+    // that a public profile includes channel labels.)
+    const matchingForm = account.match(/<form method="post" action="\/account\/matching"[\s\S]*?<\/form>/)?.[0] ?? '';
+    assert.match(matchingForm, /matchingOptIn/);
+    assert.doesNotMatch(matchingForm, /politic|taglean/i);
   } finally {
     registry.close();
   }

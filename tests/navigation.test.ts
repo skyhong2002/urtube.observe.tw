@@ -25,8 +25,8 @@ test('primary navigation has one anonymous and one signed-in contract in both la
   assert.deepEqual(primaryNav('zh', {
     active: 'signup', exampleHref: '/demo', languageHref: '/signup?lang=en',
   }), [
-    { label: '註冊／登入', href: '/signup', active: true },
-    { label: '公開成員實例', shortLabel: '公開成員實例', href: '/demo', active: false, ariaLabel: '公開成員實例：一位真實成員的公開儀表板（真實公開資料，不是合成範例）' },
+    { label: '註冊／登入', shortLabel: '登入', ariaLabel: '註冊／登入', href: '/signup', active: true },
+    { label: '公開成員實例', shortLabel: '成員實例', href: '/demo', active: false, ariaLabel: '公開成員實例：一位真實成員的公開儀表板（真實公開資料，不是合成範例）' },
     { label: 'EN', href: '/signup?lang=en', language: true },
   ]);
   assert.deepEqual(primaryNav('en', {
@@ -89,9 +89,12 @@ test('signed-in pages share navigation, active state, and query-preserving langu
       ['/matches?page=2&lang=zh', '配對', '/matches?page=2&lang=en'],
       ['/account?lang=zh', '設定', '/account?lang=en'],
       ['/onboarding?lang=zh', undefined, '/onboarding?lang=en'],
+      // Step two of the import until setup is finished, then a settings page.
+      ['/extension-setup?lang=zh', undefined, '/extension-setup?lang=en'],
       ['/extension-setup?lang=zh', '設定', '/extension-setup?lang=en'],
     ] as const;
     for (const [path, active, languageHref] of cases) {
+      if (path.startsWith('/extension-setup') && active) registry.completeOnboarding('alex', false, 'topics_and_channel');
       const response = await app.request(path, { headers: { cookie } });
       assert.ok(response.status === 200 || response.status === 403, `${path} renders a complete page`);
       const links = renderedNav(await response.text());
@@ -108,7 +111,13 @@ test('shared shell keeps the full menu usable at phone widths', () => {
   const page = shell('Navigation test', '', primaryNav('en', { dashboardHref: '/alex' }));
   // Computed positions at 320–1440px are checked in a browser by
   // `npm run test:layout` (tests/layout/layout-check.ts).
-  assert.match(page, /@media\(max-width:760px\)\{\.site-header\{align-items:stretch;flex-direction:column/);
+  // Signed-in phones get the same four destinations in a bottom bar; the
+  // header keeps the brand and the language switch on one row.
+  const tabs = page.match(/<nav class="site-tabs"[^>]*>(.*?)<\/nav>/s)?.[1] ?? '';
+  assert.deepEqual([...tabs.matchAll(/<a href="([^"]+)"/g)].map(match => match[1]), ['/alex', '/channel/', '/matches', '/account']);
+  assert.match(page, /\.has-tabs \.site-nav a:not\(\.nav-lang\)\{display:none\}/);
+  assert.match(page, /\.site-tabs a\{[^}]*min-height:56px;min-width:44px/);
+  assert.doesNotMatch(shell('Anonymous', '', primaryNav('en', { exampleHref: '/demo' })), /<nav class="site-tabs"/);
   // Items wrap instead of hiding behind an unmarked horizontal scroll.
   assert.match(page, /\.site-nav\{display:flex;flex-wrap:wrap;/);
   assert.doesNotMatch(page, /\.site-nav\{[^}]*overflow-x/);
@@ -119,12 +128,13 @@ test('long nav labels get a short phone label while keeping the full accessible 
   const en = shell('x', '', primaryNav('en', { exampleHref: '/demo' }), '', 'en');
   const link = en.match(/<a href="\/demo"([^>]*)>(.*?)<\/a>/)!;
   assert.match(link[1]!, /aria-label="Public member example: a real member’s public dashboard/);
-  assert.equal(link[2], '<span class="nav-full">Public member example</span><span class="nav-short">Member example</span>');
-  assert.match(en, /@media\(max-width:480px\)\{[^\n]*\.site-nav \.nav-full\{display:none\}\.site-nav \.nav-short\{display:inline\}/);
-  assert.match(en, /\.site-nav \.nav-short\{display:none\}/);
-  // Chinese already fits at 320px, so it renders one plain label.
+  assert.equal(link[2], '<span class="nav-full">Public member example</span><span class="nav-short">Example</span>');
+  assert.match(en, /@media\(max-width:480px\)\{[^\n]*\.site-nav \.nav-full,\.nav-full\{display:none\}\.site-nav \.nav-short,\.nav-short\{display:inline\}/);
+  assert.match(en, /\.site-nav \.nav-short,\.nav-short\{display:none\}/);
+  // The visible phone label is always part of the accessible name.
   const zh = shell('x', '', primaryNav('zh', { exampleHref: '/demo' }), '', 'zh');
-  assert.match(zh, /<a href="\/demo" aria-label="[^"]+">公開成員實例<\/a>/);
+  assert.match(zh, /<a href="\/demo" aria-label="公開成員實例[^"]+"><span class="nav-full">公開成員實例<\/span><span class="nav-short">成員實例<\/span><\/a>/);
+  assert.match(zh, /<a href="\/signup" aria-label="註冊／登入"><span class="nav-full">註冊／登入<\/span><span class="nav-short">登入<\/span><\/a>/);
   // Items without an aria-label never swap labels.
   assert.equal(shell('x', '', [{ label: 'Long label', shortLabel: 'Short', href: '/x' }]).includes('nav-short">Short'), false);
   // The language switch is last in the menu's DOM and tab order, and phones

@@ -405,8 +405,9 @@ test('dashboard ranks individual videos and tracks short-form time using known d
     assert.match(insightsPage, /data-rhythm-panel="watches"/);
     assert.match(insightsPage, /data-rhythm-panel="estimatedWatchSeconds"/);
     assert.match(insightsPage, /data-rhythm-metric="watches"/);
-    assert.match(insightsPage, /\.yt-rhythm-clocks\{display:grid;gap:34px;grid-template-columns:repeat\(2,minmax\(0,1fr\)\);max-width:none\}/);
-    assert.match(insightsPage, /toggle\.hidden=wide\.matches/);
+    // One clock at every width; its conclusion follows the chosen measure.
+    assert.match(insightsPage, /data-rhythm-finding="watches" hidden>/);
+    assert.match(insightsPage, /data-rhythm-finding="estimatedWatchSeconds">/);
     assert.match(insightsPage, /觀看時間趨勢/);
     assert.match(insightsPage, /yt-short-segment/);
     assert.match(insightsPage, /yt-regular-segment/);
@@ -429,7 +430,7 @@ test('dashboard ranks individual videos and tracks short-form time using known d
       lang: 'zh', profilePath: '/fixture', page: 'recap',
     });
     assert.match(recapPage, /class="yt-recap-figure"/);
-    assert.match(recapPage, /\.yt-recap-chapter\{align-items:center;display:grid/);
+    assert.match(recapPage, /class="yt-recap-grid"/);
     for (const script of insightsPage.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
       assert.doesNotThrow(() => Function(script[1]));
     }
@@ -1165,7 +1166,7 @@ test('topic trend uses dated events, current classifications, and weighted movin
     assert.equal(allTime.length, 12);
 
     const html = youtubeDashboardPage('Fixture', repository.youtubeDashboard('all', now), 'duration', {
-      lang: 'zh', page: 'overview',
+      lang: 'zh', page: 'insights',
     });
     assert.match(html, /主題動態/);
     assert.match(html, /日期範圍沿用上方選擇/);

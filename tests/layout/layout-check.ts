@@ -29,8 +29,12 @@ import { writeFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { seedEvolution } from '../evolution-fixture.js';
+import { serve } from '@hono/node-server';
+import { config } from '../../src/config.js';
 import { createApp } from '../../src/index.js';
+import { historyPage } from '../../src/output/history.js';
 import { messages, type Lang } from '../../src/output/i18n.js';
+import { guidedOnboardingPage } from '../../src/output/onboarding.js';
 import { landingContent } from '../../src/output/landing.js';
 import { primaryNav, shell, type ShellNavItem } from '../../src/output/pages.js';
 import { UserRegistry, type User } from '../../src/users.js';
@@ -48,8 +52,8 @@ const ORIGIN = 'http://layout.test';
 const WIDTHS = [320, 360, 390, 414, 751, 760, 768, 1440] as const;
 const HEIGHTS: Record<number, number> = { 320: 568, 360: 740, 390: 844, 414: 896, 751: 1024, 760: 1024, 768: 1024, 1440: 900 };
 const LANGS = ['en', 'zh'] as const;
-// Phones get a two-row header at most (brand, then navigation), signed in or not.
-const PHONE_HEADER_MAX = 100;
+// Phones get a one-row header; signed-in destinations sit in a bottom bar.
+const PHONE_HEADER_MAX = 64;
 const MIN_FONT_PX = 12;
 // Controls (header links, buttons, form fields, summaries, block links) need
 // the product's 44px touch target; links inside running text need 24px.
@@ -78,7 +82,7 @@ const fresh = stats(new Date(NOW - 5 * 60_000).toISOString());
 const delayed = stats(new Date(NOW - 2 * 3600_000).toISOString());
 
 const PUBLIC_KINDS = ['home', 'home-signed-in', 'home-delayed', 'signup', 'privacy', '404'] as const;
-const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'evolution', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
+const SIGNED_IN_KINDS = ['dashboard', 'dashboard-unavailable', 'insights', 'insights-interests', 'insights-sources', 'evolution', 'history', 'recap', 'channel', 'matches', 'account', 'extension-setup', 'onboarding-setup', 'onboarding-processing', 'onboarding-consent'] as const;
 type PageKind = typeof PUBLIC_KINDS[number] | typeof SIGNED_IN_KINDS[number] | 'regression-long-label' | 'regression-small-button' | 'regression-hidden-details';
 interface Rendered { kind: PageKind; lang: Lang; status: number; body: string }
 
@@ -261,6 +265,8 @@ function signedInFixture(registry: UserRegistry, v3Version: string): Record<type
     dashboard: { path: `/${member.handle}`, cookie: memberCookie },
     'dashboard-unavailable': { path: `/${waiting.handle}`, cookie: session(registry.userByHandle(waiting.handle)!) },
     insights: { path: `/${member.handle}/insights`, cookie: memberCookie },
+    'insights-interests': { path: `/${member.handle}/insights`, cookie: memberCookie },
+    'insights-sources': { path: `/${member.handle}/insights`, cookie: memberCookie },
     evolution: { path: `/${member.handle}/insights/evolution`, cookie: memberCookie },
     history: { path: `/${member.handle}/history`, cookie: memberCookie },
     recap: { path: `/${member.handle}/recap`, cookie: memberCookie },
@@ -347,7 +353,8 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
     // 1. Header: every item fully inside the viewport, not clipped, no overlap,
     //    and keyboard order follows the visual reading order.
     const header = document.querySelector('.site-header')!;
-    const items = [header.querySelector('.site-brand')!, ...header.querySelectorAll('.site-nav a')];
+    // Signed-in phones hide the header destinations: the bottom bar has them.
+    const items = [header.querySelector('.site-brand')!, ...header.querySelectorAll('.site-nav a')].filter(visible);
     const rects = items.map(item => item.getBoundingClientRect());
     items.forEach((item, index) => {
       const rect = rects[index]!;
@@ -365,13 +372,33 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
       .map(entry => entry.index);
     if (visualOrder.some((value, index) => value !== index)) failures.push(`header tab order differs from visual order: visual ${visualOrder.join(',')}`);
     const headerHeight = header.getBoundingClientRect().height;
-    // Brand row plus one menu row, for anonymous and signed-in menus alike.
+    // One row, for anonymous and signed-in menus alike.
     if (vw <= 480 && headerHeight > phoneHeaderMax) failures.push(`phone header is ${Math.round(headerHeight)}px tall (max ${phoneHeaderMax})`);
     // A header that wraps onto two rows scrolls away instead of staying fixed
     // over the content.
     const headerPosition = getComputedStyle(header).position;
     const stacked = header.querySelector('.site-nav')!.getBoundingClientRect().top >= rects[0]!.bottom - 1;
     if (stacked && (headerPosition === 'sticky' || headerPosition === 'fixed')) failures.push(`two-row ${Math.round(headerHeight)}px header stays fixed on screen (${headerPosition})`);
+
+    // 1b. Bottom bar: on narrow signed-in pages every destination is visible,
+    //     inside the viewport, and the page can scroll clear of the bar.
+    const tabs = document.querySelector('.site-tabs');
+    if (tabs) {
+      const links = [...tabs.querySelectorAll('a')];
+      const shown = links.filter(visible);
+      const headerShown = [...header.querySelectorAll('.site-nav a:not(.nav-lang)')].filter(visible);
+      if (shown.length + headerShown.length !== links.length) failures.push(`destinations shown ${shown.length} in the bar and ${headerShown.length} in the header, expected ${links.length} in one place`);
+      if (shown.length) {
+        const bar = tabs.getBoundingClientRect();
+        if (Math.abs(bar.bottom - vh) > 1) failures.push(`bottom bar ends at ${Math.round(bar.bottom)} of ${vh}`);
+        for (const link of shown) {
+          const rect = link.getBoundingClientRect();
+          if (rect.left < -0.5 || rect.right > vw + 0.5 || link.scrollWidth > link.clientWidth + 1) failures.push(`bottom bar item clipped: ${describe(link)}`);
+        }
+        const reserved = parseFloat(getComputedStyle(document.body).paddingBottom);
+        if (reserved < bar.height - 1) failures.push(`page reserves ${reserved}px for a ${Math.round(bar.height)}px bottom bar`);
+      }
+    }
 
     // 2. No horizontal page scroll.
     const scrollWidth = document.documentElement.scrollWidth;
@@ -476,7 +503,7 @@ async function inspect(page: Page, kind: PageKind): Promise<Report> {
     }
 
     // 5. The page's main call to action is on the first screen.
-    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', evolution: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
+    const ctaSelector = { home: '.lp-hero .lp-primary', 'home-signed-in': '.lp-hero .lp-primary', 'home-delayed': '.lp-hero .lp-primary', 'regression-long-label': '.lp-hero .lp-primary', 'regression-small-button': '.lp-hero .lp-primary', signup: 'a.ob-google', '404': 'main a[href="/"]', privacy: 'main h1', 'regression-hidden-details': '.lp-hero .lp-primary', dashboard: 'main h1', 'dashboard-unavailable': 'main h1', insights: 'main h1', 'insights-interests': 'main h1', 'insights-sources': 'main h1', evolution: 'main h1', history: 'main h1', recap: 'main h1', channel: 'main h1', 'extension-setup': 'main h1', matches: 'main h1', account: 'main h1', 'onboarding-setup': 'main h1', 'onboarding-processing': 'main h1', 'onboarding-consent': 'main h1' }[kind];
     const cta = document.querySelector(ctaSelector);
     if (!cta) failures.push(`missing call to action ${ctaSelector}`);
     else {
@@ -582,7 +609,12 @@ describe('page layout in a real browser', () => {
       return route.abort();
     });
     const page = await context.newPage();
-    await page.goto(ORIGIN + path, { waitUntil: 'load' });
+    // A link to one answer opens the charts behind it.
+    const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
+    await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
+    if (chapter) assert.equal(await page.locator(`#${chapter} [data-evidence]`).getAttribute('open'), '', `a link to ${chapter} opens its charts`);
+    // The link lands on its answer; the page itself is measured from the top.
+    if (chapter) await page.evaluate(() => scrollTo(0, 0));
     // Measure collapsed content too: open every <details> first.
     await page.evaluate(() => new Promise<void>(resolve => {
       for (const details of document.querySelectorAll('details')) details.open = true;
@@ -742,6 +774,185 @@ describe('page layout in a real browser', () => {
       await page.locator('[data-evolution]').waitFor({ state: 'detached' });
       assert.doesNotMatch(await page.content(), /Synthetic concert/);
       assert.deepEqual(errors, []);
+    } finally { await context.close(); }
+  });
+
+  test('history groups repeats on the page and puts them back; the upload link reaches a computer or shows itself', async () => {
+    const registry = new UserRegistry(':memory:');
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, hasTouch: true });
+    try {
+      const entry = (id: string, video: string, day: string) => ({ eventId: id, videoId: video, title: `Synthetic ${video}`, url: `https://www.youtube.com/watch?v=${video}`,
+        channelId: null, channelTitle: 'Synthetic', thumbnailUrl: '', durationSeconds: null, actualWatchedSeconds: null, watchedAt: `${day}T04:00:00.000Z`, watchCount: 1, precision: 'exact' as const });
+      const markup = historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: true, nav: [], lang: 'en',
+        result: { entries: [entry('1', 'AAAAAAAAAAA', '2026-09-18'), entry('2', 'BBBBBBBBBBB', '2026-09-18'), entry('3', 'AAAAAAAAAAA', '2026-09-17')],
+          filters: { range: 'all', q: '', from: '', to: '' }, olderCursor: null, newerCursor: null } });
+      const pages: Record<string, string> = { '/history': markup };
+      await context.route('**/*', route => {
+        const url = new URL(route.request().url());
+        if (url.origin !== ORIGIN) return route.abort();
+        const body = pages[url.pathname];
+        return body ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body }) : route.fulfill({ status: 404 });
+      });
+      const page = await context.newPage();
+      await page.goto(ORIGIN + '/history');
+      const visible = async () => [await page.locator('.hs-rows>li:visible').count(), await page.locator('.hs-day:visible').count(), await page.locator('.hs-times').allTextContents()];
+      assert.deepEqual(await visible(), [3, 2, []]);
+      await page.locator('[data-merge]').tap();
+      assert.deepEqual(await visible(), [2, 1, ['2 times on this page']]);
+      assert.equal(await page.locator('[data-merge]').getAttribute('aria-pressed'), 'true');
+      await page.locator('[data-merge]').tap();
+      assert.deepEqual(await visible(), [3, 2, []]);
+
+      const user = registry.createUser('layout-carry', 'Synthetic');
+      const setup = guidedOnboardingPage(user, { step: 'setup', activeStep: 2, provisional: false, scanStatus: null, scan: null, received: 0,
+        processing: { stage: 'done', pending: 0, metadata: null, topics: null, estimatedMinutes: null, lastImportAt: null, lastCycleAt: null, lastError: null },
+        dimensions: registry.matchingDimensionsFor(user) }, 'en');
+      for (const [mode, expected] of [['copies', /^Copied\./], ['fails', /^Could not copy\. On a computer, open: .*\/auth\/google\?next=%2Faccount%23account-takeout$/]] as const) {
+        const phone = await context.newPage();
+        pages[`/${mode}`] = setup.replace('<head>', `<head><script>Object.defineProperty(navigator,'share',{value:undefined});Object.defineProperty(navigator,'clipboard',{value:{writeText:async text=>{if(${mode === 'fails'})throw new Error('blocked');window.copied=text}}})</script>`);
+        await phone.goto(`${ORIGIN}/${mode}`);
+        await phone.locator('.go-carry').tap();
+        await phone.locator('[data-carried]:not(:empty)').waitFor();
+        assert.match(await phone.locator('[data-carried]').innerText(), expected);
+        if (mode === 'copies') assert.match(await phone.evaluate(() => (window as unknown as { copied: string }).copied), /\/auth\/google\?next=%2Faccount%23account-takeout$/);
+      }
+      // The phone's own share sheet comes first, and closing it is not a failure.
+      pages['/shares'] = setup.replace('<head>', `<head><script>Object.defineProperty(navigator,'share',{value:async data=>{window.shared=data.url;throw new DOMException('closed','AbortError')}})</script>`);
+      const sharing = await context.newPage();
+      await sharing.goto(`${ORIGIN}/shares`);
+      await sharing.locator('.go-carry').tap();
+      await sharing.waitForFunction(() => 'shared' in window);
+      assert.match(await sharing.evaluate(() => (window as unknown as { shared: string }).shared), /next=%2Faccount%23account-takeout$/);
+      assert.equal(await sharing.locator('[data-carried]').textContent(), '');
+    } finally { await context.close(); registry.close(); }
+  });
+
+  test('returning from a saved topic keeps the Members request valid', async () => {
+    const topicApp = createApp(registry, {
+      matchingV3: { settings: matchingV3Settings({ MATCHING_V3_ENABLED: 'true' }),
+        compute: { ...offlineCompute, compare: async () => ({ score: 0.65, transport: [] }) } },
+      loadTagLists: async () => tagListSnapshot,
+      avatarService: { avatarFor: async () => ({ body: syntheticAvatar, contentType: 'image/svg+xml', source: 'fallback' }) },
+    });
+    const viewer = registry.userByHandle('layout-member')!, target = registry.userByHandle('layout-mia')!;
+    const store = registry.matchingV3Store();
+    seedAnalysis(registry, target, 40, store.profile(viewer.id)!.version);
+    store.savePreferences(viewer.id, { genres: ['Music'], topics: [
+      { id: '11111111-1111-4111-8111-111111111111', name: 'Together', genres: ['Music'] },
+    ] });
+    const cookie = `urtube_session=${registry.createSession(viewer)}`;
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      await context.route('**/*', async route => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.origin !== ORIGIN) return route.abort();
+        const response = await topicApp.request(url.pathname + url.search, {
+          method: request.method(), body: request.postData(),
+          headers: { cookie, origin: new URL(config.publicBaseUrl).origin, 'content-type': request.headers()['content-type'] ?? '' },
+        });
+        return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+      });
+      const page = await context.newPage();
+      page.setDefaultTimeout(5000);
+      await page.goto(ORIGIN + '/matches?lang=en');
+      await page.locator('#topic-tools summary').tap();
+      await page.locator('#topics button').tap();
+      await page.locator('#mv-topic .mt-card').first().waitFor();
+      assert.match(await page.locator('#mv-topic').innerText(), /Friends can see/);
+      await page.locator('#mv-all').tap();
+      const post = page.waitForResponse(r => r.url().endsWith('/matches/request'));
+      await page.locator('#mv-directory article:has(a[href="/layout-mia"]) form button').tap();
+      assert.equal((await post).status(), 302);
+      assert.equal(registry.matchingRelationshipFor(viewer, target.id).status, 'sent');
+    } finally { await context.close(); }
+  });
+
+  test('sharing switches stay reachable and tell the stored state through a delayed and a failed save', async () => {
+    const owner = registry.createUser('layout-sharing', 'Synthetic sharing');
+    registry.setMatchingPreferences(owner.handle, true, 'topics_and_channel', true);
+    const session = registry.createSession(owner);
+    const stored = () => { const user = registry.userByHandle(owner.handle)!; return [user.matchingOptIn, user.dashboardPublic, user.referenceOptIn]; };
+    for (const width of [320, 390, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, hasTouch: width < 760, reducedMotion: 'reduce' });
+      let stop = () => {};
+      try {
+        registry.setDashboardPublic(owner.handle, false); registry.setReferenceOptIn(owner.handle, false);
+        let release = () => {}, hold: Promise<void> | undefined, fail = false;
+        const posts: string[] = []; let documents = 0;
+        // A real loopback server: saving is recognised by the redirect that follows.
+        const server = serve({ hostname: '127.0.0.1', port: 0, fetch: async (request: Request) => {
+          const url = new URL(request.url), post = request.method === 'POST', body = post ? await request.text() : undefined;
+          if (post) posts.push(`${url.pathname.split('/').at(-1)} ${body}`.trim());
+          else if (request.headers.get('sec-fetch-dest') === 'document') documents++;
+          if (post && fail && url.pathname.endsWith('reference-population')) return new Response('synthetic', { status: 503 });
+          const response = await app.request(url.pathname + url.search, { method: request.method, body, headers: { cookie: `urtube_session=${session}`,
+            ...(post ? { origin: new URL(config.publicBaseUrl).origin, 'content-type': 'application/x-www-form-urlencoded' } : {}) } });
+          if (post && hold && url.pathname.endsWith('visibility')) await hold;
+          return response;
+        } });
+        stop = () => { release(); server.close(); };
+        if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
+        const local = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+        await context.route('**/*', route => new URL(route.request().url()).origin === local ? route.continue() : route.abort());
+        const page = await context.newPage();
+        page.setDefaultTimeout(4000);
+        await page.goto(`${local}/account?updated=visibility&lang=en`);
+        const box = (name: string) => page.locator(`input[name=${name}]`), names = ['matchingOptIn', 'dashboardPublic', 'referenceOptIn'];
+        const press = (name: string) => width < 760 ? box(name).tap() : box(name).click();
+        const save = page.locator('[data-save-all] button'), state = (name: string) => page.locator(`form:has(input[name=${name}]) [data-state]`).innerText();
+        // Every switch, brought into view, is what a finger at its centre hits.
+        const reachable = async (when: string) => { for (const name of names) assert.equal(await box(name).evaluate(input => {
+          input.scrollIntoView({ block: 'nearest', behavior: 'instant' }); const at = input.getBoundingClientRect();
+          return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2) === input; }), true, `${name} ${when} at ${width}px`); };
+        await press('referenceOptIn');
+        assert.equal(await box('referenceOptIn').evaluate(input => { const at = input.getBoundingClientRect(); return document.elementFromPoint(at.x + 9, at.y + 9) === input; }), true, `the bar does not cover the switch that summoned it at ${width}px`);
+        await press('referenceOptIn'); await press('referenceOptIn'); await press('dashboardPublic');
+        await reachable('while unsaved');
+
+        hold = new Promise(resolve => { release = resolve; }); fail = true;
+        const sent = page.waitForRequest(request => request.method() === 'POST' && request.url().endsWith('/visibility'));
+        await save.click(); await sent;
+        await press('dashboardPublic');
+        assert.match(await state('dashboardPublic'), /Saving “Public”\. Your later change to “Private” is not saved yet/);
+        release(); hold = undefined;
+        await page.locator('[data-save-note]', { hasText: 'Not everything was saved' }).waitFor();
+        assert.deepEqual(stored(), [true, true, false]);
+        assert.match(await state('dashboardPublic'), /Not saved yet\. It is still “Public”/);
+        assert.match(await state('referenceOptIn'), /could not confirm/);
+        assert.equal(await page.locator('[data-saved=dashboardPublic]').textContent(), 'Public');
+        assert.equal(await page.locator('#settings-feedback').isVisible(), false, 'the earlier "currently private" notice is gone');
+        await reachable('after a failed save');
+        if (process.env.URTUBE_LAYOUT_SCREENSHOTS) await page.screenshot({ path: `${process.env.URTUBE_LAYOUT_SCREENSHOTS}/sharing-failed-${width}.png` });
+
+        // Reloading shows what is stored, never the unsaved private choice.
+        if (width === 390) { await page.reload(); assert.equal(await box('dashboardPublic').isChecked(), true); await press('dashboardPublic'); await press('referenceOptIn'); }
+        fail = false; posts.length = 0; documents = 0;
+        await save.click();
+        await page.waitForURL(/updated=reference/);
+        await page.waitForLoadState('load');
+        assert.deepEqual(posts, ['visibility', 'reference-population referenceOptIn=1']);
+        assert.deepEqual(stored(), [true, false, true]);
+        assert.equal(documents, 1, 'the result is loaded once');
+      } finally { await context.close(); stop(); }
+    }
+  });
+
+  test('choosing a month keeps a search that was typed but not sent', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    try {
+      const page = await context.newPage();
+      await context.route('**/*', route => new URL(route.request().url()).pathname === '/demo/history' ? route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8',
+        body: historyPage({ ownerName: 'Demo', profilePath: '/demo', profileHtml: '', viewerOwns: true, nav: [], lang: 'en',
+          result: { entries: [], filters: { range: 'all', q: 'sent', from: '2026-09-01', to: '2026-09-30' }, olderCursor: null, newerCursor: null } }) }) : route.fulfill({ status: 404 }));
+      const search = async (act: () => Promise<unknown>) => { await Promise.all([page.waitForURL(/from=2026-(03|08)-01/), act()]); return new URL(page.url()).searchParams.get('q'); };
+      for (const [typed, expected] of [['合成器 & more', '合成器 & more'], ['', null]] as const) {
+        await page.goto(`${ORIGIN}/demo/history?range=all&q=sent&from=2026-09-01&to=2026-09-30`);
+        await page.locator('#history-q').fill(typed);
+        assert.equal(await search(() => page.locator('[data-month-jump] select').last().selectOption('03')), expected);
+        await page.goto(`${ORIGIN}/demo/history?range=all&q=sent&from=2026-09-01&to=2026-09-30`);
+        await page.locator('#history-q').fill(typed);
+        assert.equal(await search(() => page.locator('.hs-jump a').first().tap()), expected, 'the neighbouring month link too');
+      }
     } finally { await context.close(); }
   });
 
