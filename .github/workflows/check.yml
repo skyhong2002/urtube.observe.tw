@@ -70,7 +70,19 @@ jobs:
         run: npx playwright-core install --with-deps --only-shell chromium
 
       - name: Test page layout in a browser
+        id: layout
+        env:
+          URTUBE_LAYOUT_FAILURES: ${{ runner.temp }}/layout-failures
         run: npm run test:layout
+
+      - name: Attach synthetic browser failures
+        if: failure() && steps.layout.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-failures
+          path: ${{ runner.temp }}/layout-failures/*.png
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Audit secrets and production dependencies
         run: npm run security:audit
