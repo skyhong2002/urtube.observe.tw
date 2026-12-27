@@ -636,19 +636,22 @@ describe('page layout in a real browser', () => {
         assert.ok(await table.isVisible(), 'the chart opens a readable data table');
         assert.equal(await table.getByRole('columnheader').count(), 3);
         assert.ok(await table.getByRole('cell').count() >= 3);
-        const duration = () => chart.locator('.yt-trend-race-row').first().evaluate(row =>
+        const duration = (panel: Locator) => panel.locator('.yt-trend-race-row').first().evaluate(row =>
           Math.max(...getComputedStyle(row).transitionDuration.split(',').map(value => parseFloat(value))));
-        assert.ok(await duration() <= 0.001, 'reduced motion suppresses chart movement');
+        assert.ok(await duration(chart) <= 0.001, 'reduced motion suppresses chart movement');
         assert.ok(await chart.locator('[data-race-play]').isHidden());
-        // Compare a fresh document under each preference. Live changes are tested below.
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.reload();
-        assert.ok(await duration() > 0.001, 'the chart normally transitions between months');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.reload();
+        // Keep the smooth fragment scroll in its own document. A reload can
+        // restore its offset after we reset the layout page for measurement.
+        const animated = await context.newPage();
+        try {
+          await animated.emulateMedia({ reducedMotion: 'no-preference' });
+          await animated.goto(page.url());
+          assert.ok(await duration(animated.locator('[data-topic-trend]')) > 0.001, 'the chart normally transitions between months');
+        } finally {
+          await animated.close();
+        }
       }
-      // Expanding the charts and restoring the fragment on reload can both
-      // scroll the document. Measure the header from the top after layout.
+      // Expanding charts and following a fragment can both scroll the document.
       await page.evaluate(reset => new Promise<void>(resolve => {
         for (const details of document.querySelectorAll('details')) details.open = true;
         requestAnimationFrame(() => {
