@@ -5,6 +5,7 @@
 // Chromium binary. Set URTUBE_LAYOUT_CHROMIUM to a chrome/headless-shell
 // executable, or install one with `npx playwright-core install chromium`.
 //
+// URTUBE_LAYOUT_FAILURES=<dir> saves masked screenshots on failures.
 // URTUBE_LAYOUT_SUMMARY=1 prints header and page heights per page and width;
 // URTUBE_LAYOUT_SCREENSHOTS=<dir> also saves full-page screenshots, and
 // URTUBE_LAYOUT_HTML=<dir> the rendered HTML of each page.
@@ -27,7 +28,7 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { after, before, describe, test } from 'node:test';
-import { chromium, type Browser, type Page } from 'playwright-core';
+import { chromium, type Browser, type BrowserContext, type Locator, type Page } from 'playwright-core';
 import { seedEvolution } from '../evolution-fixture.js';
 import { serve } from '@hono/node-server';
 import { config } from '../../src/config.js';
@@ -38,9 +39,10 @@ import { guidedOnboardingPage } from '../../src/output/onboarding.js';
 import { landingContent } from '../../src/output/landing.js';
 import { primaryNav, shell, type ShellNavItem } from '../../src/output/pages.js';
 import { UserRegistry, type User } from '../../src/users.js';
-import type { CommunityChannel, CommunityStats } from '../../src/youtube/community.js';
+import { communityStatsProvider, type CommunityChannel, type CommunityStats } from '../../src/youtube/community.js';
 import { GENRES, settings as matchingV3Settings, version as matchingV3Version, type Profile } from '../../src/matching-v3/model.js';
 import type { Compute } from '../../src/matching-v3/compute.js';
+import { MATCHING_CANDIDATE_PAGE_SIZE } from '../../src/youtube/candidates.js';
 import { MATCHING_TAXONOMY } from '../../src/youtube/matching.js';
 import { REGISTRY_CRYSTAL_VERSION, type RegistryMatchingCrystal } from '../../src/youtube/registry-crystal.js';
 import { TAG_POLICY, type TagListSnapshot } from '../../src/youtube/taglists.js';
@@ -589,6 +591,18 @@ describe('page layout in a real browser', () => {
     if (process.env.URTUBE_LAYOUT_SUMMARY) console.log(summary.join('\n'));
   });
 
+  async function captureFailure(context: BrowserContext, label: string) {
+    const dir = process.env.URTUBE_LAYOUT_FAILURES;
+    if (!dir) return;
+    for (const [index, page] of context.pages().entries()) {
+      // Capture synthetic UI only. Mask any contact copy and editable values.
+      await page.screenshot({
+        path: `${dir}/${label}-${index}.png`, fullPage: true, timeout: 5000,
+        mask: [page.getByText(/\S+@\S+\.\S+/), page.locator('input:not([type=hidden]), textarea')],
+      }).catch(() => console.warn(`Could not capture ${label}`));
+    }
+  }
+
   async function open(width: number, path: string): Promise<Page> {
     const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, deviceScaleFactor: 1, reducedMotion: 'reduce' });
     // tsx keeps function names with an `__name` helper that only exists in
@@ -609,18 +623,43 @@ describe('page layout in a real browser', () => {
       return route.abort();
     });
     const page = await context.newPage();
-    // A link to one answer opens the charts behind it.
-    const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
-    await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
-    if (chapter) assert.equal(await page.locator(`#${chapter} [data-evidence]`).getAttribute('open'), '', `a link to ${chapter} opens its charts`);
-    // The link lands on its answer; the page itself is measured from the top.
-    if (chapter) await page.evaluate(() => scrollTo(0, 0));
-    // Measure collapsed content too: open every <details> first.
-    await page.evaluate(() => new Promise<void>(resolve => {
-      for (const details of document.querySelectorAll('details')) details.open = true;
-      requestAnimationFrame(() => resolve());
-    }));
-    return page;
+    try {
+      // A link to one answer opens the charts behind it.
+      const chapter = path.match(/^\/insights-(\w+)\//)?.[1];
+      await page.goto(ORIGIN + path + (chapter ? `#${chapter}` : ''), { waitUntil: 'load' });
+      if (chapter) assert.equal(await page.locator(`#${chapter} [data-evidence]`).getAttribute('open'), '', `a link to ${chapter} opens its charts`);
+      if (chapter === 'interests') {
+        await page.locator('#interests .yt-topic-details > summary').click();
+        const chart = page.locator('[data-topic-trend]');
+        await chart.locator('.viz-table > summary').click();
+        const table = chart.getByRole('table');
+        assert.ok(await table.isVisible(), 'the chart opens a readable data table');
+        assert.equal(await table.getByRole('columnheader').count(), 3);
+        assert.ok(await table.getByRole('cell').count() >= 3);
+        const duration = () => chart.locator('.yt-trend-race-row').first().evaluate(row =>
+          Math.max(...getComputedStyle(row).transitionDuration.split(',').map(value => parseFloat(value))));
+        assert.ok(await duration() <= 0.001, 'reduced motion suppresses chart movement');
+        assert.ok(await chart.locator('[data-race-play]').isHidden());
+        // The chart reads the preference on startup. Compare a fresh document.
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.reload();
+        assert.ok(await duration() > 0.001, 'the chart normally transitions between months');
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await page.reload();
+      }
+      // The link lands on its answer; the page itself is measured from the top.
+      if (chapter) await page.evaluate(() => scrollTo(0, 0));
+      // Measure collapsed content too: open every <details> first.
+      await page.evaluate(() => new Promise<void>(resolve => {
+        for (const details of document.querySelectorAll('details')) details.open = true;
+        requestAnimationFrame(() => resolve());
+      }));
+      return page;
+    } catch (error) {
+      await captureFailure(context, `${path.slice(1).replace('/', '-')}-${width}`);
+      await context.close();
+      throw error;
+    }
   }
 
   for (const kind of [...PUBLIC_KINDS, ...SIGNED_IN_KINDS]) {
@@ -631,6 +670,7 @@ describe('page layout in a real browser', () => {
         const problems: string[] = [];
         for (const width of WIDTHS) {
           const page = await open(width, `/${kind}/${lang}`);
+          const previous = problems.length;
           try {
             const report = await inspect(page, kind);
             // URTUBE_LAYOUT_SCREENSHOTS=<dir> saves a full-page capture of each
@@ -647,6 +687,10 @@ describe('page layout in a real browser', () => {
               if (tops.some((top, index) => index > 0 && top < tops[index - 1]! - 8)) problems.push(`${width}px: keyboard focus jumps back up in the header: ${order.join(' → ')}`);
             }
             summary.push(`${kind}\t${lang}\t${width}\theader=${report.headerHeight}\tpage=${report.docHeight}\tcontrast-unchecked=${report.contrastUnchecked}${report.google ? `\tgoogle=${report.google.height}px/${report.google.lines} line(s)` : ''}`);
+            if (problems.length > previous) await captureFailure(page.context(), `${kind}-${lang}-${width}`);
+          } catch (error) {
+            await captureFailure(page.context(), `${kind}-${lang}-${width}`);
+            throw error;
           } finally {
             await page.context().close();
           }
@@ -740,6 +784,7 @@ describe('page layout in a real browser', () => {
       assert.equal(await page.locator('[data-evolution-event="first"] time').getAttribute('datetime'), '2020-01');
       await page.locator('.nav-lang').tap();
       await page.waitForURL(/lang=en/);
+      await page.locator('html[lang=en]').waitFor();
       assert.equal(await page.locator('select[name=topic]').inputValue(), 'music');
       assert.equal(await page.locator('[data-evolution-event="first"]').count(), 1);
       await page.locator('select[name=range]').selectOption('7d');
@@ -774,6 +819,9 @@ describe('page layout in a real browser', () => {
       await page.locator('[data-evolution]').waitFor({ state: 'detached' });
       assert.doesNotMatch(await page.content(), /Synthetic concert/);
       assert.deepEqual(errors, []);
+    } catch (error) {
+      await captureFailure(context, 'evolution');
+      throw error;
     } finally { await context.close(); }
   });
 
@@ -824,8 +872,211 @@ describe('page layout in a real browser', () => {
       await sharing.waitForFunction(() => 'shared' in window);
       assert.match(await sharing.evaluate(() => (window as unknown as { shared: string }).shared), /next=%2Faccount%23account-takeout$/);
       assert.equal(await sharing.locator('[data-carried]').textContent(), '');
+    } catch (error) {
+      await captureFailure(context, 'history');
+      throw error;
     } finally { await context.close(); registry.close(); }
   });
+
+  for (const width of [360, 1440]) for (const lang of LANGS) {
+    test(`community timeout, empty ranking and recovery (${lang}, ${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      const members = [1, 2, 3].map(id => ({ id, dashboardPublic: id !== 3 }));
+      let release!: () => void;
+      const blocked = new Promise<void>(resolve => { release = resolve; });
+      const stats = communityStatsProvider({
+        listUsers: () => members,
+        repositoryFor: () => ({
+          lastWatchImportAt: () => null,
+          youtubeChannelTotals: async () => {
+            await blocked;
+            return [{ channelId: syntheticChannelId(0), name: 'Synthetic Studio', thumbnailUrl: '', watches: 1, estimatedWatchSeconds: 60 }];
+          },
+        }),
+      }, () => NOW, 10);
+      try {
+        await context.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== ORIGIN || url.pathname !== '/') return route.abort();
+          return route.fulfill({ contentType: 'text/html; charset=utf-8', body: landing(lang, false, await stats()) });
+        });
+        const page = await context.newPage();
+        await page.goto(ORIGIN + '/');
+        const empty = page.locator('#community .lp-empty');
+        assert.ok(await empty.isVisible());
+        assert.match(await empty.innerText(), lang === 'zh' ? /暫時無法載入/ : /statistics are unavailable/);
+        assert.equal(await empty.getAttribute('role'), 'status');
+        assert.equal(await page.locator('.lp-hero .lp-primary').getAttribute('href'), '/signup');
+        release();
+        await page.reload();
+        assert.ok(await empty.isVisible());
+        assert.match(await empty.innerText(), lang === 'zh' ? /還沒有足夠的公開成員/ : /Not enough public members/);
+        assert.doesNotMatch(await page.locator('#community').textContent() ?? '', /Synthetic Studio/);
+        members[2]!.dashboardPublic = true;
+        await page.reload();
+        assert.equal(await empty.count(), 0);
+        assert.equal(await page.locator('#community .ch-name:visible').innerText(), 'Synthetic Studio');
+        assert.equal(await page.locator('#community a[href^="/channel/"]').count(), 0);
+      } catch (error) {
+        await captureFailure(context, `community-${lang}-${width}`);
+        throw error;
+      } finally { release(); await context.close(); }
+    });
+
+    test(`signed-in topic timeout retries into an empty list (${lang}, ${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      const session = registry.createSession(registry.userByHandle('layout-member')!);
+      const loads: string[] = [];
+      try {
+        await context.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== ORIGIN) return route.abort();
+          const request = route.request();
+          if (url.pathname === '/api/matching-v3') {
+            loads.push(request.method());
+            if (loads.length === 1) return route.abort('timedout');
+          }
+          const response = await app.request(url.pathname + url.search, {
+            method: request.method(), body: request.postData(), headers: { cookie: `urtube_session=${session}` },
+          });
+          return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.goto(ORIGIN + '/matches?view=topics&lang=' + lang);
+        const retry = page.getByRole('button', { name: lang === 'zh' ? '重新載入主題' : 'Reload topics' });
+        await retry.waitFor();
+        assert.equal(await page.locator('#detail').innerText(), '');
+        await retry.click();
+        await page.locator('#detail button').waitFor();
+        assert.deepEqual(loads, ['GET', 'GET']);
+        assert.equal(await page.locator('#message').innerText(), '');
+        assert.match(await page.locator('#detail').innerText(), lang === 'zh' ? /還沒有配對主題/ : /No topics yet/);
+        await page.locator('#detail button').click();
+        await page.getByRole('dialog', { name: lang === 'zh' ? '新增配對主題' : 'New matching topic' }).waitFor();
+      } catch (error) {
+        await captureFailure(context, `topic-retry-${lang}-${width}`);
+        throw error;
+      } finally { await context.close(); registry.deleteSession(session); }
+    });
+  }
+
+  for (const width of [360, 768, 1440]) {
+    test(`matching keyboard, retry and second-page friendship (${width}px)`, async () => {
+      const members = new UserRegistry(':memory:');
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      let stop = () => {};
+      try {
+        const v3 = matchingV3Settings({ MATCHING_V3_ENABLED: 'true' });
+        const viewer = members.createUser('keyboard-viewer', 'Keyboard viewer');
+        const store = members.matchingV3Store();
+        const session = members.createSession(viewer);
+        members.setMatchingOptIn(viewer.handle, true);
+        for (let i = 0; i < MATCHING_CANDIDATE_PAGE_SIZE + 2; i++) {
+          const peer = members.createUser(`keyboard-peer-${i}`, `Peer ${i}`);
+          members.setMatchingOptIn(peer.handle, true);
+          if (i === 0) {
+            for (const user of [viewer, peer]) {
+              seedHistory(members, user, 40);
+              seedAnalysis(members, user, 40, matchingV3Version(v3));
+            }
+          }
+        }
+        const matches = createApp(members, {
+          matchingV3: { settings: v3, compute: { ...offlineCompute, compare: async () => ({ score: 0.65, transport: [] }) } },
+          loadTagLists: async () => tagListSnapshot,
+          avatarService: { avatarFor: async () => ({ body: syntheticAvatar, contentType: 'image/svg+xml', source: 'fallback' }) },
+        });
+        // Follow real friendship redirects. Loopback also provides crypto.randomUUID.
+        let failOnce = true;
+        const server = serve({ hostname: '127.0.0.1', port: 0, fetch: async (request: Request) => {
+          const url = new URL(request.url);
+          if (failOnce && url.pathname === '/api/matching-v3/match') {
+            failOnce = false;
+            return Response.json({ error: 'matching_unavailable' }, { status: 503 });
+          }
+          return matches.request(url.pathname + url.search, {
+            method: request.method, body: request.body ? await request.text() : undefined,
+            headers: { cookie: `urtube_session=${session}`, origin: new URL(config.publicBaseUrl).origin, 'content-type': request.headers.get('content-type') ?? '' },
+          });
+        } });
+        stop = () => { server.close(); };
+        if (!server.listening) await new Promise(resolve => server.once('listening', resolve));
+        const origin = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+        await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.goto(origin + '/matches?lang=en');
+        const key = (name: string) => page.keyboard.press(name);
+        const focused = async (selector: string) => assert.ok(await page.locator(selector + ':focus').count(), selector);
+        // Locator.press would focus even controls omitted from the tab order.
+        const activate = async (target: Locator) => {
+          await target.waitFor();
+          for (let i = 0; i < 6 * MATCHING_CANDIDATE_PAGE_SIZE; i++) {
+            if (await target.evaluate(element => element === document.activeElement)) {
+              await key('Enter');
+              return;
+            }
+            await key('Tab');
+          }
+          assert.fail(`Cannot reach ${target} by Tab`);
+        };
+        await activate(page.locator('#topic-tools summary'));
+        await key('Tab'); await focused('#topic-all');
+        await key('Tab'); await focused('#add');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+        await key('Enter');
+        await page.getByRole('dialog', { name: 'New matching topic' }).waitFor();
+        await focused('#topic-name');
+        await page.keyboard.type('Practice');
+        await key('Tab'); await focused('#choices input[value=Music]'); await key('Space');
+        await key('Tab'); await focused('#choices input[value=Education]');
+        await key('Tab'); await focused('#cancel');
+        await key('Tab'); await focused('#editor button[type=submit]'); await key('Enter');
+        await page.getByText('Matching is unavailable. Please try again later.').waitFor();
+        await activate(page.getByRole('button', { name: 'Try matching again' }));
+        await page.locator('#mv-topic .mt-card').waitFor();
+        const saved = store.preferences(viewer.id).topics[0]!;
+        assert.equal(saved.name, 'Practice');
+        assert.deepEqual(saved.genres, ['Music']);
+        const edit = page.getByRole('button', { name: 'Edit', exact: true });
+        await activate(edit);
+        await page.getByRole('dialog', { name: 'Edit matching topic' }).waitFor();
+        await focused('#topic-name');
+        await key('End'); await page.keyboard.type(' two'); await key('Enter');
+        await page.locator('#editor').waitFor({ state: 'hidden' });
+        assert.deepEqual(store.preferences(viewer.id).topics, [{ ...saved, name: 'Practice two' }]);
+        await page.locator('#mv-topic .mt-card').waitFor();
+        await activate(page.locator('#mv-all'));
+        await activate(page.locator('#mv-directory a[href="/matches?page=2"]'));
+        await page.waitForURL(/page=2/);
+        await page.locator('#topic-tools summary').waitFor();
+        const card = page.locator('#mv-directory .mt-card').first();
+        const href = await card.locator('.mt-person-link').getAttribute('href');
+        assert.ok(href);
+        await activate(card.locator('form[action="/matches/request"] button'));
+        const updated = page.locator(`#mv-directory .mt-card:has(.mt-person-link[href="${href}"])`);
+        await updated.locator('form[action="/matches/withdraw"] summary').waitFor();
+        assert.ok(await updated.locator('summary:focus').count(), 'focus returns to the updated card');
+        assert.equal(new URL(page.url()).searchParams.get('page'), '2');
+        assert.equal(members.matchingRelationshipFor(viewer, members.userByHandle(href.slice(1))!.id).status, 'sent');
+        await activate(page.locator('#topic-tools summary'));
+        await activate(page.locator('#topics').getByRole('button', { name: 'Practice two' }));
+        await page.locator('#mv-topic .mt-card').waitFor();
+        await activate(edit);
+        members.deleteSession(session);
+        await focused('#topic-name');
+        await key('Control+a'); await page.keyboard.type('Expired edit');
+        await key('Enter');
+        await page.getByText('Your sign-in expired. Please sign in again.').waitFor();
+        await focused('#form-error');
+        assert.equal(store.preferences(viewer.id).topics[0]!.name, 'Practice two');
+      } catch (error) {
+        await captureFailure(context, `matching-${width}`);
+        throw error;
+      } finally { await context.close(); stop(); members.close(); }
+    });
+  }
 
   test('returning from a saved topic keeps the Members request valid', async () => {
     const topicApp = createApp(registry, {
@@ -864,6 +1115,9 @@ describe('page layout in a real browser', () => {
       await page.locator('#mv-directory article:has(a[href="/layout-mia"]) form button').tap();
       assert.equal((await post).status(), 302);
       assert.equal(registry.matchingRelationshipFor(viewer, target.id).status, 'sent');
+    } catch (error) {
+      await captureFailure(context, 'saved-topic');
+      throw error;
     } finally { await context.close(); }
   });
 
@@ -933,6 +1187,9 @@ describe('page layout in a real browser', () => {
         assert.deepEqual(posts, ['visibility', 'reference-population referenceOptIn=1']);
         assert.deepEqual(stored(), [true, false, true]);
         assert.equal(documents, 1, 'the result is loaded once');
+      } catch (error) {
+        await captureFailure(context, `sharing-${width}`);
+        throw error;
       } finally { await context.close(); stop(); }
     }
   });
@@ -953,6 +1210,9 @@ describe('page layout in a real browser', () => {
         await page.locator('#history-q').fill(typed);
         assert.equal(await search(() => page.locator('.hs-jump a').first().tap()), expected, 'the neighbouring month link too');
       }
+    } catch (error) {
+      await captureFailure(context, 'month');
+      throw error;
     } finally { await context.close(); }
   });
 
