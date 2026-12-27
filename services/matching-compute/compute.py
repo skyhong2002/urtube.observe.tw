@@ -55,7 +55,7 @@ def compact_cluster(data, vectors=None):
 
 # At most ten groups are kept, but a candidate whose diameter-bounded mass
 # falls below minSamples is discarded without counting toward that limit.
-# Each attempt rescans the N x N neighbourhood, so bound the attempts too
+# Each attempt can rescan the N x N neighbourhood, so bound the attempts too
 # (#92 R19). Below this bound the result is unchanged.
 MAX_GROUP_ATTEMPTS = 200
 
@@ -65,12 +65,19 @@ def compact_groups(points, x, w, neighbors, minimum):
     groups = []
     total = float(w.sum())
     attempts = 0
+    support = np.empty(len(x))
+    changed_bytes = None
     while active.any() and len(groups) < 10 and attempts < MAX_GROUP_ATTEMPTS:
         attempts += 1
-        support = np.empty(len(x))
+        active_weights = w * active
         for start in range(0, len(x), 128):
+            # Only the last removal can change a row's support. Check its
+            # packed columns directly (no symmetry assumption). Recompute
+            # whole original blocks to preserve the floating-point order.
+            if changed_bytes is not None and not neighbors[start:start+128, changed_bytes].any():
+                continue
             rows = np.unpackbits(neighbors[start:start+128], axis=1, count=len(x), bitorder="little")
-            support[start:start+128] = rows @ (w * active)
+            support[start:start+128] = rows @ active_weights
         support[~active] = -1
         anchor = int(np.argmax(support))
         if support[anchor] < minimum:
@@ -86,6 +93,9 @@ def compact_groups(points, x, w, neighbors, minimum):
                 allowed &= neighbors[i]
         ids = np.asarray(members)
         active[ids] = False
+        # Scattered large groups can touch every block. Fall back to
+        # the original scan and cap each indexed check at 128 x 128 bytes.
+        changed_bytes = np.unique(ids // 8) if len(ids) <= 128 else None
         mass = float(w[ids].sum())
         if mass < minimum:
             continue

@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 import numpy as np
 import compute
 from compute import cluster, compare
@@ -67,6 +68,72 @@ class CompactTests(unittest.TestCase):
             self.assertEqual(build(pts)['clusters'],[],'stops after the attempt bound')
         finally:
             compute.MAX_GROUP_ATTEMPTS=previous
+
+    def test_sparse_removals_only_expand_affected_blocks_again(self):
+        # Three disjoint groups in three blocks, the last just one row.
+        points = [dict(text=f'tag-{i:03}', vector=v.tolist(), count={0: 7, 128: 6, 256: 5}.get(i, 1))
+                  for i, v in enumerate(np.eye(257))]
+        with patch.object(np, 'unpackbits', wraps=np.unpackbits) as unpack:
+            result = build(points)
+        self.assertEqual([g['mass'] for g in result['clusters']], [7, 6, 5])
+        # Exclude the 1-D unpack used for member selection. A full rescan
+        # would expand every row four times, including after the last group.
+        expanded = sum(call.args[0].shape[0] for call in unpack.call_args_list
+                       if call.args[0].ndim == 2)
+        self.assertLessEqual(expanded, 2 * len(points))
+
+    def test_non_anchor_removal_changes_later_blocks(self):
+        # 127--0--128--258 is a chain. Removing 128 with the first group
+        # drops 258 below the next anchor, even though 0 never touched 258.
+        vectors = np.eye(259)
+        for i, angle in [(127, -.44), (0, 0), (128, .44), (258, .88)]:
+            vectors[i] = 0
+            vectors[i, :2] = np.cos(angle), np.sin(angle)
+        points = [dict(text=f'tag-{i:03}', vector=v.tolist(),
+                       count={0: 8, 127: 6, 128: 7, 129: 8, 258: 5}.get(i, 1))
+                  for i, v in enumerate(vectors)]
+        with patch.object(compute, 'MAX_GROUP_ATTEMPTS', 2):
+            groups = build(points)['clusters']
+        self.assertEqual([g['mass'] for g in groups], [15, 8])
+
+    def test_discarded_member_in_last_partial_byte_changes_support(self):
+        # The first candidate is too small to keep. Its member 258
+        # nevertheless stops contributing to 128 for the next attempt.
+        vectors = np.eye(259)
+        for i, angle in [(124, -.44), (125, -.44), (126, -.44), (127, -.44),
+                         (0, 0), (258, .44), (128, .88)]:
+            vectors[i] = 0
+            vectors[i, :2] = np.cos(angle), np.sin(angle)
+        points = [dict(text=f'tag-{i:03}', vector=v.tolist(),
+                       count={0: 2, 258: 2, 128: 4, 129: 5}.get(i, 1))
+                  for i, v in enumerate(vectors)]
+        with patch.object(compute, 'MAX_GROUP_ATTEMPTS', 2):
+            groups = build(points)['clusters']
+        self.assertEqual([g['mass'] for g in groups], [5])
+
+    def test_large_removal_rescans_without_indexing_packed_columns(self):
+        class TrackedGraph(np.ndarray):
+            def __getitem__(self, index):
+                if isinstance(index, tuple) and len(index) == 2 and isinstance(index[1], np.ndarray):
+                    raise AssertionError('unbounded column gather')
+                return super().__getitem__(index)
+
+        points = [dict(text=f'tag-{i:03}') for i in range(130)]
+        vectors = np.zeros((130, 2))
+        vectors[:-1, 0] = vectors[-1, 1] = 1
+        counts = np.ones(130)
+        counts[-1] = 5
+        graph = np.packbits(vectors @ vectors.T > .9, axis=1, bitorder='little').view(TrackedGraph)
+        with patch.object(compute, 'MAX_GROUP_ATTEMPTS', 2):
+            groups = compute.compact_groups(points, vectors, counts, graph, 5)
+        self.assertEqual([g['mass'] for g in groups['clusters']], [129, 5])
+
+    def test_support_is_recomputed_without_subtracting_rounded_totals(self):
+        points = [dict(text=t, vector=[np.cos(a), np.sin(a)], count=w)
+                  for t, a, w in [('centre', 0, 2**53), ('left', -.6, 5), ('right', .6, 8)]]
+        groups = cluster(dict(points=points, algorithm='compact-medoid-v1',
+                              compactDistance=.2, minSamples=5))['clusters']
+        self.assertEqual([g['mass'] for g in groups], [2**53 + 8, 5])
 
     def test_empty_and_invalid(self):
         self.assertEqual(build([])['clusters'],[])
