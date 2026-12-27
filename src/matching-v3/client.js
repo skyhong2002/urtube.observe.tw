@@ -21,6 +21,9 @@ const showView = view => {
   const url = new URL(location.href); url.searchParams.set('view', view);
   if (view === 'topics' && selectedId) url.searchParams.set('topic', selectedId); else url.searchParams.delete('topic');
   history.replaceState(null, '', url);
+  // The server rendered the switch for the initial view, before topic changes.
+  url.searchParams.set('lang', t('en', 'zh'));
+  document.querySelector('.nav-lang').href = url.href;
 };
 $('mv-all').onclick = () => { requestNumber++; selectedId = null; showView('all'); renderTopics(); };
 $('topic-all').onclick = () => { $('mv-all').click(); $('topic-tools').open = false; $('topic-tools').firstElementChild.focus(); };
@@ -60,8 +63,11 @@ function error(err) {
   $('message').replaceChildren(element('span', userError(err)), retry);
   $('message').className = 'error btn-row';
 }
-async function load() {
+async function load(savedTopicId) {
   state = await api();
+  // Keep the previous selection and URL until both saving and reloading succeed.
+  const showSaved = savedTopicId && $('editor').open;
+  if (showSaved) selectedId = savedTopicId;
   $('message').replaceChildren();
   $('topic-tools').hidden = !state.optedIn;
   $('interests').disabled = false;
@@ -76,7 +82,7 @@ async function load() {
     const link = element('a', t('設定', 'Settings')); link.href = '/account#settings-privacy'; $('status').append(link, element('span', t(' 開啟好友探索，再選擇興趣。', ' to enable friend discovery, then choose your interests.')));
   }
   if (!state.preferences.topics.some(t => t.id === selectedId)) selectedId = null;
-  const view = new URL(location.href).searchParams.get('view') || 'all';
+  const view = showSaved ? 'topics' : new URL(location.href).searchParams.get('view') || 'all';
   if (view === 'topics' && !selectedId) selectedId = state.preferences.topics.find(t => t.id === new URL(location.href).searchParams.get('topic'))?.id || state.preferences.topics[0]?.id;
   renderTopics(); renderDetail(); showView(view === 'topics' || view === 'invites' ? view : 'all');
 }
@@ -105,7 +111,7 @@ function renderDetail() {
   }
   const top = element('div', undefined, 'detail-top'); top.append(element('h2', topic.name));
   const actions = element('div', undefined, 'btn-row');
-  const edit = element('button', t('編輯', 'Edit'), 'btn'); edit.onclick = () => openEditor('topic', topic);
+  const edit = element('button', t('編輯', 'Edit'), 'btn'); edit.id = 'edit-topic'; edit.onclick = () => openEditor('topic', topic);
   const remove = element('button', t('刪除', 'Delete'), 'btn'); remove.onclick = async () => {
     if (!confirm(t('刪除「' + topic.name + '」？', 'Delete “' + topic.name + '”?'))) return;
     try { await save({ ...state.preferences, topics: state.preferences.topics.filter(t => t.id !== topic.id) }); } catch (err) { error(err); }
@@ -213,7 +219,10 @@ function renderMatches(data, result) {
   result.append(cards);
 }
 
-async function save(preferences) { requestNumber++; await api('/preferences', 'PUT', preferences); await load(); }
+async function save(preferences, topicId) {
+  await api('/preferences', 'PUT', preferences);
+  await load(topicId);
+}
 function openEditor(kind, topic) {
   if (!state) return;
   mode = kind; editId = topic?.id;
@@ -255,16 +264,24 @@ $('editor-form').onsubmit = async event => {
   event.preventDefault(); const genres = chosen();
   if (mode === 'topic' && !genres.length) return editorError(t('請至少選擇一項興趣。', 'Choose at least one interest.'));
   const prefs = structuredClone(state.preferences);
+  let topicId;
   if (mode === 'interests') {
     prefs.genres = genres; prefs.topics = prefs.topics.map(t => ({ ...t, genres: t.genres.filter(g => genres.includes(g)) })).filter(t => t.genres.length);
   } else {
     const name = $('topic-name').value.trim();
     if (!name) return editorError(t('請填寫主題名稱。', 'Enter a topic name.'));
-    const topic = { id: editId || crypto.randomUUID(), name, genres };
-    prefs.topics = editId ? prefs.topics.map(t => t.id === editId ? topic : t) : [...prefs.topics, topic]; selectedId = topic.id; showView('topics');
+    topicId = editId || crypto.randomUUID();
+    const topic = { id: topicId, name, genres };
+    prefs.topics = editId ? prefs.topics.map(t => t.id === editId ? topic : t) : [...prefs.topics, topic];
   }
   const submit = $('editor-form').querySelector('button[type=submit]'); submit.disabled = true;
-  try { await save(prefs); $('editor').close(); } catch (err) { editorError(userError(err)); }
+  try {
+    await save(prefs, topicId);
+    if (!$('editor').open) return;
+    $('editor').close();
+    // Rendering the saved topic replaces the button that opened the dialog.
+    if (topicId) $('edit-topic')?.focus();
+  } catch (err) { editorError(userError(err)); }
   finally { submit.disabled = false; }
 };
 $('cancel').onclick = () => $('editor').close(); $('interests').onclick = () => openEditor('interests'); $('add').onclick = () => openEditor('topic'); $('search').oninput = renderTopics;

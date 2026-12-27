@@ -961,6 +961,114 @@ describe('page layout in a real browser', () => {
     });
   }
 
+  // Locator.press would focus even controls omitted from the tab order.
+  async function activate(target: Locator) {
+    const key = (name: string) => target.page().keyboard.press(name);
+    await target.waitFor();
+    for (let i = 0; i < 6 * MATCHING_CANDIDATE_PAGE_SIZE; i++) {
+      if (await target.evaluate(element => element === document.activeElement)) {
+        await key('Enter');
+        return;
+      }
+      await key('Tab');
+    }
+    assert.fail(`Cannot reach ${target} by Tab`);
+  }
+
+  for (const width of [360, 390, 768, 1440]) {
+    test(`topic editor recovery and language round trip (${width}px)`, async () => {
+      const members = new UserRegistry(':memory:');
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        const settings = matchingV3Settings({ MATCHING_V3_ENABLED: 'true' });
+        const viewer = members.createUser('topic-viewer', 'Topic viewer');
+        members.setMatchingOptIn(viewer.handle, true);
+        seedHistory(members, viewer, 40);
+        seedAnalysis(members, viewer, 40, matchingV3Version(settings));
+        const store = members.matchingV3Store();
+        // A fallback to the first topic must not pass as restoring the new one.
+        const first = { id: '11111111-1111-4111-8111-111111111111', name: 'Study', genres: ['Education' as const] };
+        store.savePreferences(viewer.id, { genres: ['Music', 'Education'], topics: [first] });
+        const cookie = `urtube_session=${members.createSession(viewer)}`;
+        const matches = createApp(members, { matchingV3: { settings, compute: offlineCompute } });
+        const origin = new URL(config.publicBaseUrl).origin;
+        let failSave = true;
+        await context.route('**/*', async route => {
+          const request = route.request(), url = new URL(request.url());
+          if (url.origin !== origin) return route.abort();
+          if (failSave && request.method() === 'PUT' && url.pathname === '/api/matching-v3/preferences') {
+            failSave = false;
+            return route.fulfill({ status: 503, json: { error: 'matching_unavailable' } });
+          }
+          const response = await matches.request(url.pathname + url.search, {
+            method: request.method(), body: request.postData(),
+            headers: { cookie, origin, 'content-type': request.headers()['content-type'] ?? '' },
+          });
+          return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: Buffer.from(await response.arrayBuffer()) });
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        await page.goto(origin + '/matches?lang=en');
+        const key = (name: string) => page.keyboard.press(name);
+        const add = async () => {
+          await activate(page.locator('#add'));
+          await page.getByRole('dialog', { name: 'New matching topic' }).waitFor();
+          await page.keyboard.type('Evening');
+          await key('Tab'); await key('Space');
+          await activate(page.getByRole('button', { name: 'Save', exact: true }));
+        };
+        await activate(page.locator('#topic-tools summary'));
+        const directory = page.url();
+        await add();
+        await page.getByText('Matching is unavailable. Please try again later.').waitFor();
+        assert.ok(await page.locator('#form-error:focus').count());
+        await key('Escape');
+        await page.locator('#editor').waitFor({ state: 'hidden' });
+        assert.ok(await page.locator('#add:focus').count());
+        assert.deepEqual(store.preferences(viewer.id).topics, [first]);
+        assert.equal(page.url(), directory);
+        assert.ok(await page.locator('#mv-directory').isVisible());
+
+        await add();
+        await page.getByRole('heading', { name: 'Evening' }).waitFor();
+        const saved = store.preferences(viewer.id).topics[1]!;
+        assert.deepEqual(saved.genres, ['Music']);
+        const edit = page.getByRole('button', { name: 'Edit', exact: true });
+        assert.ok(await edit.evaluate(button => button === document.activeElement), 'focus Edit on the new topic');
+        await key('Enter');
+        await page.getByRole('dialog', { name: 'Edit matching topic' }).waitFor();
+        await key('End'); await page.keyboard.type(' class');
+        await key('Tab'); await key('Space');
+        await key('Tab'); await key('Space');
+        await activate(page.getByRole('button', { name: 'Save', exact: true }));
+        await page.getByRole('heading', { name: 'Evening class' }).waitFor();
+        assert.deepEqual(store.preferences(viewer.id).topics, [first, { ...saved, name: 'Evening class', genres: ['Education'] }]);
+        assert.ok(await edit.evaluate(button => button === document.activeElement), 'return focus after replacing Edit');
+
+        await activate(page.getByRole('link', { name: '中文' }));
+        await page.waitForURL(/lang=zh/);
+        await page.locator('#topic-tools summary').waitFor();
+        assert.equal(new URL(page.url()).searchParams.get('topic'), saved.id);
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        assert.equal(await page.locator('#detail h2').innerText(), 'Evening class');
+        assert.equal(await page.locator('#detail .chip').innerText(), '知識與教育');
+        assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+        await activate(page.locator('#topic-tools summary'));
+        await activate(page.getByRole('button', { name: '所有配對興趣' }));
+        assert.ok(await page.locator('#topic-tools summary:focus').count());
+        await activate(page.getByRole('link', { name: 'EN', exact: true }));
+        await page.waitForURL(/lang=en/);
+        await page.locator('#topic-tools summary').waitFor();
+        assert.ok(await page.locator('#mv-directory').isVisible());
+        assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+        assert.equal(new URL(page.url()).searchParams.has('topic'), false);
+      } catch (error) {
+        await captureFailure(context, `topic-editor-${width}`);
+        throw error;
+      } finally { await context.close(); members.close(); }
+    });
+  }
+
   for (const width of [360, 768, 1440]) {
     test(`matching keyboard, retry and second-page friendship (${width}px)`, async () => {
       const members = new UserRegistry(':memory:');
@@ -1009,18 +1117,6 @@ describe('page layout in a real browser', () => {
         await page.goto(origin + '/matches?lang=en');
         const key = (name: string) => page.keyboard.press(name);
         const focused = async (selector: string) => assert.ok(await page.locator(selector + ':focus').count(), selector);
-        // Locator.press would focus even controls omitted from the tab order.
-        const activate = async (target: Locator) => {
-          await target.waitFor();
-          for (let i = 0; i < 6 * MATCHING_CANDIDATE_PAGE_SIZE; i++) {
-            if (await target.evaluate(element => element === document.activeElement)) {
-              await key('Enter');
-              return;
-            }
-            await key('Tab');
-          }
-          assert.fail(`Cannot reach ${target} by Tab`);
-        };
         await activate(page.locator('#topic-tools summary'));
         await key('Tab'); await focused('#topic-all');
         await key('Tab'); await focused('#add');
