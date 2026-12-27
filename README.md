@@ -81,7 +81,7 @@ AI 分類使用公開影片資訊，例如標題、頻道名稱與描述；搜�
 
 | 類型 | 技術／服務 | 用途 |
 | --- | --- | --- |
-| Sponsor 技術 | OpenAI GPT 6 Luna | 負責所有需要語言模型的內容理解與生成工作，從影片資訊整理興趣主題。 |
+| Sponsor 技術 | OpenAI GPT | 共用 gateway 以 `sky-fast` 處理主題配對分類，以 `sky-quality` 整理個人興趣，實際模型由服務端決定。 |
 | Sponsor 技術 | Google Gemini embedding | 進行語意分析，理解內容與興趣之間的關聯，支援同好探索。 |
 | 前端 | HTML、CSS、JavaScript、SVG | 呈現興趣洞察、時間趨勢、好友頁面與互動圖表。 |
 | 後端 | TypeScript、Node.js、Hono | 處理帳號、匯入、背景分析與好友互動。 |
@@ -108,13 +108,15 @@ npm run check
 
 ### 2. 先體驗不需憑證的合成示範
 
+以下使用 Python 3.12。2026-12-27 在全新 Linux x86-64 clone（`8c08901`，Node 24.15.0、npm 12.0.2、Python 3.12.16）實測，`npm run check` 通過 735 項，未連接數值服務時跳過 2 項整合測試。以 hash 鎖定依賴後，Python 測試 16 項通過。依 CI 設定接上本機數值服務重跑，Node 測試 737 項全過。啟動示範並使用 Alice 的本機連結，`/matches`、`/matches?view=topics` 與 Music、Education 配對請求均回傳 HTTP 200，取得 2 名合成候選人。
+
 ```bash
-python3 -m venv /tmp/urtube-demo-venv
+python3.12 -m venv /tmp/urtube-demo-venv
 /tmp/urtube-demo-venv/bin/pip install --require-hashes -r services/matching-compute/requirements.txt
 DEMO_PYTHON=/tmp/urtube-demo-venv/bin/python npm run demo:matching
 ```
 
-終端會輸出 Alice、Bob、Carol、新成員、等待處理與失敗帳號的本機登入連結，預設 `http://127.0.0.1:4317`。用不同瀏覽器 profile 分別開啟，可操作候選、好友邀請、Blend 與撤回，以及 v3 主題配對（選擇主題 → 分數 → Blend）。v3 profile 由實際 worker 流程以確定性的替身分類器、替身 embedding，以及本機真正的 Python compact-medoid／精確 transport 服務產生，Python 3.11 以上（CI／容器使用 3.12）需先安裝上述鎖定依賴，不需任何 API key；Carol 的觀看紀錄未完整同步，用來展示暫定分數與資料狀態說明。連結只供本機示範，請勿公開；Ctrl-C 關閉，重啟會重設示範資料。此模式使用合成資料體驗配對流程；使用自己的帳號與觀看紀錄，請依下方指南設定。
+終端會輸出 Alice、Bob、Carol、新成員、等待處理與失敗帳號的本機登入連結，預設 `http://127.0.0.1:4317`。用不同瀏覽器 profile 分別開啟，可操作候選、好友邀請、Blend 與撤回，以及 v3 主題配對（選擇主題 → 分數 → Blend）。v3 profile 由實際 worker 流程以確定性的替身分類器、替身 embedding，以及本機真正的 Python compact-medoid／精確 transport 服務產生，需先安裝上述鎖定依賴，不需任何 API key；Carol 的觀看紀錄未完整同步，用來展示暫定分數與資料狀態說明。連結只供本機示範，請勿公開；Ctrl-C 關閉，重啟會重設示範資料。此模式使用合成資料體驗配對流程；使用自己的帳號與觀看紀錄，請依下方指南設定。
 
 <details>
 <summary>完整自架指南：帳號設定、資料匯入、服務啟動與部署</summary>
@@ -249,7 +251,7 @@ Compose 會啟動四個服務，資料存於 `urtube-data` volume，備份預設
 - Google 登入、影片資訊與 AI 分類需要外部服務設定。大量歷史資料的處理時間、成本與使用體驗仍待進一步實測。
 - 後續將加強共同興趣的理解與呈現，探索長期喜好的穩定性，並透過使用者回饋改善配對品質。
 - 配對效果與使用價值目前只有合成資料的可重跑評估（`npm run eval -- matching`、`npm run eval -- funnel`）；合成 relevance 不代表真實有用，人工標註與長期效果仍待驗證，見[評估說明](docs/evaluation.md)。
-- 第三方來源與授權聲明尚有 gateway shim 原始碼與映像層級 SBOM 待補，詳見聲明文件。
+- 兩個發布映像都附 [SBOM 與來源證明](THIRD_PARTY_NOTICES.md#取得發布映像的-sbom-與來源證明)。舊 gateway shim 的來源、analysis.tw 資料授權與原始 OG 圖片渲染環境仍待確認。
 
 ## 隱私與資料管理
 
