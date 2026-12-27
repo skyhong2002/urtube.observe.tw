@@ -277,6 +277,11 @@ load().catch(error);
 
 // Keep the existing session/token-protected HTML endpoints; update cards in place.
 let friendshipPending = false;
+function directoryReturnPath(href) {
+  const page = new URL(href).searchParams.get('page');
+  return page && /^[1-9]\d{0,3}$/.test(page) ? '/matches?page=' + page : '/matches';
+}
+
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement) || !form.closest('.mv-workspace')) return;
@@ -301,8 +306,7 @@ document.addEventListener('submit', async event => {
     const body = new URLSearchParams();
     for (const [key, value] of new FormData(form)) if (typeof value === 'string') body.append(key, value);
     // Ask for the directory page being viewed so cards beyond page 1 update too.
-    const pageNumber = new URL(location.href).searchParams.get('page');
-    body.set('returnTo', pageNumber && /^[1-9]\d{0,3}$/.test(pageNumber) ? '/matches?page=' + pageNumber : '/matches');
+    body.set('returnTo', directoryReturnPath(location.href));
     if (submitter?.name) body.set(submitter.name, submitter.value);
     const response = await fetch(path, { method: 'POST', body, credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok || new URL(response.url).pathname !== '/matches') throw new Error('request_failed');

@@ -45,7 +45,7 @@ test('one ranking contract: complete before provisional, then score, missing las
     ['complete', 'tie-first', 'tie-second', 'complete-zero', 'provisional-high', 'provisional-low', 'missing']);
 });
 
-test('/matches and the topic API agree: a provisional 0.9 never outranks a complete 0.7, and is labelled', async () => {
+test('/matches and the topic API agree: cached scores retain rank and labels during rollout', async () => {
   const registry = new UserRegistry(':memory:');
   try {
     const viewer = registry.createUser('order-viewer', 'Viewer');
@@ -54,16 +54,51 @@ test('/matches and the topic API agree: a provisional 0.9 never outranks a compl
     const complete = registry.createUser('order-complete', 'Complete member');
     for (const user of [viewer, provisional, complete]) registry.setMatchingOptIn(user.handle, true);
     publish(registry, viewer, 'viewer'); publish(registry, provisional, 'provisional', false); publish(registry, complete, 'complete');
-    const app = createApp(registry, { matchingV3: { settings: config, compute } });
+    let comparisons = 0;
+    const app = createApp(registry, { matchingV3: { settings: config, compute: {
+      ...compute, compare: async (left, right) => { comparisons++; return compute.compare(left, right); },
+    } } });
     const headers = { cookie: `urtube_session=${registry.createSession(viewer)}`, origin: 'http://localhost:3000', 'content-type': 'application/json' };
-    const page = load(await (await app.request('/matches?lang=zh', { headers })).text());
-    const cards = page('#mv-directory .mt-card');
-    assert.deepEqual(cards.map((_, card) => page(card).find('.mt-person-link').attr('href')).get(), ['/order-complete', '/order-provisional']);
-    assert.equal(page(cards[0]).find('.mt-score-note').length, 0);
-    assert.equal(page(cards[1]).find('.mt-score-note').text(), '暫定分數');
-    const body = await (await app.request('/api/matching-v3/match?lang=zh', { method: 'POST', headers, body: JSON.stringify({ genres: ['Music'] }) })).json() as any;
-    assert.deepEqual(body.candidates.map((c: any) => [c.handle, c.provisional]), [['order-complete', false], ['order-provisional', true]]);
-    assert.match(body.candidates[1].memberHtml, /mt-score-note[^>]*>暫定分數</);
+    const directory = async () => {
+      const page = load(await (await app.request('/matches?lang=zh', { headers })).text());
+      return page('#mv-directory .mt-card').toArray().map(card => page.html(card));
+    };
+    const topic = async () => {
+      const response = await app.request('/api/matching-v3/match?lang=zh', { method: 'POST', headers, body: JSON.stringify({ genres: ['Music'] }) });
+      assert.equal(response.status, 200);
+      const body = await response.json() as { candidates: { handle: string; score: number; provisional: boolean; memberHtml: string }[] };
+      return body.candidates;
+    };
+    const summary = (html: string) => {
+      const card = load(html);
+      return [card('.mt-person-link').attr('href'), card('.mt-percent').contents().first().text(), card('.mt-score-note').text()];
+    };
+    const assertViews = async () => {
+      const cards = (await directory()).map(summary);
+      assert.deepEqual(cards, [['/order-complete', '70%', ''], ['/order-provisional', '90%', '暫定分數']]);
+      const candidates = await topic();
+      assert.deepEqual(candidates.map(c => [c.handle, c.score, c.provisional]),
+        [['order-complete', .49, false], ['order-provisional', .81, true]]);
+      const { order, badged } = render(candidates);
+      assert.deepEqual(order.map(summary), cards);
+      assert.deepEqual(badged.map(summary), [cards[0]]);
+      assert.equal(comparisons, 2, 'directory and topic reuse both persisted comparisons');
+    };
+    await assertViews();
+    const store = registry.matchingV3Store();
+    const previous = store.profile(viewer.id)!;
+    store.schedule(viewer.id, 'rollout', 'v-next');
+    store.finish(store.claim()!, { ...previous, version: 'v-next', builtAt: '2026-09-06T01:00:00Z' });
+    assert.notEqual(store.profile(viewer.id)!.version, store.profile(complete.id)!.version);
+    await assertViews();
+
+    store.savePreferences(complete.id, { genres: [], topics: [] });
+    assert.deepEqual((await directory()).map(summary), [
+      ['/order-provisional', '90%', '暫定分數'], ['/order-complete', '尚無資料', '稍後再看看'],
+    ]);
+    const remaining = await topic();
+    assert.deepEqual(remaining.map(c => c.handle), ['order-provisional']);
+    assert.deepEqual(render(remaining).badged, []);
   } finally { registry.close(); }
 });
 

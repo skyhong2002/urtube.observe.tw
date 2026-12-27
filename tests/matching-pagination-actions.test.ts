@@ -20,7 +20,10 @@ function directory() {
   }
   // No member has a profile yet, so the directory never compares.
   const compute: Compute = { cluster: async () => { throw new Error('unused'); }, compare: async () => { throw new Error('unused'); } };
-  const app = createApp(registry, { matchingV3: { settings: settings({ MATCHING_V3_ENABLED: 'true' }), compute } });
+  const app = createApp(registry, {
+    loadTagLists: async () => { throw new Error('offline synthetic fixture'); },
+    matchingV3: { settings: settings({ MATCHING_V3_ENABLED: 'true' }), compute },
+  });
   const headers = { cookie: `urtube_session=${registry.createSession(viewer)}`, origin: 'http://localhost:3000' };
   const form = { ...headers, 'content-type': 'application/x-www-form-urlencoded' };
   return { registry, app, headers, form };
@@ -42,12 +45,51 @@ test('friendship actions on directory page 2 return to page 2 with the updated c
     const updated = after(`#mv-directory .mt-card:has(.mt-person-link[href="${href}"])`);
     assert.equal(updated.length, 1);
     assert.equal(updated.find('form').attr('action'), '/matches/withdraw');
-    // Only the matches directory and its numbered pages are accepted destinations.
-    for (const returnTo of ['/matches?page=0', '/matches?page=2&x=1', '//evil.example/matches?page=2', '/matches?page=99999']) {
-      const response = await app.request('/matches/withdraw', { method: 'POST', headers: form,
-        body: new URLSearchParams({ requestToken: updated.find('[name=requestToken]').attr('value')!, actionToken: updated.find('[name=actionToken]').attr('value')!, returnTo }) });
-      assert.notEqual(response.headers.get('location'), returnTo, returnTo);
+    const withdrawn = await app.request('/matches/withdraw', { method: 'POST', headers: form,
+      body: new URLSearchParams({ requestToken: updated.find('[name=requestToken]').attr('value')!,
+        actionToken: updated.find('[name=actionToken]').attr('value')!, returnTo: '//evil.example/matches?page=2' }) });
+    assert.equal(withdrawn.status, 302);
+    assert.equal(withdrawn.headers.get('location'), '/matches', 'withdrawal invalidates the comparison token');
+  } finally { registry.close(); }
+});
+
+// The browser keeps only a valid page number. The server accepts canonical
+// destinations verbatim and rejects extra query parameters or foreign paths.
+const destinations = [
+  ['/matches', '/matches'],
+  ['/matches?page=1', '/matches?page=1'],
+  ['/matches?page=2', '/matches?page=2'],
+  ['/matches?page=9999', '/matches?page=9999'],
+  ['/matches?page=0', '/matches'],
+  ['/matches?page=02', '/matches'],
+  ['/matches?page=10000', '/matches'],
+  ['/matches?page=2&view=all', '/matches?page=2'],
+  ['//evil.example/matches?page=2', '/matches?page=2'],
+] as const;
+
+test('friendship redirects accept browser destinations but reject unnormalized returns', async () => {
+  const { registry, app, headers, form } = directory();
+  try {
+    const page = load(await (await app.request('/matches', { headers })).text());
+    const cards = page('#mv-directory .mt-card');
+    let index = 0;
+    const submit = async (destination: string, allowed: boolean) => {
+      const card = cards.eq(index++);
+      const href = card.find('.mt-person-link').attr('href');
+      const actionToken = card.find('[name=actionToken]').attr('value');
+      assert.ok(href && actionToken);
+      const returnTo = destination === 'recipient' ? href : destination;
+      const sent = await app.request('/matches/request', { method: 'POST', headers: form,
+        body: new URLSearchParams({ actionToken, returnTo }) });
+      assert.equal(sent.status, 302, returnTo);
+      assert.equal(sent.headers.get('location'), allowed ? returnTo : '/page-viewer/compare' + href, returnTo);
+    };
+    for (const [raw, normalized] of destinations) {
+      await submit(normalized, true);
+      if (raw !== normalized) await submit(raw, false);
     }
+    await submit('recipient', true);
+    await submit('/page-viewer', false);
   } finally { registry.close(); }
 });
 
@@ -72,7 +114,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   const fresh = card('/page-member-21', 'sent');
   const html = '<returned page 2>';
   let listener: ((event: any) => Promise<void>) | undefined;
-  let requested: { path: string; body: URLSearchParams } | undefined;
+  const requests: { path: string; body: URLSearchParams }[] = [];
   class HTMLFormElement {}
   const form = Object.assign(new HTMLFormElement(), {
     action: 'http://localhost:3000/matches/request',
@@ -92,7 +134,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     renderMatches: () => {},
     fetch: async (path: string, init: { body: URLSearchParams }) => {
       context.queueMatch({ genres: ['Music'] }, {});
-      requested = { path, body: init.body };
+      requests.push({ path, body: init.body });
       return { ok: true, url: `http://localhost:3000${init.body.get('returnTo')}`, text: async () => html };
     },
     DOMParser: class { parseFromString(text: string) {
@@ -115,9 +157,17 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   await sent;
   assert.equal(control.disabled, false);
   assert.deepEqual(order, ['refresh', 'refresh', 'topic'], 'topic tokens are issued after both lists refresh');
-  assert.equal(requested?.path, '/matches/request');
-  assert.equal(requested?.body.get('returnTo'), '/matches?page=2');
+  assert.equal(requests[0].path, '/matches/request');
+  assert.equal(requests[0].body.get('returnTo'), '/matches?page=2');
   assert.deepEqual(nodes['mv-directory'].replacedWith, [fresh], 'groups and cards come from the same response');
   assert.equal(nodes['mv-count'].textContent, 1);
   assert.equal(nodes['mv-invites'].focused, true);
+
+  for (const [raw, normalized] of destinations) {
+    context.location.href = new URL(raw, 'http://localhost:3000').href;
+    const before = requests.length;
+    await listener!({ target: form, submitter: null, preventDefault() {} });
+    assert.equal(requests.length, before + 1, raw);
+    assert.equal(requests[before].body.get('returnTo'), normalized, raw);
+  }
 });
