@@ -17,7 +17,8 @@ import { AvatarService, type AvatarImage } from './avatars.js';
 import { config } from './config.js';
 import { settings as matchingV3Settings, version as matchingV3Version, GENRES } from './matching-v3/model.js';
 import { matchingRoutes } from './matching-v3/routes.js';
-import { comparisonPath, matchingActionPath } from './matching-v3/paths.js';
+import { registerFriendshipActions } from './matching-v3/friendship-actions.js';
+import { comparisonPath } from './matching-v3/paths.js';
 import { compareMatchRank } from './matching-v3/matching.js';
 import { computeClient, type Compute } from './matching-v3/compute.js';
 import type { Settings as MatchingSettings } from './matching-v3/model.js';
@@ -1409,48 +1410,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     });
   };
 
-  const comparisonAfterAction = (c: Context, me: User, actionToken: unknown, returnTo?: unknown) => {
-    const candidate = registry.friendshipCandidateForAction(me, String(actionToken ?? ''));
-    return c.redirect(matchingActionPath(me, candidate, returnTo));
-  };
-
-  app.post('/matches/request', async (c) => {
-    const me = sessionUser(c);
-    if (!me) return c.redirect('/auth/google?next=%2Fmatches');
-    const form = await c.req.parseBody();
-    try {
-      registry.createMatchRequest(me, String(form.actionToken ?? ''));
-      return comparisonAfterAction(c, me, form.actionToken, form.returnTo);
-    } catch {
-      return matchingActionError(c);
-    }
-  });
-
-  app.post('/matches/respond', async (c) => {
-    const me = sessionUser(c);
-    if (!me) return c.redirect('/auth/google?next=%2Fmatches');
-    const form = await c.req.parseBody();
-    const response = String(form.response ?? '');
-    if (response !== 'accept' && response !== 'decline') return matchingActionError(c);
-    try {
-      registry.respondToMatchRequest(me, String(form.requestToken ?? ''), response);
-      return comparisonAfterAction(c, me, form.actionToken, form.returnTo);
-    } catch {
-      return matchingActionError(c);
-    }
-  });
-
-  app.post('/matches/withdraw', async (c) => {
-    const me = sessionUser(c);
-    if (!me) return c.redirect('/auth/google?next=%2Fmatches');
-    const form = await c.req.parseBody();
-    try {
-      registry.withdrawMatchRequest(me, String(form.requestToken ?? ''));
-      return comparisonAfterAction(c, me, form.actionToken, form.returnTo);
-    } catch {
-      return matchingActionError(c);
-    }
-  });
+  registerFriendshipActions(app, registry, sessionUser, matchingActionError);
 
   // Token recovery: rotating invalidates both old tokens and shows the new
   // pair exactly once, same show-once rule as signup.
