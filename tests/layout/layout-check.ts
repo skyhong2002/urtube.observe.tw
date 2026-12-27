@@ -733,13 +733,15 @@ describe('page layout in a real browser', () => {
   });
 
   // Exercise query updates and language navigation through the same synthetic member's routes.
-  async function memberPage(context: BrowserContext, suffix: string) {
+  async function memberPage(context: BrowserContext, suffix: string, holdRange?: Promise<void>) {
     const member = registry.userByHandle('layout-member')!;
     const cookie = `urtube_session=${registry.createSession(member)}`;
-    const start = new URL('/' + member.handle + suffix, ORIGIN);
+    const profile = '/' + member.handle;
+    const start = new URL(profile + suffix, ORIGIN);
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
-      if (url.origin !== ORIGIN || url.pathname !== start.pathname) return route.abort();
+      if (url.origin !== ORIGIN || ![profile, profile + '/insights'].includes(url.pathname)) return route.abort();
+      if (url.searchParams.get('range') === '28d' && holdRange) await holdRange;
       const response = await app.request(url.pathname + url.search, { headers: { cookie } });
       return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
     });
@@ -751,7 +753,7 @@ describe('page layout in a real browser', () => {
 
   async function tabTo(target: Locator, key: 'Tab' | 'Shift+Tab' = 'Tab') {
     await target.waitFor();
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 64; i++) {
       if (await target.evaluate(element => element === document.activeElement)) return;
       await target.page().keyboard.press(key);
     }
@@ -778,6 +780,7 @@ describe('page layout in a real browser', () => {
         await tabTo(watches);
         await key('Enter');
         assert.equal(await watches.getAttribute('aria-current'), 'page');
+        assert.equal(new URL(await page.locator('.nav-lang').evaluate(link => (link as HTMLAnchorElement).href)).searchParams.get('sort'), 'watches');
         await page.goBack();
         const back = new URL(await page.locator('.nav-lang').evaluate(link => (link as HTMLAnchorElement).href));
         assert.equal(back.searchParams.get('sort') ?? 'duration', 'duration');
@@ -814,6 +817,63 @@ describe('page layout in a real browser', () => {
   }
 
   for (const width of [390, 1440]) {
+    test(`overview sort survives the topic link, a language switch and return (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        const page = await memberPage(context, '?range=7d&lang=en&metric=plays&extra=discard');
+        const more = page.locator('.yt-stable-topics .yt-more-link');
+        const channel = page.locator('.yt-highlights a[href^="/channel/"]').first();
+        const original = await channel.getAttribute('href');
+        await tabTo(page.locator('[data-youtube-sort=watches]').first());
+        await page.keyboard.press('Enter');
+        assert.equal(await more.getAttribute('href'), '/layout-member/insights?range=7d&sort=watches#interests');
+        assert.equal(await channel.getAttribute('href'), original);
+        await tabTo(more);
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.pathname === '/layout-member/insights' && url.hash === '#interests');
+        await tabTo(page.locator('.nav-lang'), 'Shift+Tab');
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.searchParams.get('lang') === 'zh' && url.hash === '#interests');
+        await tabTo(page.locator('.yt-page-nav a').first());
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.pathname === '/layout-member');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        assert.equal(new URL(page.url()).searchParams.get('sort'), 'watches');
+        assert.equal(await page.locator('[data-youtube-sort][aria-current]').first().getAttribute('data-youtube-sort'), 'watches');
+      } finally { await context.close(); }
+    });
+
+    test(`a delayed period response respects focus outside the replaced content (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      let release!: () => void;
+      const held = new Promise<void>(resolve => { release = resolve; });
+      try {
+        const page = await memberPage(context, '?range=7d&lang=en', held);
+        const period = page.locator('.yt-period');
+        if (await period.isVisible()) {
+          await tabTo(period);
+          await page.keyboard.press('Enter');
+        }
+        await tabTo(page.locator('.yt-range a[href*="range=28d"]'));
+        const pending = page.waitForRequest(request => request.resourceType() === 'fetch' && request.url().includes('range=28d'));
+        await page.keyboard.press('Enter');
+        await pending;
+        const destination = page.locator('.site-tabs a:visible, .site-footer a[href="/privacy"]').last();
+        await tabTo(destination);
+        assert.equal(await page.locator('.site-main').getAttribute('aria-busy'), 'true');
+        const chosen = await page.evaluateHandle(() => document.activeElement);
+        release();
+        await page.locator('.site-main[aria-busy=false] .yt-range a[aria-current][href*="range=28d"]').waitFor({ state: 'attached' });
+        // Scroll restoration runs on the next frame.
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        assert.ok(await chosen.evaluate(link => link === document.activeElement && link?.matches(':focus-visible')));
+        assert.ok(await destination.evaluate(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight;
+        }));
+      } finally { release(); await context.close(); }
+    });
+
     test(`insights language switch and live motion preference (${width}px)`, async () => {
       const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
       try {
