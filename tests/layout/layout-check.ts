@@ -647,13 +647,17 @@ describe('page layout in a real browser', () => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.reload();
       }
-      // The link lands on its answer; the page itself is measured from the top.
-      if (chapter) await page.evaluate(() => scrollTo(0, 0));
-      // Measure collapsed content too: open every <details> first.
-      await page.evaluate(() => new Promise<void>(resolve => {
+      // Expanding the charts and restoring the fragment on reload can both
+      // scroll the document. Measure the header from the top after layout.
+      await page.evaluate(reset => new Promise<void>(resolve => {
         for (const details of document.querySelectorAll('details')) details.open = true;
-        requestAnimationFrame(() => resolve());
-      }));
+        requestAnimationFrame(() => {
+          if (!reset) return resolve();
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          requestAnimationFrame(() => resolve());
+        });
+      }), Boolean(chapter));
+      if (chapter) assert.equal(await page.evaluate(() => window.scrollY), 0, 'measure the header at the top');
       return page;
     } catch (error) {
       await captureFailure(context, `${path.slice(1).replace('/', '-')}-${width}`);
