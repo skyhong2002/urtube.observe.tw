@@ -14,6 +14,8 @@ export const queryNavigationScript = String.raw`(()=>{
   };
   const refreshLinks = () => {
     const current = new URL(location.href);
+    const dashboardSort = document.querySelector('[data-youtube-sort][aria-current]')?.dataset.youtubeSort;
+    const sort = dashboardSort ?? current.searchParams.get('sort');
     for (const link of document.querySelectorAll(controls + ', .yt-page-nav a, .site-nav a')) {
       const url = new URL(link.href);
       if (url.origin !== current.origin) continue;
@@ -24,9 +26,12 @@ export const queryNavigationScript = String.raw`(()=>{
         }
       }
       // The dashboard's local sorter changes the URL without a server render.
-      if (current.searchParams.has('sort') && url.searchParams.has('sort')
+      // The language link may predate the first explicit sort. Back can also
+      // restore the default sort without a query parameter.
+      const language = dashboardSort && link.matches('.nav-lang') && url.pathname === current.pathname;
+      if (sort && (language || url.searchParams.has('sort'))
         && !link.matches('[data-youtube-sort]') && !link.closest('.ch-sort')) {
-        url.searchParams.set('sort', current.searchParams.get('sort'));
+        url.searchParams.set('sort', sort);
       }
       link.setAttribute('href', url.pathname + url.search + url.hash);
     }
@@ -85,7 +90,9 @@ export const queryNavigationScript = String.raw`(()=>{
       dispatchEvent(new Event('urtube-youtube-import-status'));
       if (focusLink) {
         const selected = [...main.querySelectorAll(controls)].find(a => a.href === url);
-        selected?.focus({ preventScroll: true });
+        // Replacing the view bar closes the phone menu and hides its links.
+        const period = selected?.closest('.yt-view-bar')?.querySelector('.yt-period');
+        (period?.getClientRects().length ? period : selected)?.focus({ preventScroll: true });
       }
       requestAnimationFrame(() => { if (id === serial) scrollTo(...scroll); });
       dispatchEvent(new Event('urtube:page-updated'));
