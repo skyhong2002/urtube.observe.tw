@@ -12,9 +12,14 @@ if (![25, 100, 500].includes(users)) throw new Error('Choose 25, 100 or 500 synt
 const { UserRegistry } = await import('../src/users.js');
 const { matchingRoutes } = await import('../src/matching-v3/routes.js');
 const { computeClient } = await import('../src/matching-v3/compute.js');
-const { seedMatchingDemo, demoMatchingV3Settings } = await import('./matching-demo-seed.js');
+const { runCycle } = await import('../src/matching-v3/pipeline.js');
+const { ProviderError } = await import('../src/matching-v3/provider.js');
+const { seedMatchingDemo, demoMatchingV3Settings, demoProvider } = await import('./matching-demo-seed.js');
 const numeric = await startDemoCompute();
 const registry = new UserRegistry(':memory:');
+// A separate worker fixture shares the event loop, without discovery
+// rescheduling the cloned peer profiles in the read benchmark.
+const worker = new UserRegistry(':memory:');
 try {
   const settings = { ...demoMatchingV3Settings(), computeUrl: numeric.url, compareUrl: numeric.url, computeToken: numeric.token };
   const compute = computeClient(settings);
@@ -46,29 +51,53 @@ try {
     if (response.status !== 200 || body.candidates?.length !== users - 1) throw new Error('Incomplete benchmark response');
     return performance.now() - start;
   };
+  const limited = worker.createUser('limited-demo', 'Synthetic worker');
+  worker.repositoryFor(limited).ingestYoutubeArchive({ archiveHash: 'limited', source: 'takeout', searches: [], watches: [{
+    eventId: 'limited', videoId: 'DEMOLIMIT01', title: 'Synthetic quota', url: 'https://www.youtube.com/watch?v=DEMOLIMIT01',
+    channelId: 'limited', channelTitle: 'Synthetic', channelUrl: '', watchedAt: new Date().toISOString(),
+    actualWatchedSeconds: 60, activityType: 'video',
+  }] });
   const lag = monitorEventLoopDelay({ resolution: 1 });
   lag.enable();
-  let ingested = 0, peakRss = process.memoryUsage().rss;
+  let sequence = 0, ingested = 0, peakRss = process.memoryUsage().rss;
   const repository = registry.repositoryFor(demo.alice);
   const concurrentIngest = setInterval(() => {
     peakRss = Math.max(peakRss, process.memoryUsage().rss);
-    repository.ingestYoutubeArchive({ archiveHash: `synthetic-benchmark-${++ingested}`, source: 'takeout', searches: [], watches: [{
-      eventId: `synthetic-benchmark-${ingested}`, videoId: 'DEMOSHARED1', title: 'Synthetic concurrent ingest',
+    ingested += repository.ingestYoutubeArchive({ archiveHash: `synthetic-benchmark-${++sequence}`, source: 'takeout', searches: [], watches: [{
+      eventId: `synthetic-benchmark-${sequence}`, videoId: 'DEMOSHARED1', title: 'Synthetic concurrent ingest',
       url: 'https://www.youtube.com/watch?v=DEMOSHARED1', channelId: 'shared-studio', channelTitle: 'Shared Studio',
-      channelUrl: '', watchedAt: new Date(Date.now() - ingested * 3600_000).toISOString(), actualWatchedSeconds: 60, activityType: 'video',
-    }] });
+      channelUrl: '', watchedAt: new Date(Date.now() - sequence * 3600_000).toISOString(), actualWatchedSeconds: 60, activityType: 'video',
+    }] }).watchesInserted;
   }, 10);
   try {
     await new Promise(resolve => setTimeout(resolve, 20));
-    const coldMs = await request();
+    const beforeReads = ingested;
+    let coldPending = true;
+    let provider429s = 0;
+    const [coldMs] = await Promise.all([
+      request().finally(() => { coldPending = false; }),
+      runCycle(worker, { ...settings, callsPerCycle: 1 }, {
+        ...demoProvider(settings),
+        classifyBatch: async () => {
+          if (coldPending) provider429s++;
+          throw new ProviderError(true, 429);
+        },
+      }, compute),
+    ]);
+    const retry = worker.matchingV3Store().status(limited.id);
+    if (provider429s !== 1 || retry?.state !== 'queued' || retry.error !== 'provider_http_429' || retry.retry_at <= Date.now()) {
+      throw new Error('Expected one provider 429 during the cold read and a deferred retry');
+    }
     const warm = [];
     for (let i = 0; i < 7; i++) warm.push(await request());
+    const concurrentIngestEvents = ingested - beforeReads;
+    if (!concurrentIngestEvents) throw new Error('No concurrent ingest during reads');
     await new Promise(resolve => setTimeout(resolve, 20));
     warm.sort((a, b) => a - b);
     console.log(JSON.stringify({ synthetic: true, users, measuredRequests: 8, coldMs, warmP50Ms: warm[3], warmP95Ms: warm[6],
       eventLoopP95Ms: lag.percentile(95) / 1e6, eventLoopMaxMs: lag.max / 1e6,
-      peakNodeRssMiB: Math.max(peakRss, process.memoryUsage().rss) / 1024 ** 2, concurrentIngestEvents: ingested,
+      peakNodeRssMiB: Math.max(peakRss, process.memoryUsage().rss) / 1024 ** 2, concurrentIngestEvents, provider429s,
       numeric: 'real compact-medoid and exact transport', node: process.version,
-      limits: 'In-process Hono API, memory SQLite, identical synthetic peers, two genres; no browser/render/network ingress or provider workload. Seven warm samples; not a production SLA.' }));
+      limits: 'In-process Hono API, memory SQLite, identical synthetic peers, two genres; isolated synthetic worker 429, no external provider or network ingress. Seven warm samples; not a production SLA.' }));
   } finally { clearInterval(concurrentIngest); lag.disable(); }
-} finally { registry.close(); await numeric.close(); }
+} finally { worker.close(); registry.close(); await numeric.close(); }
