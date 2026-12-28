@@ -1205,7 +1205,14 @@ export function youtubeDashboardPage(
       + answer('sources', zh ? '看的是哪種頻道？' : 'What kind of channels?', byTime ? (zh ? `看最久的是 <b>${html(byTime.name)}</b>${options.contentLead ? `；${share(options.contentLead.share)} 的時間在「${html(t.tagGroups[options.contentLead.key])}」類型的頻道` : ''}。` : `<b>${html(byTime.name)}</b> leads${options.contentLead ? `; ${share(options.contentLead.share)} of watch time is on “${html(t.tagGroups[options.contentLead.key])}” channels` : ''}.`) : '', faces, more(zh ? '近期熱度、頻道分類與規模' : 'Recent heat, channel labels and size', evidence.sources ?? ''))
       + (changed ? answer('changed', zh ? '最近有什麼變了？<span class="in-fixed">固定比較最近 28 天與再前 28 天</span>' : 'What changed lately?<span class="in-fixed">Always the last 28 days against the 28 before</span>', changed, slope, more(zh ? `全部 ${moves.length} 項變化` : `All ${moves.length} changes`, options.shiftsHtml ?? '')) : '')
       + evolution
-      + `<script>(()=>{const open=()=>{const target=document.getElementById(location.hash.slice(1));if(!target?.matches('.in-answer'))return;const box=target.querySelector('[data-evidence]');if(box)box.open=true;target.scrollIntoView()};addEventListener('hashchange',open,{signal:window.urtubePageController?.signal});document.readyState==='loading'?addEventListener('DOMContentLoaded',open,{once:true}):open()})();</script>`;
+      + `<script>(()=>{const open=()=>{
+        const target=document.getElementById(location.hash.slice(1));
+        const answer=target?.matches('.in-answer');
+        const language=document.querySelector('.nav-lang');
+        if(language)language.hash=answer?target.id:'';
+        if(!answer)return;
+        const box=target.querySelector('[data-evidence]');if(box)box.open=true;target.scrollIntoView()
+      };addEventListener('hashchange',open,{signal:window.urtubePageController?.signal});document.readyState==='loading'?addEventListener('DOMContentLoaded',open,{once:true}):open()})();</script>`;
   const history = historySection(options.history, data, t, lang, showRecent);
   const recap = recapSection(data, t, options.archiveEmpty);
   // A private page is not a private default, and friends may still have access.

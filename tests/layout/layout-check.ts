@@ -636,24 +636,31 @@ describe('page layout in a real browser', () => {
         assert.ok(await table.isVisible(), 'the chart opens a readable data table');
         assert.equal(await table.getByRole('columnheader').count(), 3);
         assert.ok(await table.getByRole('cell').count() >= 3);
-        const duration = () => chart.locator('.yt-trend-race-row').first().evaluate(row =>
+        const duration = (panel: Locator) => panel.locator('.yt-trend-race-row').first().evaluate(row =>
           Math.max(...getComputedStyle(row).transitionDuration.split(',').map(value => parseFloat(value))));
-        assert.ok(await duration() <= 0.001, 'reduced motion suppresses chart movement');
+        assert.ok(await duration(chart) <= 0.001, 'reduced motion suppresses chart movement');
         assert.ok(await chart.locator('[data-race-play]').isHidden());
-        // The chart reads the preference on startup. Compare a fresh document.
-        await page.emulateMedia({ reducedMotion: 'no-preference' });
-        await page.reload();
-        assert.ok(await duration() > 0.001, 'the chart normally transitions between months');
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        await page.reload();
+        // Keep the smooth fragment scroll in its own document. A reload can
+        // restore its offset after we reset the layout page for measurement.
+        const animated = await context.newPage();
+        try {
+          await animated.emulateMedia({ reducedMotion: 'no-preference' });
+          await animated.goto(page.url());
+          assert.ok(await duration(animated.locator('[data-topic-trend]')) > 0.001, 'the chart normally transitions between months');
+        } finally {
+          await animated.close();
+        }
       }
-      // The link lands on its answer; the page itself is measured from the top.
-      if (chapter) await page.evaluate(() => scrollTo(0, 0));
-      // Measure collapsed content too: open every <details> first.
-      await page.evaluate(() => new Promise<void>(resolve => {
+      // Expanding charts and following a fragment can both scroll the document.
+      await page.evaluate(reset => new Promise<void>(resolve => {
         for (const details of document.querySelectorAll('details')) details.open = true;
-        requestAnimationFrame(() => resolve());
-      }));
+        requestAnimationFrame(() => {
+          if (!reset) return resolve();
+          window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+          requestAnimationFrame(() => resolve());
+        });
+      }), Boolean(chapter));
+      if (chapter) assert.equal(await page.evaluate(() => window.scrollY), 0, 'measure the header at the top');
       return page;
     } catch (error) {
       await captureFailure(context, `${path.slice(1).replace('/', '-')}-${width}`);
@@ -731,6 +738,190 @@ describe('page layout in a real browser', () => {
       await page.context().close();
     }
   });
+
+  // Exercise query updates and language navigation through the same synthetic member's routes.
+  async function memberPage(context: BrowserContext, suffix: string, holdRange?: Promise<void>) {
+    const member = registry.userByHandle('layout-member')!;
+    const cookie = `urtube_session=${registry.createSession(member)}`;
+    const profile = '/' + member.handle;
+    const start = new URL(profile + suffix, ORIGIN);
+    await context.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== ORIGIN || ![profile, profile + '/insights'].includes(url.pathname)) return route.abort();
+      if (url.searchParams.get('range') === '28d' && holdRange) await holdRange;
+      const response = await app.request(url.pathname + url.search, { headers: { cookie } });
+      return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(5000);
+    await page.goto(start.href);
+    return page;
+  }
+
+  async function tabTo(target: Locator, key: 'Tab' | 'Shift+Tab' = 'Tab') {
+    await target.waitFor();
+    for (let i = 0; i < 64; i++) {
+      if (await target.evaluate(element => element === document.activeElement)) return;
+      await target.page().keyboard.press(key);
+    }
+    assert.fail(`Cannot reach ${target} by ${key}`);
+  }
+
+  for (const width of [360, 390, 768, 1440]) {
+    test(`dashboard keyboard sort, language and period changes (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        // The first local sort adds a query parameter the header didn't have at render time.
+        const page = await memberPage(context, '?range=7d&lang=en');
+        const key = (name: string) => page.keyboard.press(name);
+        const language = async (lang: Lang) => {
+          await tabTo(page.locator('.nav-lang'), 'Shift+Tab');
+          await key('Enter');
+          await page.waitForURL(url => url.searchParams.get('lang') === lang);
+          assert.equal(await page.locator('html').getAttribute('lang'), lang === 'zh' ? 'zh-Hant' : 'en');
+          assert.equal(new URL(page.url()).searchParams.get('sort'), 'watches');
+          assert.equal(await page.locator('[data-youtube-sort][aria-current]').first().innerText(), messages(lang).rhythmWatches);
+          assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior), 'auto');
+        };
+        const watches = page.locator('[data-youtube-sort=watches]').first();
+        await tabTo(watches);
+        await key('Enter');
+        assert.equal(await watches.getAttribute('aria-current'), 'page');
+        assert.equal(new URL(await page.locator('.nav-lang').evaluate(link => (link as HTMLAnchorElement).href)).searchParams.get('sort'), 'watches');
+        await page.goBack();
+        const back = new URL(await page.locator('.nav-lang').evaluate(link => (link as HTMLAnchorElement).href));
+        assert.equal(back.searchParams.get('sort') ?? 'duration', 'duration');
+        await page.goForward();
+        await language('zh');
+
+        const period = page.locator('.yt-period');
+        const current = page.locator('.yt-range a[aria-current]');
+        const folded = await period.isVisible();
+        if (folded) {
+          await tabTo(period);
+          await key('Enter');
+          assert.ok(await current.evaluate(link => link === document.activeElement));
+          await key('Escape');
+          assert.equal(await period.getAttribute('aria-expanded'), 'false');
+          assert.ok(await period.evaluate(button => button === document.activeElement));
+          await key('Enter');
+        } else await tabTo(current);
+        await key('Tab');
+        assert.ok(await page.locator('.yt-range a[href*="range=28d"]:focus').count());
+        await key('Enter');
+        await page.waitForURL(url => url.searchParams.get('range') === '28d');
+        await page.locator('.yt-range a[aria-current][href*="range=28d"]').waitFor({ state: 'attached' });
+        const selected = folded ? period : current;
+        assert.ok(await selected.isVisible());
+        assert.ok(await selected.evaluate(element => element === document.activeElement), 'focus stays on the visible period control');
+        await language('en');
+        assert.equal(new URL(page.url()).searchParams.get('range'), '28d');
+      } catch (error) {
+        await captureFailure(context, `dashboard-keyboard-${width}`);
+        throw error;
+      } finally { await context.close(); }
+    });
+  }
+
+  for (const width of [390, 1440]) {
+    test(`overview sort survives the topic link, a language switch and return (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        const page = await memberPage(context, '?range=7d&lang=en&metric=plays&extra=discard');
+        const more = page.locator('.yt-stable-topics .yt-more-link');
+        const channel = page.locator('.yt-highlights a[href^="/channel/"]').first();
+        const original = await channel.getAttribute('href');
+        await tabTo(page.locator('[data-youtube-sort=watches]').first());
+        await page.keyboard.press('Enter');
+        assert.equal(await more.getAttribute('href'), '/layout-member/insights?range=7d&sort=watches#interests');
+        assert.equal(await channel.getAttribute('href'), original);
+        await tabTo(more);
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.pathname === '/layout-member/insights' && url.hash === '#interests');
+        await tabTo(page.locator('.nav-lang'), 'Shift+Tab');
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.searchParams.get('lang') === 'zh' && url.hash === '#interests');
+        await tabTo(page.locator('.yt-page-nav a').first());
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.pathname === '/layout-member');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        assert.equal(new URL(page.url()).searchParams.get('sort'), 'watches');
+        assert.equal(await page.locator('[data-youtube-sort][aria-current]').first().getAttribute('data-youtube-sort'), 'watches');
+      } finally { await context.close(); }
+    });
+
+    test(`a delayed period response respects focus outside the replaced content (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      let release!: () => void;
+      const held = new Promise<void>(resolve => { release = resolve; });
+      try {
+        const page = await memberPage(context, '?range=7d&lang=en', held);
+        const period = page.locator('.yt-period');
+        if (await period.isVisible()) {
+          await tabTo(period);
+          await page.keyboard.press('Enter');
+        }
+        await tabTo(page.locator('.yt-range a[href*="range=28d"]'));
+        const pending = page.waitForRequest(request => request.resourceType() === 'fetch' && request.url().includes('range=28d'));
+        await page.keyboard.press('Enter');
+        await pending;
+        const destination = page.locator('.site-tabs a:visible, .site-footer a[href="/privacy"]').last();
+        await tabTo(destination);
+        assert.equal(await page.locator('.site-main').getAttribute('aria-busy'), 'true');
+        const chosen = await page.evaluateHandle(() => document.activeElement);
+        release();
+        await page.locator('.site-main[aria-busy=false] .yt-range a[aria-current][href*="range=28d"]').waitFor({ state: 'attached' });
+        // Scroll restoration runs on the next frame.
+        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        assert.ok(await chosen.evaluate(link => link === document.activeElement && link?.matches(':focus-visible')));
+        assert.ok(await destination.evaluate(link => {
+          const rect = link.getBoundingClientRect();
+          return rect.top >= 0 && rect.bottom <= innerHeight;
+        }));
+      } finally { release(); await context.close(); }
+    });
+
+    test(`insights language switch and live motion preference (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        const page = await memberPage(context, '/insights?lang=en#interests');
+        const key = (name: string) => page.keyboard.press(name);
+        await tabTo(page.locator('.nav-lang'), 'Shift+Tab');
+        await key('Enter');
+        await page.waitForURL(url => url.searchParams.get('lang') === 'zh');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        assert.equal(new URL(page.url()).hash, '#interests');
+        await page.locator('#interests [data-evidence][open]').waitFor();
+        await tabTo(page.locator('#interests .yt-topic-details > summary'));
+        await key('Enter');
+        const chart = page.locator('[data-topic-trend]');
+        const play = chart.locator('[data-race-play]');
+        const slider = chart.getByRole('slider', { name: messages('zh').topicTrendMonth });
+        assert.ok(await play.isHidden());
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await tabTo(chart.getByRole('button', { name: messages('zh').topicTrendPlay, exact: true }));
+        await key('Enter');
+        assert.equal(await play.getAttribute('aria-pressed'), 'true');
+
+        // A preference change while playing should leave the manual controls usable.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await play.waitFor({ state: 'hidden' });
+        assert.equal(await play.getAttribute('aria-pressed'), 'false');
+        assert.ok(await play.isDisabled());
+        assert.ok(await slider.evaluate(input => input === document.activeElement), 'manual slider takes focus from hidden Play');
+        const frame = Number(await slider.inputValue());
+        await key('ArrowRight');
+        assert.equal(Number(await slider.inputValue()), frame + 1);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await play.waitFor();
+        assert.ok(await play.isEnabled());
+        assert.equal(await play.getAttribute('aria-pressed'), 'false');
+      } catch (error) {
+        await captureFailure(context, `insights-motion-${width}`);
+        throw error;
+      } finally { await context.close(); }
+    });
+  }
 
   test('private evolution on mobile supports filtering, expansion, paging and session revocation', async () => {
     const owner = registry.createUser('layout-evolution', 'Synthetic timeline');

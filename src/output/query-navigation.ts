@@ -14,9 +14,15 @@ export const queryNavigationScript = String.raw`(()=>{
   };
   const refreshLinks = () => {
     const current = new URL(location.href);
-    for (const link of document.querySelectorAll(controls + ', .yt-page-nav a, .site-nav a')) {
+    const dashboardSort = document.querySelector('[data-youtube-sort][aria-current]')?.dataset.youtubeSort;
+    const sort = dashboardSort ?? current.searchParams.get('sort');
+    const insights = '.yt-stable-topics .yt-more-link, .yt-highlights a';
+    for (const link of document.querySelectorAll(controls + ', .yt-page-nav a, .site-nav a, ' + insights)) {
       const url = new URL(link.href);
       if (url.origin !== current.origin) continue;
+      // Highlights also link to channels and videos. Only update existing sort links to this profile's insights.
+      if (link.matches(insights) && (!dashboardSort || url.pathname !== current.pathname + '/insights'
+        || !url.searchParams.has('sort'))) continue;
       for (const name of ['lang', 'key', 'shorts', 'metric']) {
         if (current.searchParams.has(name) && !url.searchParams.has(name)
           && (url.pathname === current.pathname || link.closest('.yt-page-nav'))) {
@@ -24,9 +30,12 @@ export const queryNavigationScript = String.raw`(()=>{
         }
       }
       // The dashboard's local sorter changes the URL without a server render.
-      if (current.searchParams.has('sort') && url.searchParams.has('sort')
+      // The language link may predate the first explicit sort. Back can also
+      // restore the default sort without a query parameter.
+      const language = dashboardSort && link.matches('.nav-lang') && url.pathname === current.pathname;
+      if (sort && (language || url.searchParams.has('sort'))
         && !link.matches('[data-youtube-sort]') && !link.closest('.ch-sort')) {
-        url.searchParams.set('sort', current.searchParams.get('sort'));
+        url.searchParams.set('sort', sort);
       }
       link.setAttribute('href', url.pathname + url.search + url.hash);
     }
@@ -83,11 +92,15 @@ export const queryNavigationScript = String.raw`(()=>{
       }
       refreshLinks();
       dispatchEvent(new Event('urtube-youtube-import-status'));
-      if (focusLink) {
+      // A slow response can arrive after the user has tabbed into the footer or bottom navigation.
+      const keepFocus = focusLink && document.activeElement !== document.body;
+      if (focusLink && !keepFocus) {
         const selected = [...main.querySelectorAll(controls)].find(a => a.href === url);
-        selected?.focus({ preventScroll: true });
+        // Replacing the view bar closes the phone menu and hides its links.
+        const period = selected?.closest('.yt-view-bar')?.querySelector('.yt-period');
+        (period?.getClientRects().length ? period : selected)?.focus({ preventScroll: true });
       }
-      requestAnimationFrame(() => { if (id === serial) scrollTo(...scroll); });
+      if (!keepFocus) requestAnimationFrame(() => { if (id === serial) scrollTo(...scroll); });
       dispatchEvent(new Event('urtube:page-updated'));
     } catch (error) {
       if (id === serial && (timedOut || error.name !== 'AbortError')) location.assign(url);
