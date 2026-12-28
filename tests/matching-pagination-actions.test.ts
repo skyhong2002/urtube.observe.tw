@@ -29,6 +29,26 @@ function directory() {
   return { registry, app, headers, form };
 }
 
+test('all friendship actions require a session and keep invalid submissions private', async () => {
+  const { registry, app, form } = directory();
+  try {
+    for (const action of ['request', 'respond', 'withdraw']) {
+      const path = `/matches/${action}?lang=en`;
+      const body = new URLSearchParams({ response: 'invalid' });
+      const guest = await app.request(path, { method: 'POST', headers: { origin: form.origin }, body });
+      assert.equal(guest.status, 302);
+      assert.equal(guest.headers.get('location'), '/auth/google?next=%2Fmatches');
+      const invalid = await app.request(path, { method: 'POST', headers: form, body });
+      assert.equal(invalid.status, 400);
+      assert.equal(invalid.headers.get('cache-control'), 'private, no-store');
+      assert.equal(invalid.headers.get('x-robots-tag'), 'noindex');
+      assert.match(await invalid.text(), /That friend request action did not go through/);
+    }
+  } finally {
+    registry.close();
+  }
+});
+
 test('friendship actions on directory page 2 return to page 2 with the updated card', async () => {
   const { registry, app, headers, form } = directory();
   try {
