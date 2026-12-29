@@ -1,3 +1,4 @@
+import { isNumberedDirectoryPath } from './paths.js';
 import { cachedScore } from './score-cache.js';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { Hono, type MiddlewareHandler } from 'hono';
@@ -92,7 +93,8 @@ export function matchingRoutes(registry: UserRegistry, s: Settings, origin: stri
   });
   app.get('/matching-v3/client.js', c => {
     c.header('Content-Type', 'text/javascript; charset=utf-8');
-    return c.body(readFileSync(new URL('./client.js', import.meta.url), 'utf8'));
+    const client = readFileSync(new URL('./client.js', import.meta.url), 'utf8');
+    return c.body(`const isNumberedDirectoryPath = ${isNumberedDirectoryPath.toString()};\n${client}`);
   });
   app.get('/api/matching-v3', c => {
     const user = c.get('user'), profile = store.profile(user.id);

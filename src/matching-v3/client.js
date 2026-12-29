@@ -295,8 +295,8 @@ load().catch(error);
 // Keep the existing session/token-protected HTML endpoints; update cards in place.
 let friendshipPending = false;
 function directoryReturnPath(href) {
-  const page = new URL(href).searchParams.get('page');
-  return page && /^[1-9]\d{0,3}$/.test(page) ? '/matches?page=' + page : '/matches';
+  const path = '/matches?page=' + new URL(href).searchParams.get('page');
+  return isNumberedDirectoryPath(path) ? path : '/matches';
 }
 
 document.addEventListener('submit', async event => {

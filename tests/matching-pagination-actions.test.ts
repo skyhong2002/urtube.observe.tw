@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { load } from 'cheerio';
 import test from 'node:test';
 import { createApp } from '../src/index.js';
 import { UserRegistry } from '../src/users.js';
+import { matchingActionPath } from '../src/matching-v3/paths.js';
 import { settings } from '../src/matching-v3/model.js';
 import type { Compute } from '../src/matching-v3/compute.js';
 import { MATCHING_CANDIDATE_PAGE_SIZE } from '../src/youtube/candidates.js';
@@ -113,9 +113,15 @@ test('friendship redirects accept browser destinations but reject unnormalized r
   } finally { registry.close(); }
 });
 
-test('the AJAX friendship handler asks for the page being viewed and updates the list in place', async () => {
-  const source = readFileSync(new URL('../src/matching-v3/client.js', import.meta.url), 'utf8');
-  const handlerSource = source.slice(source.indexOf('let pendingMatch'), source.indexOf('function renderMatches'))
+test('the AJAX friendship handler asks for the page being viewed and updates the list in place', async t => {
+  const { registry, app, headers } = directory();
+  t.after(() => registry.close());
+  const script = await app.request('/matching-v3/client.js?lang=zh', { headers });
+  assert.equal(script.status, 200);
+  assert.match(script.headers.get('cache-control') ?? '', /no-store/);
+  const source = await script.text();
+  const handlerSource = source.slice(0, source.indexOf('const $ ='))
+    + source.slice(source.indexOf('let pendingMatch'), source.indexOf('function renderMatches'))
     + source.slice(source.indexOf('let friendshipPending'));
   const order: string[] = [];
   let release!: () => void;
@@ -183,7 +189,20 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   assert.equal(nodes['mv-count'].textContent, 1);
   assert.equal(nodes['mv-invites'].focused, true);
 
-  for (const [raw, normalized] of destinations) {
+  // Only the browser decodes the first page parameter. The server validates
+  // the complete return path, never a decoded or partial match.
+  const me = { handle: 'viewer' }, other = { handle: 'recipient' };
+  for (const [raw, normalized] of [
+    ...destinations,
+    ['/matches?page=%32', '/matches?page=2'],
+    ['/matches?page=2&page=3&lang=zh', '/matches?page=2'],
+    ['/matches?page=01&page=3', '/matches'],
+    ['/matches?page=2%26sort%3Dwatches', '/matches'],
+    ['/matches?page=2#fragment', '/matches?page=2'],
+    ['/matches?page=2%0A', '/matches'],
+  ] as const) {
+    assert.equal(matchingActionPath(me, other, normalized), normalized, raw);
+    assert.equal(matchingActionPath(me, other, raw), raw === normalized ? raw : '/viewer/compare/recipient', raw);
     context.location.href = new URL(raw, 'http://localhost:3000').href;
     const before = requests.length;
     await listener!({ target: form, submitter: null, preventDefault() {} });
