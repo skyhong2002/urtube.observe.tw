@@ -610,7 +610,8 @@ describe('page layout in a real browser', () => {
     await context.addInitScript('globalThis.__name = (fn) => fn;');
     await context.route('**/*', async route => {
       const url = new URL(route.request().url());
-      const rendered = url.origin === ORIGIN ? pages.get(url.pathname) : undefined;
+      const key = url.pathname === '/privacy' ? `/privacy/${url.searchParams.get('lang')}` : url.pathname;
+      const rendered = url.origin === ORIGIN ? pages.get(key) : undefined;
       if (rendered) { network.served++; return route.fulfill({ status: rendered.status, contentType: 'text/html; charset=utf-8', body: rendered.body }); }
       if (url.origin === ORIGIN && url.pathname.startsWith('/avatar/')) {
         network.avatars++;
@@ -768,6 +769,33 @@ describe('page layout in a real browser', () => {
   }
 
   for (const width of [360, 390, 768, 1440]) {
+    test(`privacy language switch keeps the selected section (${width}px)`, async () => {
+      const page = await open(width, '/privacy?lang=en');
+      try {
+        const language = page.locator('.nav-lang');
+        await tabTo(page.locator('.privacy-page nav a[href="#privacy-4"]'));
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.hash === '#privacy-4');
+        await tabTo(language, 'Shift+Tab');
+        await page.keyboard.press('Enter');
+        await page.waitForURL(url => url.searchParams.get('lang') === 'zh');
+        assert.equal(new URL(page.url()).hash, '#privacy-4');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'privacy-4');
+        const heading = page.locator('#privacy-4 h2');
+        assert.ok(await heading.evaluate(h => h.getBoundingClientRect().top >= 0 && h.getBoundingClientRect().bottom <= innerHeight));
+        const destination = () => language.evaluate(link => (link as HTMLAnchorElement).href);
+        assert.equal(await destination(), ORIGIN + '/privacy?lang=en#privacy-4');
+        await page.goBack();
+        assert.equal(page.url(), ORIGIN + '/privacy?lang=en#privacy-4');
+        await page.goBack();
+        await page.waitForFunction(() => document.querySelector<HTMLAnchorElement>('.nav-lang')?.hash === '');
+        assert.equal(await destination(), ORIGIN + '/privacy?lang=zh');
+      } finally {
+        await page.context().close();
+      }
+    });
+
     test(`dashboard keyboard sort, language and period changes (${width}px)`, async () => {
       const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
       try {

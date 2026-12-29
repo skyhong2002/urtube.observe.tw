@@ -1687,11 +1687,20 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     const lang = langOf(c);
     const t = messages(lang);
     const sections = t.privacySections.map(([heading, para], index) =>
-      `<section id="privacy-${index + 1}"><h2>${heading}</h2><p>${para}</p></section>`).join('');
+      `<section id="privacy-${index + 1}" tabindex="-1"><h2>${heading}</h2><p>${para}</p></section>`).join('');
     const toc = t.privacySections.map(([heading], index) => `<li><a href="#privacy-${index + 1}">${heading}</a></li>`).join('');
     const body = `<div class="privacy-page"><header><h1>${t.privacyTitle}</h1><p>${t.privacyIntro}</p></header>
       <nav aria-label="${lang === 'zh' ? '本頁內容' : 'On this page'}"><strong>${lang === 'zh' ? '本頁內容' : 'On this page'}</strong><ol>${toc}</ol></nav>
-      <div class="privacy-text">${sections}</div></div>`;
+      <div class="privacy-text">${sections}</div></div>
+      <script>(()=>{
+        const language = document.querySelector('.nav-lang');
+        const syncSection = () => {
+          const target = location.hash && document.getElementById(location.hash.slice(1));
+          language.hash = target && target.matches('.privacy-text > section') ? target.id : '';
+        };
+        syncSection();
+        addEventListener('hashchange', syncSection);
+      })();</script>`;
     // Links inside the policy text get at least a 24px tall target.
     return c.html(shell(t.privacyTitle, body, siteNav(c, lang), `.privacy-page p a{padding-block:5px}
       .privacy-page{margin:18px auto 0;max-width:1000px}.privacy-page header{max-width:720px}.privacy-page h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.03em;line-height:1.15;margin:0 0 12px}.privacy-page .ob-revision{color:var(--muted);font-size:13px;line-height:1.7}.privacy-page .ob-privacy-summary{background:var(--surface);border:1px solid var(--line);border-radius:12px;font-size:16px;line-height:1.7;margin:18px 0;padding:14px 18px 14px 36px}.privacy-page p{color:var(--ink-2);font-size:16px;line-height:1.8;margin:0}
