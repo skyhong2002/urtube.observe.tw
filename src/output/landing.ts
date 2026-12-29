@@ -307,8 +307,15 @@ export function landingContent(lang: Lang, primaryAction: string, stats: Communi
     const [href, linkText, aria] = signedIn ? [realHref, realText, realAria] : ['/signup', ...copy.tourSignIn[file]];
     return `<figure class="lp-gallery-window"><div class="lp-device">${deviceBar(`${copy.sampleBadge} · ${title} / urtube`)}${mocks[file]}</div><figcaption><div><strong>${title}</strong><span>${description}</span><a href="${href}" aria-label="${aria}">${linkText}</a></div></figcaption></figure>`;
   }).join('')}</div></section>
-  <section id="community" class="lp-section lp-community" aria-labelledby="lp-community-title"><div class="lp-kicker">${copy.communityKicker}</div><h2 id="lp-community-title">${copy.communityTitle}</h2><p class="lp-community-scope">${copy.scope}</p>
+  <section id="community" class="lp-section lp-community" tabindex="-1" aria-labelledby="lp-community-title"><div class="lp-kicker">${copy.communityKicker}</div><h2 id="lp-community-title">${copy.communityTitle}</h2><p class="lp-community-scope">${copy.scope}</p>
   ${stats.status === 'ready' ? `${stale ? provenance : ''}${shelfToggle}${quiet ? `<p class="lp-empty">${zh ? '目前還沒有足夠的公開成員可以排行。' : 'Not enough public members to rank channels yet.'}</p>` : `${landingChannelShelf(stats.topDurationChannels ?? [], 'duration', lang, signedIn)}${landingChannelShelf(stats.topWatchedChannels ?? [], 'watches', lang, signedIn)}`}${channelNote}${stale ? '' : provenance}<details class="lp-more-stats"><summary>${copy.scopeSummary}</summary><p class="lp-method">${copy.method} ${copy.rounding}</p><p class="lp-method">${copy.estimate}</p></details>` : `<p class="lp-empty" role="status">${staleBadge} ${copy.unavailable}</p>`}</section>
+  <script>(()=>{
+    const language = document.querySelector('.site-nav .nav-lang');
+    if (!language) return;
+    const syncCommunity = () => { language.hash = location.hash === '#community' ? 'community' : ''; };
+    syncCommunity();
+    addEventListener('hashchange', syncCommunity);
+  })();</script>
   ${signedIn ? '' : `<section class="lp-section lp-start" id="features" aria-labelledby="lp-start-title"><div class="lp-start-grid"><div><div class="lp-kicker">${copy.startKicker}</div><h2 id="lp-start-title">${copy.startTitle}</h2><div class="lp-actions">${action}</div>${closedNote}<p class="lp-reassure">${copy.reassure}</p></div>
   <div class="lp-faq"><h3>${copy.faqTitle}</h3>${copy.faq.map(([question, answer]) => `<details><summary>${question}</summary><p>${answer}</p></details>`).join('')}<a class="lp-privacy-link" href="/privacy">${copy.privacy}</a></div></div></section>`}
   ${contributorSection(stats.profiles ?? [], lang)}
