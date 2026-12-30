@@ -1083,6 +1083,12 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     ) => {
       c.header('Cache-Control', 'no-store');
       c.header('X-Robots-Tag', 'noindex');
+      const language = new URL(langToggle(c, lang).href, c.req.url);
+      const requestedPage = Number(language.searchParams.get('page'));
+      // Don't reopen a vanished last page if the directory grows before the language switch.
+      if (state.kind === 'ready' && Number.isInteger(requestedPage) && requestedPage > state.batch.page) {
+        language.searchParams.set('page', String(state.batch.page));
+      }
       return c.html(matchesPage(
         me,
         `/${me.handle}`,
@@ -1090,7 +1096,7 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
         lang,
         provisional,
         recommendations,
-        langToggle(c, lang).href,
+        language.pathname + language.search,
         v3.enabled ? { admin: v3.adminHandles.includes(me.storageName), invitations: `<div class="mt-grid">${registry.listUsers()
           .filter(target => target.matchingOptIn && registry.matchingRelationshipFor(me, target.id).status === 'incoming')
           .map(target => { const card = blendCard(me, target); card.topicMatch = scores.get(target.id); card.actionToken = me.matchingOptIn ? registry.issueMatchActionToken(me, target.id, card.disclosure.topics) : undefined; return candidateCard(card, me.handle, lang); }).join('')}</div>` } : undefined,
