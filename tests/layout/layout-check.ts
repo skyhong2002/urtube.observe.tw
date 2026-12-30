@@ -1097,6 +1097,44 @@ describe('page layout in a real browser', () => {
     } finally { await context.close(); registry.close(); }
   });
 
+  for (const width of [390, 1440]) {
+    test(`landing community language switch keeps the fragment and query (${width}px)`, async () => {
+      const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
+      try {
+        await context.route('**/*', async route => {
+          const url = new URL(route.request().url());
+          if (url.origin !== ORIGIN || url.pathname !== '/') return route.abort();
+          const response = await app.request(url.pathname + url.search);
+          return route.fulfill({ status: response.status, headers: Object.fromEntries(response.headers), body: await response.text() });
+        });
+        const page = await context.newPage();
+        page.setDefaultTimeout(5000);
+        const start = ORIGIN + '/?via=demo&lang=en';
+        const other = ORIGIN + '/?via=demo&lang=zh';
+        const language = page.locator('.nav-lang');
+        const destination = () => language.evaluate(link => (link as HTMLAnchorElement).href);
+        await page.goto(start + '#community');
+        assert.equal(await destination(), other + '#community');
+
+        await page.goto(start);
+        await tabTo(page.locator('a[href="#community"]'));
+        await page.keyboard.press('Enter');
+        await page.locator('.nav-lang[href$="#community"]').waitFor();
+        assert.equal(page.url(), start + '#community');
+        await page.goBack();
+        await page.locator('.nav-lang:not([href*="#"])').waitFor();
+        assert.equal(await destination(), other);
+        await page.goForward();
+        await tabTo(language, 'Shift+Tab');
+        await page.keyboard.press('Enter');
+        await page.waitForURL(other + '#community');
+        assert.equal(await page.locator('html').getAttribute('lang'), 'zh-Hant');
+        await page.locator('#community:focus').waitFor();
+        assert.equal(await destination(), start + '#community');
+      } finally { await context.close(); }
+    });
+  }
+
   for (const width of [360, 1440]) for (const lang of LANGS) {
     test(`community timeout, empty ranking and recovery (${lang}, ${width}px)`, async () => {
       const context = await browser.newContext({ viewport: { width, height: HEIGHTS[width]! }, reducedMotion: 'reduce' });
