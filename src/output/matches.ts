@@ -613,7 +613,7 @@ export function matchesPage(
       const cards = batch.cards.filter((card) => card !== top && kind(card) === id);
       return cards.length ? `<header class="mt-group"><h2>${title}</h2><span>${note}</span></header><div class="mt-grid" data-match-group="${id}">${cards.map((card) => candidateCard(card, viewer.handle, lang, true, returnTo)).join('')}</div>` : '';
     }).join('');
-    content = `<p class="mt-shares">${friendshipShares(lang)}</p>${lead}${groups}
+    content = `<p class="mt-shares" data-directory-return="${html(returnTo)}">${friendshipShares(lang)}</p>${lead}${groups}
       ${batch.hasPrevious || batch.hasNext ? `<nav class="mt-pagination" aria-label="${html(t.matchesPages)}">
         ${batch.hasPrevious ? `<a href="/matches?page=${batch.page - 1}">${t.matchesPrevious}</a>` : ''}
         <span class="mt-page">${t.matchesPage(batch.page)}</span>

@@ -20,10 +20,7 @@ const showView = view => {
   $('topic-current').textContent = (view === 'topics' && state?.preferences.topics.find(topic => topic.id === selectedId)?.name) || t('所有配對興趣', 'All my interests');
   const url = new URL(location.href); url.searchParams.set('view', view);
   if (view === 'topics' && selectedId) url.searchParams.set('topic', selectedId); else url.searchParams.delete('topic');
-  history.replaceState(null, '', url);
-  // The server rendered the switch for the initial view, before topic changes.
-  url.searchParams.set('lang', t('en', 'zh'));
-  document.querySelector('.nav-lang').href = url.href;
+  updateWorkspaceUrl(url);
 };
 $('mv-all').onclick = () => { requestNumber++; selectedId = null; showView('all'); renderTopics(); };
 $('topic-all').onclick = () => { $('mv-all').click(); $('topic-tools').open = false; $('topic-tools').firstElementChild.focus(); };
@@ -299,6 +296,27 @@ function directoryReturnPath(href) {
   return page && /^[1-9]\d{0,3}$/.test(page) ? '/matches?page=' + page : '/matches';
 }
 
+// Invitations and topics refresh the same directory, even when no card has a form.
+function renderedDirectoryPath() {
+  const path = $('mv-directory').querySelector('[data-directory-return]')?.dataset.directoryReturn;
+  return path?.startsWith('/matches') && directoryReturnPath(location.origin + path) === path ? path : null;
+}
+
+// A stale last page can disappear before the initial GET or during a refresh.
+// Don't reopen it on a language switch if the directory subsequently grows.
+function updateWorkspaceUrl(viewUrl) {
+  const url = viewUrl ?? new URL(location.href);
+  const path = renderedDirectoryPath();
+  const requested = Number(url.searchParams.get('page'));
+  const page = path && Number(new URL(path, url).searchParams.get('page') ?? 1);
+  if (page && Number.isInteger(requested) && requested > page) url.searchParams.set('page', String(page));
+  else if (!viewUrl) return;
+  history.replaceState(history.state, '', url);
+  url.searchParams.set('lang', t('en', 'zh'));
+  document.querySelector('.nav-lang').href = url.href;
+  window.dispatchEvent(new Event('urtube:query-updated'));
+}
+
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (!(form instanceof HTMLFormElement) || !form.closest('.mv-workspace')) return;
@@ -322,8 +340,7 @@ document.addEventListener('submit', async event => {
     if (matching) await matchDone;
     const body = new URLSearchParams();
     for (const [key, value] of new FormData(form)) if (typeof value === 'string') body.append(key, value);
-    // Ask for the directory page being viewed so cards beyond page 1 update too.
-    body.set('returnTo', directoryReturnPath(location.href));
+    body.set('returnTo', renderedDirectoryPath() ?? directoryReturnPath(location.href));
     if (submitter?.name) body.set(submitter.name, submitter.value);
     const response = await fetch(path, { method: 'POST', body, credentials: 'same-origin', cache: 'no-store' });
     if (!response.ok || new URL(response.url).pathname !== '/matches') throw new Error('request_failed');
@@ -334,6 +351,7 @@ document.addEventListener('submit', async event => {
     // Replace the whole list: a reply also moves the person to another group.
     $('mv-directory').replaceChildren(...[...directory.childNodes].map(node => document.importNode(node, true)));
     $('mv-invitations').replaceChildren(...[...invitations.childNodes].map(node => document.importNode(node, true)));
+    updateWorkspaceUrl();
     const count = invitations.querySelectorAll('.mt-card').length;
     $('mv-count').textContent = count || '';
     feedback.textContent = lang === 'zh' ? '好友邀請狀態已更新。' : 'Friend request updated.';

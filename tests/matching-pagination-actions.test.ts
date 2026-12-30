@@ -52,7 +52,8 @@ test('all friendship actions require a session and keep invalid submissions priv
 test('friendship actions on directory page 2 return to page 2 with the updated card', async () => {
   const { registry, app, headers, form } = directory();
   try {
-    const page = load(await (await app.request('/matches?page=2&lang=zh', { headers })).text());
+    const page = load(await (await app.request('/matches?page=02&lang=zh', { headers })).text());
+    assert.equal(page('#mv-directory [data-directory-return]').attr('data-directory-return'), '/matches?page=2');
     const card = page('#mv-directory .mt-card').first();
     const href = card.find('.mt-person-link').attr('href');
     assert.ok(href);
@@ -146,7 +147,7 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
   const control = node(), feedback = node();
   const context: any = {
     pending, HTMLFormElement, URL, URLSearchParams, requestNumber: 0, t: (zh: string) => zh, lang: 'zh', $: (id: string) => nodes[id],
-    location: { href: 'http://localhost:3000/matches?page=2&view=all' },
+    location: new URL('http://localhost:3000/matches?page=2&view=all'),
     window: {},
     FormData: class { constructor(public form: unknown) {} *[Symbol.iterator]() { yield ['actionToken', 'opaque']; yield ['returnTo', '/matches']; } },
     element: () => node(),
@@ -189,5 +190,66 @@ test('the AJAX friendship handler asks for the page being viewed and updates the
     await listener!({ target: form, submitter: null, preventDefault() {} });
     assert.equal(requests.length, before + 1, raw);
     assert.equal(requests[before].body.get('returnTo'), normalized, raw);
+  }
+
+  const language = { href: '' };
+  const updates: string[] = [];
+  context.Event = Event;
+  context.window.dispatchEvent = (event: Event) => { updates.push(event.type); };
+  context.document.querySelector = (selector: string) => selector === '.nav-lang' ? language : feedback;
+  context.history = { replaceState: (value: unknown, _: string, url: URL) => {
+    context.history.state = value;
+    context.location.href = url.href;
+  } };
+
+  // The first view must be correct even if the user never submits a form.
+  for (const id of ['mv-topic', 'mv-all', 'topic-all', 'topic-current']) nodes[id] = node();
+  const entry = { scroll: 120 };
+  context.history.state = entry;
+  context.location.href = 'http://localhost:3000/matches?page=3&lang=zh#part';
+  nodes['mv-directory'].children['[data-directory-return]'] = { dataset: { directoryReturn: '/matches?page=2' } };
+  const showViewSource = source.slice(source.indexOf('const showView ='), source.indexOf("$('mv-all').onclick"));
+  runInNewContext(showViewSource + "showView('all');", context);
+  assert.equal(context.location.href, 'http://localhost:3000/matches?page=2&lang=zh&view=all#part');
+  assert.equal(language.href, 'http://localhost:3000/matches?page=2&lang=en&view=all#part');
+  assert.equal(context.history.state, entry);
+  assert.deepEqual(updates, ['urtube:query-updated']);
+
+  // The displayed page can differ from the query, including after a list refresh.
+  for (const [query, rendered, expected] of [
+    ['02', '/matches?page=2', '/matches?page=2'],
+    ['10000', '/matches?page=2', '/matches?page=2'],
+    ['3', '/matches?page=2', '/matches?page=2'],
+    ['2', '/matches', '/matches'],
+    ['2', '/matches?page=01', '/matches?page=2'],
+    ['2', '/matches?page=3&view=all', '/matches?page=2'],
+    ['2', '//other.example/matches?page=3', '/matches?page=2'],
+  ] as const) {
+    nodes['mv-directory'].children['[data-directory-return]'] = { dataset: { directoryReturn: rendered } };
+    context.location.search = '?page=' + query + '&lang=zh';
+    const before = requests.length;
+    await listener!({ target: form, submitter: null, preventDefault() {} });
+    assert.equal(requests.length, before + 1);
+    assert.equal(requests[before].body.get('returnTo'), expected, rendered);
+    if (query === '02') assert.equal(context.location.searchParams.get('page'), '02');
+    if (query === '10000') assert.equal(context.location.searchParams.get('page'), '2');
+    assert.match(feedback.textContent, /已更新/);
+  }
+
+  // The initial GET already landed on page 2. The POST still returns page 2.
+  // If page 3 fills up again, switching languages should keep us on page 2.
+  const marker = nodes['mv-directory'].children['[data-directory-return]'].dataset;
+  for (const initialPage of [2, 3]) {
+    context.location.href = 'http://localhost:3000/matches?page=3&lang=zh&view=all#part';
+    language.href = context.location.href.replace('lang=zh', 'lang=en');
+    marker.directoryReturn = '/matches?page=' + initialPage;
+    nodes['mv-directory'].replaceChildren = () => { marker.directoryReturn = '/matches?page=2'; };
+    updates.length = 0;
+    await listener!({ target: form, submitter: null, preventDefault() {} });
+    assert.equal(requests.at(-1)!.body.get('returnTo'), '/matches?page=' + initialPage);
+    assert.equal(context.location.href, 'http://localhost:3000/matches?page=2&lang=zh&view=all#part');
+    assert.equal(language.href, 'http://localhost:3000/matches?page=2&lang=en&view=all#part');
+    assert.equal(context.history.state, entry);
+    assert.deepEqual(updates, ['urtube:query-updated']);
   }
 });
