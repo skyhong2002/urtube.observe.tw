@@ -1138,6 +1138,20 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
       const target = registry.userByHandle(user.handle);
       return target && (target.dashboardPublic || (currentMe.matchingOptIn && target.matchingOptIn)) && !rankedUserIds.has(user.id);
     }).map(user => blendCard(currentMe, user))];
+    // Native forms leave the final GET in history. Only redirect plain numbered
+    // document URLs, leaving fetch, legacy queries and language cookies alone.
+    const requestedPage = Number(c.req.query('page') ?? 1);
+    const numberedDocument = requestedPage > 1 && c.req.method === 'GET' && c.req.header('sec-fetch-dest') === 'document'
+      && /^\?page=[1-9]\d{0,3}$/.test(new URL(c.req.url).search);
+    const redirectToPage = (page: number) => {
+      c.header('X-Robots-Tag', 'noindex');
+      return c.redirect(`/matches?page=${page}`, 302);
+    };
+    // Ranking changes order, not page count. Skip scoring and token issuance on this hop.
+    if (numberedDocument && baseCards.length) {
+      const { page } = matchingCandidateBatch(baseCards, requestedPage);
+      if (page < requestedPage) return redirectToPage(page);
+    }
     const scoredCards = await Promise.all(baseCards.map(async candidate => {
       const target = registry.userByHandle(candidate.handle);
       if (!target) return null;
@@ -1161,7 +1175,9 @@ export function createApp(registry: UserRegistry, services: Partial<AppServices>
     for (const card of cards) scores.set(card.candidateUserId, card.topicMatch);
     if (v3.enabled) cards.sort((a, b) => compareMatchRank(a.topicMatch ?? { provisional: true, score: null }, b.topicMatch ?? { provisional: true, score: null }));
     if (!cards.length) return respond({ kind: 'empty' }, 200, recommendations);
-    const batch = matchingCandidateBatch(cards, Number(c.req.query('page') ?? 1));
+    const batch = matchingCandidateBatch(cards, requestedPage);
+    // Visibility may have changed while scores were pending.
+    if (numberedDocument && batch.page < requestedPage) return redirectToPage(batch.page);
     return respond({ kind: 'ready', batch: {
       ...batch,
       cards: batch.cards.map((card) => ({
